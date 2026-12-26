@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GigaXML Web Workbench — 版型 B1 · 经典桌面工具</title>
+<style>
+  :root{
+    --chrome:#eef1f3; --chrome2:#e4e9ec; --panel:#ffffff; --panel2:#f7f9fa;
+    --line:#cfd7dd; --line2:#b9c3ca; --hair:#e6ebee;
+    --ink:#1e2a30; --muted:#5c6c75; --dim:#8b99a1;
+    --acc:#0e8f80; --acc-ink:#0a6e62; --acc-soft:#e2f3f0; --acc-line:#9bd3cb;
+    --warn:#a85a08; --warn-soft:#fdf3e3; --bad:#b83227;
+    --ui:"Segoe UI",system-ui,-apple-system,"Microsoft YaHei",Arial,sans-serif;
+    --mono:Consolas,"Cascadia Mono","SFMono-Regular",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{font-family:var(--ui); font-size:12px; color:var(--ink); background:var(--chrome); line-height:1.4}
+  button,input,select{font-family:inherit}
+
+  .app{display:flex; flex-direction:column; height:100vh; min-height:660px; background:var(--panel)}
+
+  /* title bar */
+  .titlebar{display:flex; align-items:center; gap:10px; height:34px; padding:0 10px; background:linear-gradient(180deg,#f6f8f9,#e9edf0); border-bottom:1px solid var(--line); flex:0 0 auto}
+  .app-mark{width:20px; height:20px; border-radius:3px; background:var(--acc); color:#fff; display:grid; place-items:center; font-size:9px; font-weight:700}
+  .app-title{font-size:12px; font-weight:600; white-space:nowrap}
+  .app-title span{font-weight:400; color:var(--muted); margin-left:5px}
+  .menus{display:flex; gap:1px; margin-left:6px}
+  .menus span{font-size:12px; color:var(--muted); padding:3px 7px; border-radius:2px}
+  .menus span:hover{background:var(--chrome2); color:var(--ink)}
+  .titlebar .spacer{flex:1}
+  .doc-tab{display:flex; align-items:center; gap:6px; height:24px; padding:0 9px; background:var(--panel); border:1px solid var(--line); border-bottom-color:var(--panel); border-radius:3px 3px 0 0; font-size:11.5px; margin-top:7px}
+  .doc-tab .x{color:var(--dim)}
+  .conn{display:flex; align-items:center; gap:5px; font-size:10.5px; color:var(--muted); font-family:var(--mono)}
+  .dot{width:6px; height:6px; border-radius:50%; background:var(--acc); display:inline-block; flex:0 0 auto}
+  .dot.pulse{animation:pulse 1.8s ease-in-out infinite}
+  .dot.warn{background:var(--warn)}
+  @keyframes pulse{0%,100%{opacity:1} 50%{opacity:.35}}
+
+  /* toolbar */
+  .toolbar{display:flex; align-items:center; gap:2px; height:38px; padding:0 8px; background:var(--panel2); border-bottom:1px solid var(--line); flex:0 0 auto}
+  .tb{display:flex; align-items:center; gap:5px; height:26px; padding:0 8px; border:1px solid transparent; border-radius:3px; font-size:11.5px; color:var(--ink); cursor:pointer; white-space:nowrap; background:transparent}
+  .tb:hover{background:var(--acc-soft); border-color:var(--acc-line); color:var(--acc-ink)}
+  .tb .ic{font-size:12px; color:var(--acc-ink); line-height:1}
+  .tb.primary{background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600}
+  .tb.primary .ic{color:#fff}
+  .tb.primary:hover{background:var(--acc-ink); border-color:var(--acc-ink); color:#fff}
+  .tb.danger{color:var(--bad)}
+  .tb.danger .ic{color:var(--bad)}
+  .tb.danger:hover{background:#fbeeec; border-color:#e3b4ae; color:var(--bad)}
+  .tb-sep{width:1px; height:22px; background:var(--line); margin:0 5px}
+
+  .body{display:flex; flex:1; min-height:0}
+
+  /* left nav */
+  .side{width:196px; flex:0 0 auto; background:var(--chrome); border-right:1px solid var(--line); display:flex; flex-direction:column; overflow:auto}
+  .side .cap{font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:9px 10px 4px; font-weight:600}
+  .nav{display:flex; align-items:center; gap:7px; padding:6px 10px; cursor:pointer; color:var(--muted); font-size:12px; position:relative; border-left:3px solid transparent; transition:background .12s}
+  .nav:hover{background:var(--chrome2); color:var(--ink)}
+  .nav .n{width:17px; height:17px; border-radius:2px; display:grid; place-items:center; font-size:9.5px; font-family:var(--mono); color:var(--dim); background:var(--chrome2); border:1px solid var(--line); flex:0 0 auto}
+  .nav .lbl{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .nav .chk{font-size:10px; color:var(--acc); opacity:0}
+  .nav.active{background:var(--panel); color:var(--acc-ink); font-weight:600; border-left-color:var(--acc)}
+  .nav.active .n{background:var(--acc); border-color:var(--acc); color:#fff}
+  .nav.done .n{background:var(--acc-soft); border-color:var(--acc-line); color:var(--acc-ink)}
+  .nav.done .chk{opacity:1}
+  .side .sep{height:1px; background:var(--line); margin:7px 0}
+  .tree{padding:2px 0 8px; font-size:11.5px}
+  .tree .node{display:flex; align-items:center; gap:5px; padding:3px 10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .tree .node:hover{background:var(--chrome2); color:var(--ink)}
+  .tree .node.lvl1{padding-left:20px}
+  .tree .node.lvl2{padding-left:32px}
+  .tree .node.sel{background:var(--acc-soft); color:var(--acc-ink); font-weight:600}
+  .tree .tw{color:var(--dim); font-size:9px; width:9px; flex:0 0 auto}
+  .tree .fi{color:var(--acc-ink); font-size:10px}
+
+  /* main */
+  .main{flex:1; min-width:0; display:flex; flex-direction:column; background:var(--panel)}
+  .crumb{display:flex; align-items:center; gap:7px; height:28px; padding:0 12px; border-bottom:1px solid var(--line); font-size:11px; color:var(--muted); background:var(--panel2); flex:0 0 auto}
+  .crumb b{color:var(--ink); font-weight:600}
+  .crumb .sep{color:var(--dim)}
+  .crumb .right{margin-left:auto; display:flex; align-items:center; gap:6px}
+  .content{flex:1; overflow:auto; padding:14px 16px 22px}
+
+  .page{display:none}
+  .page.active{display:block; animation:fade .16s ease both}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+
+  .page-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:10px}
+  .page-head h1{margin:0; font-size:15px; font-weight:600; color:var(--ink)}
+  .page-head p{margin:2px 0 0; font-size:11.5px; color:var(--muted)}
+  .page-head code{font-family:var(--mono); font-size:10.5px; background:var(--chrome); border:1px solid var(--line); border-radius:2px; padding:0 4px; color:var(--muted)}
+
+  .btn{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; padding:4px 10px; border:1px solid var(--line2); border-radius:3px; background:linear-gradient(180deg,#ffffff,#f1f4f6); color:var(--ink); cursor:pointer; white-space:nowrap}
+  .btn:hover{border-color:var(--acc); color:var(--acc-ink); background:var(--acc-soft)}
+  .btn.primary{background:linear-gradient(180deg,#12a191,#0c7f72); border-color:#0a6e62; color:#fff; font-weight:600}
+  .btn.primary:hover{background:linear-gradient(180deg,#0f9384,#0a6e62); color:#fff}
+  .btn.danger{color:var(--bad); border-color:#e3b4ae}
+  .btn.danger:hover{background:#fbeeec; border-color:var(--bad); color:var(--bad)}
+  .btn.sm{padding:2px 7px; font-size:11px}
+  .btn.ghost{background:transparent; border-color:transparent; color:var(--muted)}
+  .btn.ghost:hover{background:var(--chrome); color:var(--ink)}
+
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:3px; overflow:hidden}
+  .ph{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 9px; background:linear-gradient(180deg,#f7f9fa,#eef1f3); border-bottom:1px solid var(--line); font-size:11px; font-weight:600; color:var(--muted)}
+  .ph .r{font-weight:400; color:var(--dim); font-family:var(--mono); font-size:10px}
+  .pb{padding:10px}
+  .grid2{display:grid; grid-template-columns:1.05fr .95fr; gap:10px}
+  .grid2b{display:grid; grid-template-columns:.95fr 1.05fr; gap:10px}
+
+  /* open */
+  .open-bar{display:flex; align-items:center; gap:10px; padding:9px 11px; border:1px dashed var(--line2); border-radius:3px; background:var(--panel2); margin-bottom:10px}
+  .open-bar:hover{border-color:var(--acc); background:var(--acc-soft)}
+  .open-bar .ico{width:28px; height:28px; border-radius:3px; background:var(--acc-soft); border:1px solid var(--acc-line); color:var(--acc-ink); display:grid; place-items:center; font-size:13px; flex:0 0 auto}
+  .open-bar .t{font-size:12px; font-weight:600}
+  .open-bar .s{font-size:10.5px; color:var(--muted)}
+  .open-bar .spacer{flex:1}
+  .prop{width:100%; border-collapse:collapse; font-size:11.5px}
+  .prop td{padding:5px 9px; border-bottom:1px solid var(--hair); vertical-align:top}
+  .prop tr:last-child td{border-bottom:0}
+  .prop td.k{width:96px; color:var(--muted); background:var(--panel2); border-right:1px solid var(--hair)}
+  .prop td.v{font-family:var(--mono); font-size:11px; word-break:break-all}
+  .prop td.v b{color:var(--acc-ink); font-weight:600}
+  .prop td.v .mut{color:var(--dim)}
+  .list{list-style:none; margin:0; padding:0}
+  .list li{display:flex; align-items:center; gap:8px; padding:5px 9px; border-bottom:1px solid var(--hair); cursor:pointer; font-size:11.5px}
+  .list li:last-child{border-bottom:0}
+  .list li:hover{background:var(--acc-soft)}
+  .list .fi{width:20px; height:20px; border-radius:2px; border:1px solid var(--line); background:var(--panel2); color:var(--muted); display:grid; place-items:center; font-size:8px; font-family:var(--mono); flex:0 0 auto}
+  .list .nm{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .list .sz{font-family:var(--mono); font-size:10px; color:var(--dim); white-space:nowrap}
+  .list .dt{font-size:10px; color:var(--dim); white-space:nowrap}
+
+  /* structure */
+  .summary{display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:10px}
+  .cell{border:1px solid var(--line); border-radius:3px; padding:6px 9px; background:var(--panel2)}
+  .cell .k{font-size:9.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--dim)}
+  .cell .v{font-size:13px; font-weight:600; margin-top:1px; font-family:var(--mono)}
+  .cell .v small{font-size:9.5px; font-weight:400; color:var(--dim); margin-left:2px}
+  .grid{width:100%; border-collapse:collapse; font-size:11.5px}
+  .grid th{text-align:left; font-size:10px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); padding:5px 8px; background:var(--panel2); border-bottom:1px solid var(--line); border-right:1px solid var(--hair); white-space:nowrap}
+  .grid th:last-child{border-right:0}
+  .grid td{padding:5px 8px; border-bottom:1px solid var(--hair); border-right:1px solid var(--hair); vertical-align:middle}
+  .grid td:last-child{border-right:0}
+  .grid tbody tr:hover{background:#f4f9f8}
+  .grid tbody tr.sel{background:var(--acc-soft); box-shadow:inset 3px 0 0 var(--acc)}
+  .grid tbody tr:last-child td{border-bottom:0}
+  .mono{font-family:var(--mono); font-size:11px}
+  .path{font-family:var(--mono); font-size:11px; color:var(--acc-ink)}
+  .path.nested{color:var(--muted)}
+  .pill{display:inline-block; font-size:9.5px; padding:0 5px; border-radius:2px; border:1px solid var(--line); color:var(--muted); background:var(--panel2); white-space:nowrap}
+  .pill.acc{border-color:var(--acc-line); background:var(--acc-soft); color:var(--acc-ink)}
+  .pill.warn{border-color:#ecd3a8; background:var(--warn-soft); color:var(--warn)}
+  .score{display:flex; align-items:center; gap:6px}
+  .score .bar{width:48px; height:4px; border-radius:2px; background:#e8eef1; overflow:hidden}
+  .score .bar i{display:block; height:100%; background:var(--acc)}
+  .score span{font-family:var(--mono); font-size:10.5px}
+  .detail{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 9px; border-top:1px solid var(--line); background:var(--panel2); font-size:11px; color:var(--muted)}
+  .detail b{color:var(--ink)}
+  .detail .ev{font-family:var(--mono); font-size:10.5px}
+
+  /* fields */
+  .inp{width:100%; font-size:11.5px; padding:3px 5px; border:1px solid var(--line2); border-radius:2px; background:var(--panel); color:var(--ink); outline:none; font-family:var(--mono)}
+  .inp:focus{border-color:var(--acc); box-shadow:0 0 0 2px rgba(14,143,128,.14)}
+  select.inp{font-family:var(--ui)}
+  .chk{display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--muted)}
+  .chk input{accent-color:var(--acc)}
+  .editor{background:#fbfcfd; border:1px solid var(--line); border-radius:3px; overflow:hidden}
+  .editor .tabs{display:flex; background:var(--panel2); border-bottom:1px solid var(--line); font-size:10.5px}
+  .editor .tabs span{padding:5px 10px; color:var(--muted); border-right:1px solid var(--line)}
+  .editor .tabs span.on{background:#fbfcfd; color:var(--ink); font-weight:600; box-shadow:inset 0 -2px 0 var(--acc)}
+  .editor pre{margin:0; padding:9px 11px; font-family:var(--mono); font-size:11px; line-height:1.6; overflow:auto; white-space:pre}
+  .editor .c{color:#93a3ab}
+  .editor .k{color:var(--acc-ink); font-weight:600}
+  .editor .s{color:#2c5f8a}
+  .editor .n{color:#9a5b13}
+  .editor .p{color:#6b7c85}
+  .field-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-top:1px solid var(--line); background:var(--panel2)}
+  .hint{font-size:10.5px; color:var(--dim)}
+
+  /* preview */
+  .toolbar{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  .seg{display:inline-flex; border:1px solid var(--line2); border-radius:2px; overflow:hidden; background:var(--panel)}
+  .seg button{font-size:10.5px; padding:3px 8px; background:transparent; border:0; border-right:1px solid var(--line); color:var(--muted); cursor:pointer}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--acc-soft); color:var(--acc-ink); font-weight:600}
+  .grid.data td{font-family:var(--mono); font-size:11px}
+  .grid.data td.rn{width:28px; text-align:right; color:var(--dim); background:var(--panel2); border-right:1px solid var(--hair)}
+  .grid.data td.num{text-align:right; color:var(--acc-ink)}
+  .grid.data td.mut{color:var(--muted)}
+  .statusbar{display:flex; align-items:center; gap:8px; padding:5px 9px; border-top:1px solid var(--line); background:var(--panel2); font-size:10.5px; color:var(--muted)}
+  .statusbar .spacer{flex:1}
+
+  /* export */
+  .form{display:grid; grid-template-columns:100px 1fr; gap:8px 10px; align-items:center; font-size:11.5px}
+  .form label{color:var(--muted)}
+  .fmt-cards{display:grid; grid-template-columns:repeat(3,1fr); gap:6px}
+  .fmt{border:1px solid var(--line2); border-radius:3px; padding:6px 8px; cursor:pointer; background:var(--panel)}
+  .fmt:hover{border-color:var(--acc-line)}
+  .fmt.on{border-color:var(--acc); background:var(--acc-soft); box-shadow:0 0 0 1px var(--acc) inset}
+  .fmt .ft{font-size:11.5px; font-weight:600; font-family:var(--mono)}
+  .fmt.on .ft{color:var(--acc-ink)}
+  .fmt .fs{font-size:10px; color:var(--muted)}
+  .est{display:grid; grid-template-columns:repeat(3,1fr); gap:6px}
+  .est .cell .v{font-size:12px}
+
+  /* run */
+  .run-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px}
+  .run-state{display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; color:var(--acc-ink)}
+  .run-sub{font-size:11px; color:var(--muted); margin-top:1px}
+  .pct{font-family:var(--mono); font-size:22px; font-weight:600}
+  .pct small{font-size:11px; color:var(--muted); font-weight:400}
+  .progress{height:9px; border-radius:2px; background:#e8eef1; overflow:hidden; border:1px solid var(--line)}
+  .progress i{display:block; height:100%; width:68%; background:linear-gradient(180deg,#16a394,#0c7f72); position:relative; animation:grow .9s ease-out both}
+  .progress i::after{content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent); animation:shimmer 2s linear infinite}
+  @keyframes grow{from{width:0} to{width:68%}}
+  @keyframes shimmer{from{transform:translateX(-100%)} to{transform:translateX(100%)}}
+  .run-stats{display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin:9px 0}
+  .run-stats .cell .v{font-size:12px}
+  .chart svg{display:block; width:100%; height:auto}
+  .legend{display:flex; align-items:center; gap:12px; padding:0 9px 8px; font-size:10.5px; color:var(--muted); flex-wrap:wrap}
+  .legend i{display:inline-block; width:13px; height:2px; background:var(--acc); vertical-align:middle; margin-right:4px}
+  .legend i.dash{background:transparent; border-top:1px dashed var(--dim)}
+  .legend b{color:var(--acc-ink); font-weight:600}
+  .log{background:#fbfcfd; border:1px solid var(--line); border-radius:2px; padding:7px 9px; font-family:var(--mono); font-size:10.5px; line-height:1.65; max-height:160px; overflow:auto}
+  .log .ln{display:flex; gap:8px; white-space:nowrap}
+  .log .ts{color:var(--dim); flex:0 0 auto}
+  .log .msg{color:var(--muted)}
+  .log .msg b{color:var(--acc-ink); font-weight:600}
+  .log .cursor{display:inline-block; width:5px; height:11px; background:var(--acc); vertical-align:-1px; animation:blink 1.1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .run-actions{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px}
+
+  /* history */
+  .badge{display:inline-flex; align-items:center; gap:4px; font-size:10px; padding:0 6px; border-radius:2px; border:1px solid var(--line); background:var(--panel2); color:var(--muted); font-family:var(--mono)}
+  .badge.ok{border-color:var(--acc-line); background:var(--acc-soft); color:var(--acc-ink)}
+  .badge.warn{border-color:#ecd3a8; background:var(--warn-soft); color:var(--warn)}
+  .link{color:var(--acc-ink); cursor:pointer; font-size:11px}
+  .link:hover{text-decoration:underline}
+  .hist-sum{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px}
+
+  /* right inspector */
+  .inspector{width:236px; flex:0 0 auto; background:var(--panel2); border-left:1px solid var(--line); overflow:auto; padding:8px}
+  .inspector .cap{font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); font-weight:600; padding:2px 2px 5px}
+  .inspector .box{border:1px solid var(--line); border-radius:3px; background:var(--panel); margin-bottom:9px; overflow:hidden}
+  .inspector .box .bh{padding:4px 8px; background:var(--panel2); border-bottom:1px solid var(--line); font-size:10.5px; font-weight:600; color:var(--muted)}
+  .inspector .box .bb{padding:7px 8px; font-size:11px}
+  .inspector .row{display:flex; justify-content:space-between; gap:8px; padding:2px 0}
+  .inspector .row .k{color:var(--muted)}
+  .inspector .row .v{font-family:var(--mono); font-size:10.5px; text-align:right; word-break:break-all}
+  .inspector .row .v b{color:var(--acc-ink)}
+  .inspector .note{font-size:10.5px; color:var(--dim); line-height:1.5; padding:2px 2px 0}
+
+  /* status */
+  .status{display:flex; align-items:center; gap:12px; height:22px; padding:0 10px; background:var(--chrome); border-top:1px solid var(--line); font-size:10.5px; color:var(--muted); flex:0 0 auto; font-family:var(--mono)}
+  .status .spacer{flex:1}
+  .status .item{display:flex; align-items:center; gap:4px}
+
+  html.no-anim *, html.no-anim *::before, html.no-anim *::after{animation:none!important; transition:none!important}
+  html.no-anim .progress i{width:68%!important}
+
+  @media (max-width:1100px){ .inspector{display:none} }
+  @media (max-width:900px){
+    .side{width:60px}
+    .side .cap,.nav .lbl,.nav .chk,.tree{display:none}
+    .nav{justify-content:center}
+    .grid2,.grid2b{grid-template-columns:1fr}
+    .summary,.run-stats{grid-template-columns:repeat(3,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="titlebar">
+    <div class="app-mark">GX</div>
+    <div class="app-title">GigaXML Web Workbench <span>2.0.0</span></div>
+    <div class="menus"><span>文件</span><span>编辑</span><span>视图</span><span>工具</span><span>帮助</span></div>
+    <div class="spacer"></div>
+    <div class="doc-tab"><span class="dot"></span>catalog-2026.xml<span class="x">×</span></div>
+    <div class="conn"><span class="dot"></span>127.0.0.1:8765 · token ✓</div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tb" data-go="open"><span class="ic">▤</span>打开文档</div>
+    <div class="tb" data-go="structure"><span class="ic">⌕</span>分析结构</div>
+    <div class="tb" data-go="fields"><span class="ic">▦</span>保存配置</div>
+    <div class="tb-sep"></div>
+    <div class="tb" data-go="preview"><span class="ic">▷</span>预览</div>
+    <div class="tb" data-go="export"><span class="ic">⇩</span>导出</div>
+    <div class="tb-sep"></div>
+    <div class="tb primary" data-go="run"><span class="ic">▶</span>开始运行</div>
+    <div class="tb danger"><span class="ic">■</span>停止</div>
+    <div class="tb-sep"></div>
+    <div class="tb" data-nav="history"><span class="ic">◷</span>历史记录</div>
+  </div>
+
+  <div class="body">
+    <aside class="side">
+      <div class="cap">工作流</div>
+      <div class="nav" data-step="open"><span class="n">1</span><span class="lbl">打开文档</span><span class="chk">✓</span></div>
+      <div class="nav" data-step="structure"><span class="n">2</span><span class="lbl">分析结构</span><span class="chk">✓</span></div>
+      <div class="nav" data-step="fields"><span class="n">3</span><span class="lbl">字段配置</span><span class="chk">✓</span></div>
+      <div class="nav" data-step="preview"><span class="n">4</span><span class="lbl">预览</span><span class="chk">✓</span></div>
+      <div class="nav" data-step="export"><span class="n">5</span><span class="lbl">导出</span><span class="chk">✓</span></div>
+      <div class="nav" data-step="run"><span class="n">6</span><span class="lbl">运行 / 续跑</span><span class="chk">✓</span></div>
+      <div class="sep"></div>
+      <div class="nav" data-nav="history"><span class="n">◷</span><span class="lbl">历史记录</span><span class="chk"></span></div>
+      <div class="sep"></div>
+      <div class="cap">对象浏览器</div>
+      <div class="tree">
+        <div class="node"><span class="tw">▾</span><span class="fi">▣</span>catalog-2026.xml</div>
+        <div class="node lvl1"><span class="tw">▾</span><span class="fi">/</span>catalog</div>
+        <div class="node lvl2"><span class="tw">▾</span><span class="fi">/</span>products</div>
+        <div class="node lvl2 sel"><span class="tw">·</span><span class="fi">◆</span>product</div>
+        <div class="node lvl2"><span class="tw">·</span><span class="fi">◇</span>meta</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="crumb">
+        <span>工作台</span><span class="sep">›</span><b id="crumb-title">打开文档</b>
+        <span class="right"><span class="pill acc">catalog-2026.xml</span><span class="pill">4.05 GiB</span></span>
+      </div>
+
+      <div class="content">
+
+        <!-- 01 OPEN -->
+        <section class="page" data-page="open">
+          <div class="page-head">
+            <div><h1>打开文档</h1><p>选择一份本地 .xml 或 .xml.gz 文件；Web 进程只读取元信息，解析始终由 CLI 子进程完成。</p></div>
+            <button class="btn ghost sm">打开最近一次</button>
+          </div>
+          <div class="open-bar">
+            <div class="ico">⇩</div>
+            <div><div class="t">拖入 .xml / .xml.gz 文件，或点击选择</div><div class="s">仅接受本地文件 · 不联网 · 不解析</div></div>
+            <div class="spacer"></div>
+            <button class="btn primary">选择文档…</button>
+          </div>
+          <div class="grid2">
+            <div class="panel">
+              <div class="ph"><span>当前文档</span><span class="r">DOCUMENT</span></div>
+              <table class="prop">
+                <tr><td class="k">文件名</td><td class="v"><b>catalog-2026.xml</b></td></tr>
+                <tr><td class="k">路径</td><td class="v">D:\exports\catalog-2026.xml</td></tr>
+                <tr><td class="k">大小</td><td class="v"><b>4.05 GiB</b> <span class="mut">(4,142.72 MiB)</span></td></tr>
+                <tr><td class="k">修改时间</td><td class="v">2026-12-24 09:12</td></tr>
+                <tr><td class="k">预估记录数</td><td class="v"><b>11,915,264</b> <span class="mut">· 来自上次 inspect</span></td></tr>
+                <tr><td class="k">预估耗时</td><td class="v"><b>4 分 45 秒</b> <span class="mut">· 41,856 records/s</span></td></tr>
+              </table>
+              <div class="field-foot"><span class="hint">下一步：分析文档结构，确认记录路径</span><button class="btn primary" data-go="structure">分析结构 →</button></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>最近文档</span><span class="r">RECENT · 4</span></div>
+              <ul class="list">
+                <li><span class="fi">XML</span><span class="nm">catalog-2026.xml</span><span class="sz">4.05 GiB</span><span class="dt">12-24</span></li>
+                <li><span class="fi">XML</span><span class="nm">orders-2026.xml</span><span class="sz">1.03 GiB</span><span class="dt">12-23</span></li>
+                <li><span class="fi">XML</span><span class="nm">pubmed-2026.xml</span><span class="sz">403 MiB</span><span class="dt">12-22</span></li>
+                <li><span class="fi">GZ</span><span class="nm">wikipedia-2026.xml.gz</span><span class="sz">1.61 GiB</span><span class="dt">12-21</span></li>
+              </ul>
+              <div class="ph" style="border-top:1px solid var(--line)"><span>最近保存的配置</span><span class="r">CONFIGS</span></div>
+              <ul class="list">
+                <li><span class="fi">YML</span><span class="nm">catalog-2026.yaml</span><span class="sz">6 字段</span></li>
+                <li><span class="fi">YML</span><span class="nm">orders-2026.yaml</span><span class="sz">9 字段</span></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 02 STRUCTURE -->
+        <section class="page" data-page="structure">
+          <div class="page-head">
+            <div><h1>分析结构</h1><p><code>gigaxml inspect catalog-2026.xml --json</code> · 候选路径按重复度与形状一致性排序</p></div>
+            <button class="btn sm">↻ 重新分析</button>
+          </div>
+          <div class="summary">
+            <div class="cell"><div class="k">元素总数</div><div class="v">71,491,584</div></div>
+            <div class="cell"><div class="k">最大深度</div><div class="v">6 <small>/ 256</small></div></div>
+            <div class="cell"><div class="k">跟踪路径</div><div class="v">42 <small>/ 500</small></div></div>
+            <div class="cell"><div class="k">命名空间</div><div class="v">0</div></div>
+            <div class="cell"><div class="k">输入大小</div><div class="v">4,142.72 <small>MiB</small></div></div>
+          </div>
+          <div class="panel">
+            <div class="ph"><span>候选记录路径</span><span class="r">6 CANDIDATES · 按 score 排序</span></div>
+            <table class="grid">
+              <thead><tr><th style="width:26px">#</th><th>路径</th><th>出现次数</th><th>评分</th><th>重复度</th><th>形状一致</th><th>属性 / 子元素</th></tr></thead>
+              <tbody>
+                <tr class="sel"><td>1</td><td><span class="path">/catalog/products/product</span> <span class="pill acc">推荐记录路径</span></td><td class="mono">11,915,264</td><td><div class="score"><div class="bar"><i style="width:98%"></i></div><span>0.98</span></div></td><td class="mono">1.00</td><td class="mono">1.00</td><td class="mono" style="color:var(--muted)"><b style="color:var(--ink)">@id, @type</b> · name, category, price, manufacturer</td></tr>
+                <tr><td>2</td><td><span class="path nested">↳ /catalog/products/product/tags</span> <span class="pill">嵌套于 #1</span></td><td class="mono">11,915,264</td><td><div class="score"><div class="bar"><i style="width:98%"></i></div><span>0.98</span></div></td><td class="mono">1.00</td><td class="mono">1.00</td><td class="mono" style="color:var(--muted)">— · tag</td></tr>
+                <tr><td>3</td><td><span class="path nested">↳ /catalog/products/product/manufacturer</span> <span class="pill">嵌套于 #1</span></td><td class="mono">11,915,264</td><td><div class="score"><div class="bar"><i style="width:98%"></i></div><span>0.98</span></div></td><td class="mono">1.00</td><td class="mono">1.00</td><td class="mono" style="color:var(--muted)">— · name, country</td></tr>
+                <tr><td>4</td><td><span class="path nested">↳ /catalog/products/product/tags/tag</span> <span class="pill">嵌套于 #2</span></td><td class="mono">23,830,528</td><td><div class="score"><div class="bar"><i style="width:94%"></i></div><span>0.94</span></div></td><td class="mono">1.00</td><td class="mono">1.00</td><td class="mono" style="color:var(--muted)">— · —</td></tr>
+                <tr><td>5</td><td><span class="path nested">/catalog/products/product/price</span> <span class="pill">叶子</span></td><td class="mono">11,915,264</td><td><div class="score"><div class="bar"><i style="width:90%"></i></div><span>0.90</span></div></td><td class="mono">1.00</td><td class="mono">1.00</td><td class="mono" style="color:var(--muted)">— · —</td></tr>
+                <tr><td>6</td><td><span class="path nested">/catalog/meta</span></td><td class="mono">1</td><td><div class="score"><div class="bar"><i style="width:12%"></i></div><span>0.12</span></div></td><td class="mono">0.00</td><td class="mono">1.00</td><td class="mono" style="color:var(--muted)">— · generated, version</td></tr>
+              </tbody>
+            </table>
+            <div class="detail"><span>已选 <b class="path">/catalog/products/product</b> · 11,915,264 条记录 · 6 个字段可抽取 <span class="ev">· evidence: repeats 11,915,264 / shape 1.00</span></span><button class="btn primary" data-go="fields">用此路径生成配置 →</button></div>
+          </div>
+        </section>
+
+        <!-- 03 FIELDS -->
+        <section class="page" data-page="fields">
+          <div class="page-head">
+            <div><h1>字段配置</h1><p>字段、类型与必填项写入 YAML 配置；切换字段是改配置，不是改代码。</p></div>
+            <span class="pill acc">record: /catalog/products/product</span>
+          </div>
+          <div class="grid2b">
+            <div class="panel">
+              <div class="ph"><span>字段表</span><span class="r">6 FIELDS</span></div>
+              <table class="grid">
+                <thead><tr><th>字段名</th><th>路径</th><th style="width:96px">类型</th><th style="width:50px">必填</th><th style="width:24px"></th></tr></thead>
+                <tbody>
+                  <tr><td><input class="inp" value="id"></td><td><input class="inp" value="@id"></td><td><select class="inp"><option>text</option><option>int</option><option>float</option><option>decimal</option><option>bool</option><option>date</option></select></td><td><label class="chk"><input type="checkbox" checked>是</label></td><td><span class="link">×</span></td></tr>
+                  <tr><td><input class="inp" value="type"></td><td><input class="inp" value="@type"></td><td><select class="inp"><option>text</option><option>int</option><option>float</option><option>decimal</option><option>bool</option><option>date</option></select></td><td><label class="chk"><input type="checkbox" checked>是</label></td><td><span class="link">×</span></td></tr>
+                  <tr><td><input class="inp" value="name"></td><td><input class="inp" value="name"></td><td><select class="inp"><option>text</option><option>int</option><option>float</option><option>decimal</option><option>bool</option><option>date</option></select></td><td><label class="chk"><input type="checkbox" checked>是</label></td><td><span class="link">×</span></td></tr>
+                  <tr><td><input class="inp" value="category"></td><td><input class="inp" value="category"></td><td><select class="inp"><option>text</option><option>int</option><option>float</option><option>decimal</option><option>bool</option><option>date</option></select></td><td><label class="chk"><input type="checkbox">否</label></td><td><span class="link">×</span></td></tr>
+                  <tr><td><input class="inp" value="price"></td><td><input class="inp" value="price"></td><td><select class="inp"><option>text</option><option>int</option><option>float</option><option selected>decimal</option><option>bool</option><option>date</option></select></td><td><label class="chk"><input type="checkbox" checked>是</label></td><td><span class="link">×</span></td></tr>
+                  <tr><td><input class="inp" value="manufacturer"></td><td><input class="inp" value="manufacturer/name"></td><td><select class="inp"><option>text</option><option>int</option><option>float</option><option>decimal</option><option>bool</option><option>date</option></select></td><td><label class="chk"><input type="checkbox">否</label></td><td><span class="link">×</span></td></tr>
+                </tbody>
+              </table>
+              <div class="field-foot"><button class="btn sm">＋ 添加字段</button><span class="hint">金额字段建议用 decimal；float 无法精确表示 49.90</span></div>
+            </div>
+            <div class="editor">
+              <div class="tabs"><span class="on">catalog-2026.yaml</span><span>原始 YAML</span><span>JSON</span></div>
+              <pre><span class="c"># 由 inspect 生成，已手动调整</span>
+<span class="k">version</span><span class="p">:</span> <span class="n">1</span>
+<span class="k">record</span><span class="p">:</span> <span class="s">/catalog/products/product</span>
+<span class="k">on_error</span><span class="p">:</span> <span class="s">quarantine</span>
+<span class="k">fields</span><span class="p">:</span>
+  <span class="k">id</span><span class="p">:</span>           <span class="p">{</span><span class="k">path</span><span class="p">:</span> <span class="s">'@id'</span><span class="p">,</span> <span class="k">type</span><span class="p">:</span> <span class="s">text</span><span class="p">,</span> <span class="k">required</span><span class="p">:</span> <span class="n">true</span><span class="p">}</span>
+  <span class="k">type</span><span class="p">:</span>         <span class="p">{</span><span class="k">path</span><span class="p">:</span> <span class="s">'@type'</span><span class="p">,</span> <span class="k">type</span><span class="p">:</span> <span class="s">text</span><span class="p">,</span> <span class="k">required</span><span class="p">:</span> <span class="n">true</span><span class="p">}</span>
+  <span class="k">name</span><span class="p">:</span>         <span class="p">{</span><span class="k">path</span><span class="p">:</span> <span class="s">name</span><span class="p">,</span> <span class="k">type</span><span class="p">:</span> <span class="s">text</span><span class="p">,</span> <span class="k">required</span><span class="p">:</span> <span class="n">true</span><span class="p">}</span>
+  <span class="k">category</span><span class="p">:</span>     <span class="p">{</span><span class="k">path</span><span class="p">:</span> <span class="s">category</span><span class="p">,</span> <span class="k">type</span><span class="p">:</span> <span class="s">text</span><span class="p">}</span>
+  <span class="k">price</span><span class="p">:</span>        <span class="p">{</span><span class="k">path</span><span class="p">:</span> <span class="s">price</span><span class="p">,</span> <span class="k">type</span><span class="p">:</span> <span class="s">decimal</span><span class="p">,</span> <span class="k">required</span><span class="p">:</span> <span class="n">true</span><span class="p">}</span>
+  <span class="k">manufacturer</span><span class="p">:</span> <span class="p">{</span><span class="k">path</span><span class="p">:</span> <span class="s">manufacturer/name</span><span class="p">,</span> <span class="k">type</span><span class="p">:</span> <span class="s">text</span><span class="p">}</span></pre>
+              <div class="field-foot"><span class="hint">保存到配置库 · 可随时载入</span><button class="btn primary" data-go="preview">保存并预览 →</button></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 04 PREVIEW -->
+        <section class="page" data-page="preview">
+          <div class="page-head">
+            <div><h1>预览</h1><p><code>gigaxml sample catalog-2026.xml -c catalog-2026.yaml -n 20</code> · 只读前 20 条，不写磁盘</p></div>
+            <div class="toolbar"><span class="hint">前</span><input class="inp" style="width:46px" value="20"><span class="hint">行</span><div class="seg"><button class="on">表格</button><button>JSONL</button></div><button class="btn sm">↻ 重新抽样</button></div>
+          </div>
+          <div class="panel">
+            <div class="ph"><span>样本记录</span><span class="r">5 OF 20 ROWS SHOWN</span></div>
+            <table class="grid data">
+              <thead><tr><th></th><th>id</th><th>type</th><th>name</th><th>category</th><th style="text-align:right">price</th><th>manufacturer</th></tr></thead>
+              <tbody>
+                <tr><td class="rn">1</td><td>P-000001</td><td class="mut">widget</td><td>Aurora Widget</td><td class="mut">hardware</td><td class="num">19.99</td><td>Northwind Works</td></tr>
+                <tr><td class="rn">2</td><td>P-000002</td><td class="mut">gadget</td><td>Boreal Gadget</td><td class="mut">hardware</td><td class="num">49.50</td><td>Northwind Works</td></tr>
+                <tr><td class="rn">3</td><td>P-000003</td><td class="mut">widget</td><td>Cinder Widget</td><td class="mut">tools</td><td class="num">9.99</td><td>Cinder Labs</td></tr>
+                <tr><td class="rn">4</td><td>P-000004</td><td class="mut">sensor</td><td>Delta Sensor</td><td class="mut">electronics</td><td class="num">129.00</td><td>Delta Systems</td></tr>
+                <tr><td class="rn">5</td><td>P-000005</td><td class="mut">gadget</td><td>Ember Gadget</td><td class="mut">tools</td><td class="num">24.75</td><td>Ember &amp; Co.</td></tr>
+              </tbody>
+            </table>
+            <div class="statusbar"><span class="dot"></span> 5 行 · 0.8 s · 未写入磁盘 · 0 rejected <span class="spacer"></span><button class="btn primary sm" data-go="export">下一步：导出 →</button></div>
+          </div>
+        </section>
+
+        <!-- 05 EXPORT -->
+        <section class="page" data-page="export">
+          <div class="page-head">
+            <div><h1>导出</h1><p>输出格式、路径与容错策略；写入分片完成后原子移动，失败或取消不留半截文件。</p></div>
+            <span class="pill acc">config · catalog-2026.yaml</span>
+          </div>
+          <div class="grid2">
+            <div class="panel">
+              <div class="ph"><span>输出设置</span><span class="r">EXTRACT OPTIONS</span></div>
+              <div class="pb">
+                <div class="form">
+                  <label>输出路径</label><input class="inp" value="D:\exports\out\catalog.csv">
+                  <label>输出格式</label>
+                  <div class="fmt-cards"><div class="fmt on"><div class="ft">CSV</div><div class="fs">最省内存 · 通用</div></div><div class="fmt"><div class="ft">JSONL</div><div class="fs">保留嵌套结构</div></div><div class="fmt"><div class="ft">PARQUET</div><div class="fs">列式 · 需 pyarrow</div></div></div>
+                  <label>批大小</label><input class="inp" style="width:96px" value="5000">
+                  <label>坏记录处理</label><div class="seg"><button class="on">quarantine</button><button>abort</button></div>
+                  <label>检查点</label><div class="toolbar"><label class="chk"><input type="checkbox" checked>每 1,000,000 条提交</label><label class="chk"><input type="checkbox">允许续跑</label></div>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>运行预估</span><span class="r">ESTIMATE</span></div>
+              <div class="pb">
+                <div class="est">
+                  <div class="cell"><div class="k">记录数</div><div class="v">11,915,264</div></div>
+                  <div class="cell"><div class="k">预计耗时</div><div class="v">4 分 45 秒</div></div>
+                  <div class="cell"><div class="k">输出大小</div><div class="v">≈ 1.4 GiB</div></div>
+                  <div class="cell"><div class="k">峰值内存</div><div class="v">33.7 <small>MiB</small></div></div>
+                  <div class="cell"><div class="k">相对基线</div><div class="v">+5.06 <small>MiB</small></div></div>
+                  <div class="cell"><div class="k">检查点</div><div class="v">12 <small>parts</small></div></div>
+                </div>
+                <div class="field-foot" style="margin:10px -10px -10px"><span class="hint">运行期间可随时停止；已提交的 part 可用于续跑</span><button class="btn primary" data-go="run">▶ 开始运行</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 06 RUN -->
+        <section class="page" data-page="run">
+          <div class="page-head">
+            <div><h1>运行 / 续跑</h1><p><code>gigaxml extract catalog-2026.xml -c catalog-2026.yaml -o out\catalog.csv --report out\run-report.json</code></p></div>
+            <span class="pill acc"><span class="dot pulse" style="margin-right:3px"></span>CLI 子进程运行中</span>
+          </div>
+          <div class="panel" style="margin-bottom:10px">
+            <div class="pb">
+              <div class="run-head">
+                <div><div class="run-state"><span class="dot pulse"></span>RUNNING · PART 8 / 12</div><div class="run-sub">8,102,379 / 11,915,264 records · 已提交 8 个检查点</div></div>
+                <div class="pct">68.0<small>%</small></div>
+              </div>
+              <div class="progress"><i></i></div>
+              <div class="run-stats">
+                <div class="cell"><div class="k">已处理</div><div class="v">8,102,379</div></div>
+                <div class="cell"><div class="k">吞吐</div><div class="v">41,856 <small>rec/s</small></div></div>
+                <div class="cell"><div class="k">已用</div><div class="v">03:12</div></div>
+                <div class="cell"><div class="k">剩余</div><div class="v">01:31</div></div>
+                <div class="cell"><div class="k">峰值内存</div><div class="v" style="color:var(--acc-ink)">33.7 <small>MiB</small></div></div>
+                <div class="cell"><div class="k">相对基线</div><div class="v">+5.06 <small>MiB</small></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="panel">
+              <div class="ph"><span>内存曲线</span><span class="r">PEAK RSS · MiB</span></div>
+              <div class="chart">
+                <svg viewBox="0 0 520 250" role="img" aria-label="内存曲线：峰值 33.7 MiB，保持平稳">
+                  <defs><linearGradient id="areaB1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0e8f80" stop-opacity=".18"/><stop offset="100%" stop-color="#0e8f80" stop-opacity="0"/></linearGradient></defs>
+                  <g stroke="#e3e9ec" stroke-width="1"><line x1="44" y1="20" x2="496" y2="20"/><line x1="44" y1="62.5" x2="496" y2="62.5"/><line x1="44" y1="105" x2="496" y2="105"/><line x1="44" y1="147.5" x2="496" y2="147.5"/><line x1="44" y1="190" x2="496" y2="190"/></g>
+                  <g fill="#8b99a1" font-size="11" font-family="Consolas,monospace"><text x="36" y="24" text-anchor="end">40</text><text x="36" y="66.5" text-anchor="end">30</text><text x="36" y="109" text-anchor="end">20</text><text x="36" y="151.5" text-anchor="end">10</text><text x="36" y="194" text-anchor="end">0</text><text x="44" y="216">00:00</text><text x="157" y="216">00:48</text><text x="270" y="216">01:36</text><text x="383" y="216">02:24</text><text x="496" y="216" text-anchor="end">03:12</text></g>
+                  <line x1="44" y1="68.45" x2="496" y2="68.45" stroke="#9aa9b1" stroke-width="1" stroke-dasharray="4 5"/>
+                  <text x="496" y="64" text-anchor="end" fill="#5c6c75" font-size="11" font-family="Consolas,monospace">基线 28.6 MiB</text>
+                  <path d="M44,48.9 L85.09,48.05 L126.18,47.625 L167.27,47.2 L208.36,46.775 L249.45,47.2 L290.55,46.775 L331.64,46.775 L372.73,47.2 L413.82,46.775 L454.91,46.775 L496,46.775 L496,190 L44,190 Z" fill="url(#areaB1)"/>
+                  <polyline points="44,48.9 85.09,48.05 126.18,47.625 167.27,47.2 208.36,46.775 249.45,47.2 290.55,46.775 331.64,46.775 372.73,47.2 413.82,46.775 454.91,46.775 496,46.775" fill="none" stroke="#0e8f80" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                  <circle cx="496" cy="46.775" r="4" fill="#0e8f80"/>
+                  <circle cx="496" cy="46.775" r="8" fill="none" stroke="#0e8f80" stroke-opacity=".45" stroke-width="1"><animate attributeName="r" values="5;11;5" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0;.8" dur="2s" repeatCount="indefinite"/></circle>
+                  <text x="486" y="37" text-anchor="end" fill="#0a6e62" font-size="11" font-family="Consolas,monospace">33.7 MiB</text>
+                </svg>
+              </div>
+              <div class="legend"><span><i></i>峰值 RSS（当前 <b>33.7 MiB</b>）</span><span><i class="dash"></i>导入后基线 28.6 MiB</span><span>增量 <b>+5.06 MiB</b> · 不随输入增长</span></div>
+            </div>
+            <div class="panel">
+              <div class="ph"><span>流式日志</span><span class="r">STDERR / STDOUT</span></div>
+              <div class="pb">
+                <div class="log">
+                  <div class="ln"><span class="ts">03:09.4</span><span class="msg">part 8 committed · <b>8,000,000</b> rows · 1,000,000 records</span></div>
+                  <div class="ln"><span class="ts">03:09.5</span><span class="msg">checkpoint manifest updated · sha256 verified</span></div>
+                  <div class="ln"><span class="ts">03:10.1</span><span class="msg">progress · 8,010,000 / 11,915,264 · 41,856 rec/s</span></div>
+                  <div class="ln"><span class="ts">03:10.9</span><span class="msg">progress · 8,050,000 / 11,915,264 · 41,856 rec/s</span></div>
+                  <div class="ln"><span class="ts">03:11.8</span><span class="msg">progress · 8,090,000 / 11,915,264 · 41,856 rec/s</span></div>
+                  <div class="ln"><span class="ts">03:12.0</span><span class="msg">progress · <b>8,102,379</b> / 11,915,264 · 41,856 rec/s</span></div>
+                  <div class="ln"><span class="ts">03:12.0</span><span class="msg">peak_rss_mb=33.7 · rejected=0 · <span class="cursor"></span></span></div>
+                </div>
+                <div class="run-actions"><span class="hint">停止后保留已提交的 part，可在历史记录中续跑</span><button class="btn danger">■ 停止运行</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- HISTORY -->
+        <section class="page" data-page="history">
+          <div class="page-head">
+            <div><h1>历史记录</h1><p>来自 CLI 写出的 <code>run-report.json</code>，不重新解析文档，不另存一份数字。</p></div>
+            <button class="btn sm">↻ 刷新</button>
+          </div>
+          <div class="hist-sum">
+            <div class="cell"><div class="k">总运行</div><div class="v">4</div></div>
+            <div class="cell"><div class="k">成功</div><div class="v" style="color:var(--acc-ink)">3</div></div>
+            <div class="cell"><div class="k">中断可续跑</div><div class="v" style="color:var(--warn)">1</div></div>
+            <div class="cell"><div class="k">累计处理</div><div class="v">16,659,565 <small>rows</small></div></div>
+          </div>
+          <div class="panel" style="margin-bottom:10px">
+            <div class="ph"><span>运行历史</span><span class="r">JOB HISTORY · 4</span></div>
+            <table class="grid">
+              <thead><tr><th>状态</th><th>源文件</th><th>输出</th><th>行数</th><th>拒绝</th><th>耗时</th><th>峰值</th><th>完成时间</th><th></th></tr></thead>
+              <tbody>
+                <tr><td><span class="badge ok"><span class="dot"></span>ok</span></td><td class="path">catalog-2026.xml</td><td class="mono" style="color:var(--muted)">out/catalog.csv</td><td class="mono">11,915,264</td><td class="mono">0</td><td class="mono">284.67 s</td><td class="mono">33.7 MiB</td><td class="mono" style="color:var(--muted)">2026-12-24 09:14</td><td><span class="link">查看报告</span></td></tr>
+                <tr><td><span class="badge ok"><span class="dot"></span>ok</span></td><td class="path">orders-2026.xml</td><td class="mono" style="color:var(--muted)">out/orders.jsonl</td><td class="mono">2,978,816</td><td class="mono">0</td><td class="mono">70.66 s</td><td class="mono">33.7 MiB</td><td class="mono" style="color:var(--muted)">2026-12-23 18:02</td><td><span class="link">查看报告</span></td></tr>
+                <tr><td><span class="badge ok"><span class="dot"></span>ok</span></td><td class="path">pubmed-2026.xml</td><td class="mono" style="color:var(--muted)">out/pubmed.parquet</td><td class="mono">1,204,880</td><td class="mono">12</td><td class="mono">412.30 s</td><td class="mono">99.1 MiB</td><td class="mono" style="color:var(--muted)">2026-12-22 11:40</td><td><span class="link">查看报告</span></td></tr>
+                <tr><td><span class="badge warn"><span class="dot warn"></span>interrupted</span></td><td class="path">wikipedia-2026.xml.gz</td><td class="mono" style="color:var(--muted)">out/wiki.csv</td><td class="mono">560,605</td><td class="mono">0</td><td class="mono">41.20 s</td><td class="mono">36.2 MiB</td><td class="mono" style="color:var(--muted)">2026-12-21 16:27</td><td><span class="link">续跑 →</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel">
+            <div class="ph"><span>最近文件</span><span class="r">RECENT FILES</span></div>
+            <ul class="list">
+              <li><span class="fi">XML</span><span class="nm">catalog-2026.xml</span><span class="sz">4.05 GiB</span><span class="dt">12-24</span></li>
+              <li><span class="fi">XML</span><span class="nm">orders-2026.xml</span><span class="sz">1.03 GiB</span><span class="dt">12-23</span></li>
+              <li><span class="fi">XML</span><span class="nm">pubmed-2026.xml</span><span class="sz">403 MiB</span><span class="dt">12-22</span></li>
+              <li><span class="fi">GZ</span><span class="nm">wikipedia-2026.xml.gz</span><span class="sz">1.61 GiB</span><span class="dt">12-21</span></li>
+            </ul>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <aside class="inspector">
+      <div class="cap">属性 · 检查器</div>
+      <div class="box">
+        <div class="bh">当前文档</div>
+        <div class="bb">
+          <div class="row"><span class="k">文件</span><span class="v"><b>catalog-2026.xml</b></span></div>
+          <div class="row"><span class="k">大小</span><span class="v">4.05 GiB</span></div>
+          <div class="row"><span class="k">记录数</span><span class="v">11,915,264</span></div>
+          <div class="row"><span class="k">记录路径</span><span class="v">/catalog/products/product</span></div>
+          <div class="row"><span class="k">字段</span><span class="v">6</span></div>
+          <div class="row"><span class="k">修改时间</span><span class="v">2026-12-24 09:12</span></div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="bh">最近运行</div>
+        <div class="bb">
+          <div class="row"><span class="k">状态</span><span class="v"><b>ok</b></span></div>
+          <div class="row"><span class="k">行数</span><span class="v">11,915,264</span></div>
+          <div class="row"><span class="k">耗时</span><span class="v">284.67 s</span></div>
+          <div class="row"><span class="k">峰值</span><span class="v">33.7 MiB</span></div>
+          <div class="row"><span class="k">相对基线</span><span class="v">+5.06 MiB</span></div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="bh">引擎</div>
+        <div class="bb">
+          <div class="row"><span class="k">进程</span><span class="v">CLI 子进程</span></div>
+          <div class="row"><span class="k">监听</span><span class="v">127.0.0.1:8765</span></div>
+          <div class="row"><span class="k">鉴权</span><span class="v">token ✓</span></div>
+          <div class="row"><span class="k">版本</span><span class="v">GigaXML 2.0.0</span></div>
+        </div>
+      </div>
+      <div class="note">Web 进程只读取元信息与 CLI 输出，从不解析 XML。</div>
+    </aside>
+  </div>
+
+  <div class="status">
+    <span class="item"><span class="dot"></span>就绪</span>
+    <span class="item">127.0.0.1:8765</span>
+    <span class="item">token ✓</span>
+    <span class="item">engine: CLI 子进程</span>
+    <span class="spacer"></span>
+    <span class="item">catalog-2026.xml · 4.05 GiB</span>
+    <span class="item">GigaXML 2.0.0</span>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  if(/[?&]static/.test(location.search)) document.documentElement.classList.add('no-anim');
+  var order = ['open','structure','fields','preview','export','run'];
+  var titles = {open:'打开文档', structure:'分析结构', fields:'字段配置', preview:'预览', export:'导出', run:'运行 / 续跑', history:'历史记录'};
+  function show(id){
+    if(!document.querySelector('[data-page="'+id+'"]')) id = 'open';
+    document.querySelectorAll('[data-page]').forEach(function(p){ p.classList.toggle('active', p.dataset.page === id); });
+    var cur = order.indexOf(id);
+    document.querySelectorAll('[data-step]').forEach(function(s){
+      var i = order.indexOf(s.dataset.step);
+      s.classList.toggle('active', s.dataset.step === id);
+      s.classList.toggle('done', cur >= 0 && i < cur);
+    });
+    document.querySelectorAll('[data-nav]').forEach(function(n){ n.classList.toggle('active', n.dataset.nav === id); });
+    var ct = document.getElementById('crumb-title');
+    if(ct) ct.textContent = titles[id] || id;
+    try { if(location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id); } catch(e){}
+    var content = document.querySelector('.content');
+    if(content) content.scrollTop = 0;
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[data-step],[data-nav],[data-go]');
+    if(!t) return;
+    var id = t.dataset.step || t.dataset.nav || t.dataset.go;
+    if(id) show(id);
+  });
+  window.addEventListener('hashchange', function(){ show(location.hash.slice(1)); });
+  show(location.hash.slice(1) || 'open');
+})();
+</script>
+</body>
+</html>
