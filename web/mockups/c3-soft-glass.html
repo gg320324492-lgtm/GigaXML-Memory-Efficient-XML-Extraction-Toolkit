@@ -60,7 +60,7 @@
   .eyebrow{font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--acc); margin-bottom:8px; font-weight:600}
   .page-head{display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:24px}
   .page-head h1{font-family:var(--serif); font-weight:400; font-size:36px; letter-spacing:-.02em; line-height:1.12; margin:0; color:var(--ink)}
-  .page-head h1 em{font-style:italic; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .page-head h1 em{font-style:italic; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; display:inline-block; padding:0 .06em; margin:0 .02em; line-height:1.12; vertical-align:baseline; letter-spacing:0}
   .page-head p{margin:8px 0 0; color:var(--muted); font-size:13px; max-width:640px}
   .page-head code{font-family:var(--mono); font-size:11.5px; color:var(--muted); background:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.9); border-radius:6px; padding:2px 6px}
 
@@ -85,7 +85,7 @@
 
   .hero{margin-bottom:26px}
   .hero h1{font-family:var(--serif); font-weight:400; font-size:46px; line-height:1.08; letter-spacing:-.025em; margin:0 0 10px; color:var(--ink)}
-  .hero h1 em{font-style:italic; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .hero h1 em{font-style:italic; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; display:inline-block; padding:0 .06em; margin:0 .02em; line-height:1.12; vertical-align:baseline; letter-spacing:0}
   .hero p{margin:0; color:var(--muted); font-size:14.5px; max-width:620px}
   .drop{border:1px dashed rgba(13,148,136,.42); border-radius:22px; padding:38px 24px; text-align:center; background:linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.28)); transition:.25s; position:relative; overflow:hidden}
   .drop:hover{border-color:rgba(13,148,136,.8); background:linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.45))}
@@ -233,6 +233,56 @@
   .rf .n{font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .rf .s{font-family:var(--mono); font-size:10.5px; color:var(--dim); white-space:nowrap}
 
+  :root{--chart-grid:rgba(16,32,31,.07); --chart-axis:#8a9c9b; --chart-baseline:#9fb0b0; --chart-label:#5a6e6d; --chart-line-1:#0d9488; --chart-line-2:#2dd4bf; --chart-line-3:#38bdf8; --chart-dot:#0d9488; --ring-track:rgba(15,28,30,.1);}
+  .toggle{display:inline-flex; align-items:center; justify-content:center; min-width:38px; padding:7px 11px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-family:var(--sans); font-size:12px; font-weight:600; cursor:pointer; transition:.18s; white-space:nowrap}
+  .toggle:hover{border-color:var(--acc); color:var(--acc); background:rgba(20,184,166,.07)}
+  html[data-theme="dark"]{
+    --bg:#0a1214; --card:rgba(18,30,32,.62); --card2:rgba(18,30,32,.42);
+    --line:rgba(255,255,255,.12); --line2:rgba(255,255,255,.18);
+    --ink:#e6f2f1; --muted:#93a8a9; --dim:#5f7678;
+    --acc:#2dd4bf; --acc2:#5eead4; --blue:#60a5fa;
+    --grad:linear-gradient(120deg,#2dd4bf 0%,#5eead4 40%,#60a5fa 75%,#a5b4fc 100%);
+    --warn:#ffb86b; --bad:#ff6b7a;
+    --chart-grid:rgba(255,255,255,.08); --chart-axis:#6f8688; --chart-baseline:#4a6062; --chart-label:#93a8a9;
+    --chart-line-1:#2dd4bf; --chart-line-2:#5eead4; --chart-line-3:#60a5fa; --chart-dot:#2dd4bf; --ring-track:rgba(255,255,255,.12);
+  }
+  html[data-theme="dark"] body{background:radial-gradient(900px 620px at 85% -10%, rgba(45,212,191,.22), transparent 60%),radial-gradient(820px 580px at -10% 20%, rgba(96,165,250,.18), transparent 60%),radial-gradient(720px 520px at 50% 115%, rgba(129,140,248,.14), transparent 60%),var(--bg)}
+  html[data-theme="dark"] .pill,html[data-theme="dark"] .steps{background:rgba(18,30,32,.62); border-color:rgba(255,255,255,.14); box-shadow:0 8px 24px rgba(0,0,0,.3)}
+  html[data-theme="dark"] .step:hover{background:rgba(255,255,255,.06)}
+  html[data-theme="dark"] .step.active{background:linear-gradient(120deg, rgba(45,212,191,.22), rgba(96,165,250,.16), rgba(129,140,248,.14)); border-color:rgba(45,212,191,.5); color:#5eead4}
+  html[data-theme="dark"] .step.active .n{color:#5eead4}
+  html[data-theme="dark"] .step.hist.active{background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.18); color:var(--ink)}
+  html[data-theme="dark"] .page-head code{background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.14)}
+  html[data-theme="dark"] .card{box-shadow:0 18px 50px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08)}
+  html[data-theme="dark"] .card .glow{background:radial-gradient(520px 200px at 20% 0%, rgba(45,212,191,.14), transparent 70%)}
+  html[data-theme="dark"] .btn{background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.18)}
+  html[data-theme="dark"] .btn:hover{background:rgba(255,255,255,.14); color:#5eead4}
+  html[data-theme="dark"] .btn.primary{background:var(--grad); color:#04120f}
+  html[data-theme="dark"] .btn.primary:hover{color:#04120f}
+  html[data-theme="dark"] .btn.danger{background:rgba(255,255,255,.08)}
+  html[data-theme="dark"] .drop{background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); border-color:rgba(45,212,191,.4)}
+  html[data-theme="dark"] .drop:hover{background:linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.05))}
+  html[data-theme="dark"] .drop .ico{background:var(--grad); color:#04120f}
+  html[data-theme="dark"] .recent li:hover,html[data-theme="dark"] .cand:hover{background:rgba(255,255,255,.06)}
+  html[data-theme="dark"] .cand.sel{background:linear-gradient(120deg, rgba(45,212,191,.18), rgba(96,165,250,.12), rgba(129,140,248,.1)); border-color:rgba(45,212,191,.45)}
+  html[data-theme="dark"] .cand .rank{background:rgba(255,255,255,.1)}
+  html[data-theme="dark"] .cand.sel .rank{background:var(--grad); color:#04120f}
+  html[data-theme="dark"] .inp{background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.18)}
+  html[data-theme="dark"] .seg{background:rgba(255,255,255,.08)}
+  html[data-theme="dark"] .progress{background:rgba(255,255,255,.1)}
+  html[data-theme="dark"] .progress i{background:var(--grad)}
+  html[data-theme="dark"] .fmt{background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.14)}
+  html[data-theme="dark"] .fmt.on{background:linear-gradient(180deg, rgba(45,212,191,.18), rgba(96,165,250,.08)); border-color:rgba(45,212,191,.6)}
+  html[data-theme="dark"] .tbl tbody tr:hover,html[data-theme="dark"] .run-row:not(.head):hover{background:rgba(255,255,255,.05)}
+  html[data-theme="dark"] .rf:hover{background:rgba(255,255,255,.08)}
+  html[data-theme="dark"] .legend i{background:var(--grad)}
+  html[data-theme="dark"] .link:hover{color:#5eead4}
+  html[data-theme="dark"] .recent .fi{background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.14)}
+  html[data-theme="dark"] .doc-line .fi{background:rgba(45,212,191,.18); color:#5eead4}
+  html[data-theme="dark"] .big-stat,html[data-theme="dark"] .doc-line,html[data-theme="dark"] .chip,html[data-theme="dark"] .card-foot,html[data-theme="dark"] .code,html[data-theme="dark"] .log,html[data-theme="dark"] .rf,html[data-theme="dark"] .badge,html[data-theme="dark"] .fmt{background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.12)}
+  html[data-theme="dark"] .recent li,html[data-theme="dark"] .frow,html[data-theme="dark"] .tbl th,html[data-theme="dark"] .tbl td,html[data-theme="dark"] .run-row,html[data-theme="dark"] .card-foot{border-color:rgba(255,255,255,.09)}
+  html[data-theme="dark"] .tbl tbody tr:hover{background:rgba(255,255,255,.05)}
+
   html.no-anim *, html.no-anim *::before, html.no-anim *::after{animation:none!important; transition:none!important}
   html.no-anim .curve{stroke-dashoffset:0!important}
   html.no-anim .progress i{width:68%!important}
@@ -254,6 +304,8 @@
       <div class="sub">Web Workbench · 2.0</div>
     </div>
     <div class="top-right">
+      <button class="toggle" id="lang-toggle" type="button" title="切换语言 / Switch language">EN</button>
+      <button class="toggle" id="theme-toggle" type="button" title="切换亮暗 / Toggle theme">☾</button>
       <span class="pill"><span class="dot pulse"></span>CLI 子进程</span>
       <span class="pill"><b>catalog-2026.xml</b> · 4.05 GiB</span>
       <span class="pill">127.0.0.1 · token ✓</span>
@@ -346,14 +398,14 @@
           <div class="rank">1</div>
           <div class="main"><div class="path">/catalog/products/product <span class="badge acc">推荐记录路径</span></div><div class="sub"><b>@id, @type</b> · name, category, price, manufacturer</div></div>
           <div class="right"><div class="count"><div class="n">11,915,264</div><div class="l">出现次数</div></div>
-            <div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(15,28,30,.1)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="2.3"/><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0d9488"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs></svg><span>0.98</span></div>
+            <div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ring-track)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="2.3"/><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="var(--chart-line-1)"/><stop offset="100%" stop-color="var(--chart-line-3)"/></linearGradient></defs></svg><span>0.98</span></div>
           </div>
         </div>
-        <div class="cand"><div class="rank">2</div><div class="main"><div class="path nested">↳ /catalog/products/product/tags <span class="badge">嵌套于 #1</span></div><div class="sub">— · tag</div></div><div class="right"><div class="count"><div class="n">11,915,264</div><div class="l">出现次数</div></div><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(15,28,30,.1)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="2.3"/></svg><span>0.98</span></div></div></div>
-        <div class="cand"><div class="rank">3</div><div class="main"><div class="path nested">↳ /catalog/products/product/manufacturer <span class="badge">嵌套于 #1</span></div><div class="sub">— · name, country</div></div><div class="right"><div class="count"><div class="n">11,915,264</div><div class="l">出现次数</div></div><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(15,28,30,.1)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="2.3"/></svg><span>0.98</span></div></div></div>
-        <div class="cand"><div class="rank">4</div><div class="main"><div class="path nested">↳ /catalog/products/product/tags/tag <span class="badge">嵌套于 #2</span></div><div class="sub">— · —</div></div><div class="right"><div class="count"><div class="n">23,830,528</div><div class="l">出现次数</div></div><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(15,28,30,.1)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="6.8"/></svg><span>0.94</span></div></div></div>
-        <div class="cand"><div class="rank">5</div><div class="main"><div class="path nested">/catalog/products/product/price <span class="badge">叶子</span></div><div class="sub">— · —</div></div><div class="right"><div class="count"><div class="n">11,915,264</div><div class="l">出现次数</div></div><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(15,28,30,.1)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="11.3"/></svg><span>0.90</span></div></div></div>
-        <div class="cand"><div class="rank">6</div><div class="main"><div class="path nested">/catalog/meta</div><div class="sub">— · generated, version</div></div><div class="right"><div class="count"><div class="n">1</div><div class="l">出现次数</div></div><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(15,28,30,.1)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="99.4"/></svg><span>0.12</span></div></div></div>
+        <div class="cand"><div class="rank">2</div><div class="main"><div class="path nested">↳ /catalog/products/product/tags <span class="badge">嵌套于 #1</span></div><div class="sub">— · tag</div></div><div class="right"><div class="count"><div class="n">11,915,264</div><div class="l">出现次数</div></div><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ring-track)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="2.3"/></svg><span>0.98</span></div></div></div>
+        <div class="cand"><div class="rank">3</div><div class="main"><div class="path nested">↳ /catalog/products/product/manufacturer <span class="badge">嵌套于 #1</span></div><div class="sub">— · name, country</div></div><div class="right"><div class="count"><div class="n">11,915,264</div><div class="l">出现次数</div></div><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ring-track)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="2.3"/></svg><span>0.98</span></div></div></div>
+        <div class="cand"><div class="rank">4</div><div class="main"><div class="path nested">↳ /catalog/products/product/tags/tag <span class="badge">嵌套于 #2</span></div><div class="sub">— · —</div></div><div class="right"><div class="count"><div class="n">23,830,528</div><div class="l">出现次数</div></div><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ring-track)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="6.8"/></svg><span>0.94</span></div></div></div>
+        <div class="cand"><div class="rank">5</div><div class="main"><div class="path nested">/catalog/products/product/price <span class="badge">叶子</span></div><div class="sub">— · —</div></div><div class="right"><div class="count"><div class="n">11,915,264</div><div class="l">出现次数</div></div><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ring-track)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="11.3"/></svg><span>0.90</span></div></div></div>
+        <div class="cand"><div class="rank">6</div><div class="main"><div class="path nested">/catalog/meta</div><div class="sub">— · generated, version</div></div><div class="right"><div class="count"><div class="n">1</div><div class="l">出现次数</div></div><div class="ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--ring-track)" stroke-width="3"/><circle cx="22" cy="22" r="18" fill="none" stroke="url(#ringGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="99.4"/></svg><span>0.12</span></div></div></div>
       </div>
       <div class="card-foot"><span>已选 <b>/catalog/products/product</b> · 11,915,264 条记录 · 6 个字段可抽取</span><button class="btn primary" data-go="fields">用此路径生成配置 →</button></div>
     </div>
@@ -496,18 +548,18 @@
         <div class="chart" style="padding-top:10px">
           <svg viewBox="0 0 520 250" role="img" aria-label="内存曲线：峰值 33.7 MiB，保持平稳">
             <defs>
-              <linearGradient id="lineC1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0d9488"/><stop offset="55%" stop-color="#2dd4bf"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
-              <linearGradient id="areaC1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2dd4bf" stop-opacity=".22"/><stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/></linearGradient>
+              <linearGradient id="lineC1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="var(--chart-line-1)"/><stop offset="55%" stop-color="var(--chart-line-2)"/><stop offset="100%" stop-color="var(--chart-line-3)"/></linearGradient>
+              <linearGradient id="areaC1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--chart-line-2)" stop-opacity=".22"/><stop offset="100%" stop-color="var(--chart-line-2)" stop-opacity="0"/></linearGradient>
             </defs>
-            <g stroke="rgba(16,32,31,.07)" stroke-width="1"><line x1="44" y1="20" x2="496" y2="20"/><line x1="44" y1="62.5" x2="496" y2="62.5"/><line x1="44" y1="105" x2="496" y2="105"/><line x1="44" y1="147.5" x2="496" y2="147.5"/><line x1="44" y1="190" x2="496" y2="190"/></g>
-            <g fill="#8a9c9b" font-size="11" font-family="Consolas,monospace"><text x="36" y="24" text-anchor="end">40</text><text x="36" y="66.5" text-anchor="end">30</text><text x="36" y="109" text-anchor="end">20</text><text x="36" y="151.5" text-anchor="end">10</text><text x="36" y="194" text-anchor="end">0</text><text x="44" y="216">00:00</text><text x="157" y="216">00:48</text><text x="270" y="216">01:36</text><text x="383" y="216">02:24</text><text x="496" y="216" text-anchor="end">03:12</text></g>
-            <line x1="44" y1="68.45" x2="496" y2="68.45" stroke="#9fb0b0" stroke-width="1" stroke-dasharray="4 5"/>
-            <text x="496" y="64" text-anchor="end" fill="#5a6e6d" font-size="11" font-family="Consolas,monospace">基线 28.6 MiB</text>
+            <g stroke="var(--chart-grid)" stroke-width="1"><line x1="44" y1="20" x2="496" y2="20"/><line x1="44" y1="62.5" x2="496" y2="62.5"/><line x1="44" y1="105" x2="496" y2="105"/><line x1="44" y1="147.5" x2="496" y2="147.5"/><line x1="44" y1="190" x2="496" y2="190"/></g>
+            <g fill="var(--chart-axis)" font-size="11" font-family="Consolas,monospace"><text x="36" y="24" text-anchor="end">40</text><text x="36" y="66.5" text-anchor="end">30</text><text x="36" y="109" text-anchor="end">20</text><text x="36" y="151.5" text-anchor="end">10</text><text x="36" y="194" text-anchor="end">0</text><text x="44" y="216">00:00</text><text x="157" y="216">00:48</text><text x="270" y="216">01:36</text><text x="383" y="216">02:24</text><text x="496" y="216" text-anchor="end">03:12</text></g>
+            <line x1="44" y1="68.45" x2="496" y2="68.45" stroke="var(--chart-baseline)" stroke-width="1" stroke-dasharray="4 5"/>
+            <text x="496" y="64" text-anchor="end" fill="var(--chart-label)" font-size="11" font-family="Consolas,monospace">基线 28.6 MiB</text>
             <path d="M44,48.9 L85.09,48.05 L126.18,47.625 L167.27,47.2 L208.36,46.775 L249.45,47.2 L290.55,46.775 L331.64,46.775 L372.73,47.2 L413.82,46.775 L454.91,46.775 L496,46.775 L496,190 L44,190 Z" fill="url(#areaC1)"/>
             <polyline class="curve" points="44,48.9 85.09,48.05 126.18,47.625 167.27,47.2 208.36,46.775 249.45,47.2 290.55,46.775 331.64,46.775 372.73,47.2 413.82,46.775 454.91,46.775 496,46.775" fill="none" stroke="url(#lineC1)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-            <circle cx="496" cy="46.775" r="4.5" fill="#0d9488"/>
+            <circle cx="496" cy="46.775" r="4.5" fill="var(--chart-dot)"/>
             <circle cx="496" cy="46.775" r="9" fill="none" stroke="rgba(13,148,136,.45)" stroke-width="1"><animate attributeName="r" values="5;13;5" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0;.8" dur="2s" repeatCount="indefinite"/></circle>
-            <text x="486" y="37" text-anchor="end" fill="#0d9488" font-size="11" font-family="Consolas,monospace">33.7 MiB</text>
+            <text x="486" y="37" text-anchor="end" fill="var(--chart-dot)" font-size="11" font-family="Consolas,monospace">33.7 MiB</text>
           </svg>
         </div>
         <div class="legend"><span><i></i>峰值 RSS（当前 <b>33.7 MiB</b>）</span><span><i class="dash"></i>导入后基线 28.6 MiB</span><span>增量 <b>+5.06 MiB</b> · 不随输入增长</span></div>
@@ -570,6 +622,56 @@
 
 </div>
 
+<script>
+(function(){
+  var EN = {"CLI 子进程": "CLI child process", "打开文档": "Open document", "分析结构": "Analyze structure", "字段配置": "Fields", "预览": "Preview", "导出": "Export", "运行 / 续跑": "Run / Resume", "历史记录": "History", "Step 01 · 打开文档": "Step 01 · Open document", "从一份": "Start with a", "大文档": "large document", "开始。": ".", "选择本地 .xml 或 .xml.gz 文件。Web 进程只读取元信息，解析始终由 CLI 子进程完成——打开界面不会破坏内存上限的承诺。": "Choose a local .xml or .xml.gz file. The web process only reads metadata; parsing always runs in the CLI child process — opening the UI never breaks the bounded-memory promise.", "拖入 .xml / .xml.gz 文件，或点击选择": "Drop an .xml / .xml.gz file, or click to choose", "仅接受本地文件 · 不联网 · 不解析": "Local files only · no network · no parsing", "选择文档…": "Choose document…", "预估": "Est.", "条 ·": "records ·", "4 分 45 秒": "4 min 45 s", "输入大小": "Input size", "预估记录": "Est. records", "来自上次 inspect": "from last inspect", "预估耗时": "Est. time", "下一步：分析文档结构，确认记录路径": "Next: analyze the structure and confirm the record path", "分析结构 →": "Analyze structure →", "最近文档": "Recent documents", "最近保存的配置": "Saved configs", "6 字段": "6 fields", "9 字段": "9 fields", "Step 02 · 分析结构": "Step 02 · Analyze structure", "文档在": "What does a document ", "重复什么": "repeat", "· 候选路径按重复度与形状一致性排序": "· candidates ranked by repetition and shape consistency", "↻ 重新分析": "↻ Re-analyze", "元素总数": "Elements", "最大深度": "Max depth", "跟踪路径": "Tracked paths", "命名空间": "Namespaces", "候选记录路径": "Candidate record paths", "6 CANDIDATES · 按 score 排序": "6 CANDIDATES · sorted by score", "推荐记录路径": "Recommended record path", "出现次数": "Occurrences", "嵌套于 #1": "nested in #1", "嵌套于 #2": "nested in #2", "叶子": "leaf", "已选": "Selected", "· 11,915,264 条记录 · 6 个字段可抽取": "· 11,915,264 records · 6 fields extractable", "用此路径生成配置 →": "Generate config from this path →", "Step 03 · 字段配置": "Step 03 · Fields", "字段在": "Fields live in ", "配置": "config", "里，不在代码里。": ", not in code.", "字段、类型与必填项写入 YAML 配置；切换字段是改配置，不是改代码。": "Fields, types and required flags live in a YAML config; changing fields is a config edit, not a code edit.", "字段表": "Fields", "字段名": "Name", "路径": "Path", "类型": "Type", "必填": "Required", "是": "yes", "否": "no", "＋ 添加字段": "＋ Add field", "金额字段建议用 decimal；float 无法精确表示 49.90": "Use decimal for money; float cannot represent 49.90 exactly", "配置预览": "Config preview", "# 由 inspect 生成，已手动调整": "# generated by inspect, edited by hand", "保存到配置库 · 可随时载入": "Saved to config library · loadable anytime", "保存并预览 →": "Save & preview →", "Step 04 · 预览": "Step 04 · Preview", "先看": "Preview the ", "前 20 行": "first 20 rows", "· 只读前 20 条，不写磁盘": "· reads the first 20 records, writes nothing", "前": "First", "行": "rows", "表格": "Table", "↻ 重新抽样": "↻ Re-sample", "样本记录": "Sample records", "5 行 · 0.8 s · 未写入磁盘 · 0 rejected": "5 rows · 0.8 s · nothing written · 0 rejected", "下一步：导出 →": "Next: export →", "Step 05 · 导出": "Step 05 · Export", "选好": "Pick a ", "格式": "format", "，开始。": " and go.", "输出格式、路径与容错策略；写入分片完成后原子移动，失败或取消不留半截文件。": "Output format, path and error policy; parts are moved into place atomically, so a failed or cancelled run leaves no half-written file.", "输出设置": "Output settings", "输出路径": "Output path", "输出格式": "Output format", "最省内存 · 通用": "Lowest memory · universal", "保留嵌套结构": "Keeps nested structure", "列式 · 需 pyarrow": "Columnar · needs pyarrow", "批大小": "Batch size", "坏记录处理": "Bad records", "检查点": "Checkpoint", "每 1,000,000 条提交": "Commit every 1,000,000", "允许续跑": "Allow resume", "运行预估": "Run estimate", "记录数": "Records", "预计耗时": "Est. time", "输出大小": "Output size", "峰值内存": "Peak memory", "相对基线": "Over baseline", "运行期间可随时停止；已提交的 part 可用于续跑": "Stop anytime; committed parts can be resumed", "▶ 开始运行": "▶ Start run", "Step 06 · 运行 / 续跑": "Step 06 · Run / Resume", "看着它": "Watch it ", "平稳地": "run smoothly", "跑完。": ".", "CLI 子进程运行中": "CLI child process running", "8,102,379 / 11,915,264 records · 已提交 8 个检查点": "8,102,379 / 11,915,264 records · 8 checkpoints committed", "已处理": "Processed", "吞吐": "Throughput", "已用": "Elapsed", "剩余": "Remaining", "内存曲线": "Memory curve", "基线 28.6 MiB": "Baseline 28.6 MiB", "峰值 RSS（当前": "Peak RSS (now", "）": ")", "导入后基线 28.6 MiB": "Post-import baseline 28.6 MiB", "增量": "Delta", "· 不随输入增长": "· flat as input grows", "流式日志": "Streaming log", "停止后保留已提交的 part，可在历史记录中续跑": "Stopping keeps committed parts; resume from History", "■ 停止运行": "■ Stop run", "History · 运行记录": "History · Runs", "每一次运行，": "Every run ", "都有据可查": "leaves a record", "来自 CLI 写出的": "Read from the CLI's ", "，不重新解析文档，不另存一份数字。": ", never re-parsing the document or keeping a second copy of the numbers.", "↻ 刷新": "↻ Refresh", "总运行": "Total runs", "成功": "Succeeded", "中断可续跑": "Interrupted · resumable", "累计处理": "Rows processed", "运行历史": "Run history", "状态": "Status", "源文件": "Source", "输出": "Output", "行数": "Rows", "拒绝": "Rejected", "耗时": "Elapsed", "峰值": "Peak", "完成时间": "Finished", "查看报告": "View report", "续跑 →": "Resume →", "最近文件": "Recent files", "？": "?"};
+  var lang = 'zh', theme = 'light';
+  try { lang = localStorage.getItem('gigaxml-mockup-lang') || 'zh'; theme = localStorage.getItem('gigaxml-mockup-theme') || 'light'; } catch(e){}
+  try {
+    var q = new URLSearchParams(location.search);
+    if(q.get('lang')) lang = q.get('lang');
+    if(q.get('theme')) theme = q.get('theme');
+  } catch(e){}
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme', theme);
+    var tb = document.getElementById('theme-toggle');
+    if(tb) tb.textContent = theme === 'dark' ? '☀' : '☾';
+  }
+  var originals = new WeakMap();
+  function walkText(node, fn){
+    if(node.nodeType === 3){ fn(node); return; }
+    if(node.nodeType !== 1) return;
+    var tag = node.tagName;
+    if(tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SVG') return;
+    for(var c = node.firstChild; c; c = c.nextSibling) walkText(c, fn);
+  }
+  function applyLang(){
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    var lb = document.getElementById('lang-toggle');
+    if(lb) lb.textContent = lang === 'en' ? '中' : 'EN';
+    walkText(document.body, function(n){
+      if(!originals.has(n)) originals.set(n, n.nodeValue);
+      var orig = originals.get(n);
+      if(lang === 'en'){
+        var m = orig.match(/^(\s*)([\s\S]*?)(\s*)$/);
+        var core = m[2];
+        if(Object.prototype.hasOwnProperty.call(EN, core)){
+          var val = EN[core];
+          var lead = /^[.,;:!?)\]]/.test(val) ? '' : m[1];
+          n.nodeValue = lead + val + m[3];
+        }
+      } else {
+        n.nodeValue = orig;
+      }
+    });
+  }
+  document.addEventListener('click', function(e){
+    if(e.target.closest('#theme-toggle')){ theme = theme === 'dark' ? 'light' : 'dark'; try{localStorage.setItem('gigaxml-mockup-theme', theme);}catch(err){} applyTheme(); return; }
+    if(e.target.closest('#lang-toggle')){ lang = lang === 'en' ? 'zh' : 'en'; try{localStorage.setItem('gigaxml-mockup-lang', lang);}catch(err){} applyLang(); return; }
+  });
+  applyTheme(); applyLang();
+})();
+</script>
 <script>
 (function(){
   if(/[?&]static/.test(location.search)) document.documentElement.classList.add('no-anim');

@@ -45,6 +45,11 @@ python -m http.server 8765 --bind 127.0.0.1 --directory web/mockups
 页面支持 hash 直达：`#open` `#structure` `#fields` `#preview` `#export` `#run` `#history`。
 加 `?static=1` 可关闭动画（用于截图）。
 
+C1–C4 四个亮色变体支持：
+- **中英文切换**：右上角 `EN / 中` 按钮，或 `?lang=en`；选择记在 localStorage。
+- **亮暗色切换**：右上角 `☾ / ☀` 按钮，或 `?theme=dark`；选择记在 localStorage。
+- 标题里的艺术字（斜体渐变）用 `display:inline-block` + 内边距与相邻文字隔开，避免遮挡/错位。
+
 ## 同一份假数据
 
 - 文档：`catalog-2026.xml`，`D:\exports\catalog-2026.xml`，4.05 GiB（4,142.72 MiB），11,915,264 条记录
