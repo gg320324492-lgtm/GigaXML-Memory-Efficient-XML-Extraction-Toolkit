@@ -44,6 +44,13 @@ Thumbs.db
 !tests/fixtures/**/*.xml
 !tests/fixtures/**/*.xml.gz
 
+# ---- Web workbench frontend ----
+# Dependencies are installed locally; the built bundle under dist/ is committed so the
+# server can serve the workbench without a Node toolchain on the machine.
+web/static/node_modules/
+!web/static/dist/
+!web/static/dist/**
+
 # ---- Local working notes: development journals, kept out of the repository ----
 # The whole directory, not a list of name patterns. It is not tracked at all (see the
 # commit that removed it), so enumerating patterns only creates ways to miss: a new kind

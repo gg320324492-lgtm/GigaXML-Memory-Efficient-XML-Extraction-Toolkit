@@ -240,6 +240,22 @@ carries a stopped run into the Execute tab. Pressing Resume fills the panel and 
 there — the run is started by pressing Start, because continuing somebody's earlier work is
 a decision and this project does not make it on their behalf.
 
+## The web workbench
+
+`python -m gigaxml.web.server`, from the same install. It serves the same six steps in a
+browser from a pure standard-library server, with a Vite + React frontend under
+[`web/static/`](web/static/) and the built bundle committed so no Node toolchain is
+needed to run it. The console prints the URL to open, token included; every API call
+carries that token, and the interface never displays it.
+
+**The web process never parses your document either.** Inspect, sample and extract are
+CLI child processes, and `tests/web/test_web_no_parsing.py` walks the AST of every module
+under `src/gigaxml/web/` and fails if a parser is reachable from one. Recent files, saved
+configs, settings and job history live in the same state directory as the desktop
+application, so the two see each other's work — including a run that stopped and can be
+continued. [The workbench README](web/README.md) covers options, the API and how to
+rebuild the frontend.
+
 ## Examples
 
 [`examples/`](examples/) has three documents that were not made for this tool, each runnable
