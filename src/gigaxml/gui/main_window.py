@@ -439,9 +439,12 @@ class MainWindow(QMainWindow):
     def _on_document_changed(self, path: str) -> None:
         self._structure.set_document(path)
         self._preview.set_source(path)
-        # The field panel needs it too: the CLI cannot write a config for a candidate
-        # without the document that candidate came from.
         self._fields.set_source(path)
+        self._fields.set_report(None)
+        self._fields.set_candidate(None, None)
+        self._fields.clear_generated_config()
+        self._execution.set_source(path)
+        self._execution.set_report(None)
         self.statusBar().showMessage(tr("opened {}").format(path), 5000)
 
     def _on_candidate_changed(self, candidate: object) -> None:
@@ -449,31 +452,37 @@ class MainWindow(QMainWindow):
 
         The number is not the row the user clicked. The candidate table sorts itself, so
         the view row and the report index are different numbers -- and it is the report
-        index, 1-based, that ``inspect --generate-config`` takes.
+        index, 1-based, that the renderer takes.
         """
         self._fields.set_candidate(candidate, self._structure.selected_candidate_index())
+        if candidate is not None:
+            self._execution.set_record_path(getattr(candidate, "path", None))
 
     def _on_report_changed(self) -> None:
-        """Give the field panel what the analysis found: namespaces and the path list.
+        """Give the panels what the analysis found: namespaces, paths and the report.
 
         The namespaces matter because a field path is resolved against them, and the path
-        list is what the path boxes complete against. Both come from the report rather
-        than from the user retyping them.
+        list is what the path boxes complete against. The execution panel reads its total
+        from the same report instead of starting another ``inspect`` child.
         """
         report = self._structure.report()
         if report is None:
             return
+        self._fields.set_report(report)
         self._fields.set_namespaces(report.namespaces)
         self._fields.set_path_choices(tuple(entry.path for entry in report.paths))
+        self._execution.set_report(report)
 
     def _on_fields_changed(self) -> None:
-        """Hand the preview a config, but only one the project has accepted.
+        """Hand the preview and execution panels the config the project accepted.
 
         A mapping the CLI would reject is not passed on: the preview would then fail with
         a message the user has already been shown, which reads as the preview being broken
-        rather than the config being wrong.
+        rather than the config being wrong. The execution panel follows the generated
+        config file until the user explicitly chooses one of their own.
         """
         self._preview.set_config(self._fields.valid_config_dict())
+        self._execution.follow_config(self._fields.generated_config_path())
 
     def _build_menus(self) -> None:
         file_menu = self.menuBar().addMenu(tr("&File"))
