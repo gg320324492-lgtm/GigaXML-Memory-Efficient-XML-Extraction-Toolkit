@@ -359,6 +359,18 @@ class StreamingRecordReader:
             return False
         return tuple(stack[depth - len(chain) :]) == chain
 
+    def _no_match_error(self) -> RecordPathError:
+        """The error raised when the walk finishes without yielding a record."""
+        mode = "root-anchored" if self._spec.anchored else "any-ancestor"
+        return RecordPathError(
+            f"record_path {self._record_path!r} matched 0 elements in {self._source} "
+            f"(resolved chain: {list(self._spec.chain)!r}, mode: {mode}). The full "
+            f"ancestor chain must match, not just the final segment; a path starting "
+            f"with '/' must match from the document root, and '//' means any "
+            f"ancestors. If the document uses a namespace, pass `namespaces=` "
+            f"(use '' as the key for a default namespace)."
+        )
+
     def __iter__(self) -> Iterator[etree._Element]:
         """Walk the document, yielding one record at a time.
 
@@ -392,12 +404,6 @@ class StreamingRecordReader:
         within the iteration and never keep the element. See the module docstring.
         """
         matched = 0
-        record_depth = 0
-        # Qualified tags of the elements currently open, outermost first. lxml's
-        # iterparse emits no events for comments or processing instructions, so
-        # every event we see corresponds to exactly one element and the stack
-        # stays aligned with the document structure. Memory: O(document depth).
-        stack: list[str] = []
 
         # Only a stream this reader opened is closed here. A caller's stream -- standard
         # input, a socket, a file kept open across two documents -- belongs to the
@@ -422,39 +428,76 @@ class StreamingRecordReader:
                 **_parser_options(),
             )
 
-            for event, elem in context:
-                if event == "start":
-                    stack.append(elem.tag)
-                    if record_depth == 0 and self._matches(stack):
-                        record_depth = len(stack)
-                    continue
+            if self._spec.anchored:
+                # An anchored path is an exact prefix of the open-element stack, so
+                # a depth counter and one mismatch marker replace the stack and the
+                # per-start tuple comparison. A mismatch at depth d stays set until
+                # that element ends, which is what makes siblings at depth d match
+                # again after a wrong branch.
+                chain = self._spec.chain
+                chain_len = len(chain)
+                record_depth = 0
+                mismatch_depth = 0
+                depth = 0
+                for event, elem in context:
+                    if event == "start":
+                        depth += 1
+                        if record_depth == 0 and depth <= chain_len:
+                            if elem.tag != chain[depth - 1] and mismatch_depth == 0:
+                                mismatch_depth = depth
+                            if depth == chain_len and mismatch_depth == 0:
+                                record_depth = depth
+                        continue
 
-                # The element that is ending was pushed at its own start, and
-                # every descendant has already ended and popped, so the stack
-                # height *is* this element's depth.
-                depth = len(stack)
-                if record_depth == 0:
-                    # Nothing open: safe to release immediately.
-                    self._release(elem)
-                elif depth == record_depth:
-                    # The record itself. Yield first, release after the consumer
-                    # has moved on.
-                    record_depth = 0
-                    matched += 1
-                    yield elem
-                    self._release(elem)
-                # depth > record_depth means we are inside the open record;
-                # releasing a descendant now would hand back an empty record.
+                    if record_depth == 0:
+                        # Nothing open: safe to release immediately.
+                        self._release(elem)
+                    elif depth == record_depth:
+                        # The record itself. Yield first, release after the consumer
+                        # has moved on.
+                        record_depth = 0
+                        matched += 1
+                        yield elem
+                        self._release(elem)
+                    # depth > record_depth means we are inside the open record;
+                    # releasing a descendant now would hand back an empty record.
 
-                stack.pop()
+                    if mismatch_depth == depth:
+                        mismatch_depth = 0
+                    depth -= 1
+            else:
+                record_depth = 0
+                # Qualified tags of the elements currently open, outermost first.
+                # lxml's iterparse emits no events for comments or processing
+                # instructions, so every event we see corresponds to exactly one
+                # element and the stack stays aligned with the document structure.
+                # Memory: O(document depth).
+                stack: list[str] = []
+                for event, elem in context:
+                    if event == "start":
+                        stack.append(elem.tag)
+                        if record_depth == 0 and self._matches(stack):
+                            record_depth = len(stack)
+                        continue
+
+                    # The element that is ending was pushed at its own start, and
+                    # every descendant has already ended and popped, so the stack
+                    # height *is* this element's depth.
+                    depth = len(stack)
+                    if record_depth == 0:
+                        # Nothing open: safe to release immediately.
+                        self._release(elem)
+                    elif depth == record_depth:
+                        # The record itself. Yield first, release after the consumer
+                        # has moved on.
+                        record_depth = 0
+                        matched += 1
+                        yield elem
+                        self._release(elem)
+                    # depth > record_depth means we are inside the open record;
+                    # releasing a descendant now would hand back an empty record.
+
+                    stack.pop()
 
         if matched == 0:
-            mode = "root-anchored" if self._spec.anchored else "any-ancestor"
-            raise RecordPathError(
-                f"record_path {self._record_path!r} matched 0 elements in {self._source} "
-                f"(resolved chain: {list(self._spec.chain)!r}, mode: {mode}). The full "
-                f"ancestor chain must match, not just the final segment; a path starting "
-                f"with '/' must match from the document root, and '//' means any "
-                f"ancestors. If the document uses a namespace, pass `namespaces=` "
-                f"(use '' as the key for a default namespace)."
-            )
+            raise self._no_match_error()

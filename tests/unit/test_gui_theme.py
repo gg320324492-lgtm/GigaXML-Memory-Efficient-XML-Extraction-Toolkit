@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from gigaxml.gui.theme import DARK, LIGHT, stylesheet
+from gigaxml.gui.theme import DARK, LIGHT, stylesheet, tokens
 
 
 def test_light_tokens_match_the_web_workbench_c1_palette() -> None:
@@ -16,22 +16,51 @@ def test_light_tokens_match_the_web_workbench_c1_palette() -> None:
     assert LIGHT["blue"] == "#3b82f6"
 
 
+def test_dark_tokens_are_a_separate_palette_with_the_same_keys() -> None:
+    assert set(DARK) == set(LIGHT)
+    assert DARK["bg"] != LIGHT["bg"]
+    assert DARK["ink"] != LIGHT["ink"]
+    assert DARK["acc"] != LIGHT["acc"]
+    assert tokens(True) is DARK
+    assert tokens(False) is LIGHT
+
+
 def test_stylesheet_targets_the_core_widgets_in_both_modes() -> None:
-    for dark, tokens in ((False, LIGHT), (True, DARK)):
+    for dark, palette in ((False, LIGHT), (True, DARK)):
         qss = stylesheet(dark)
-        assert tokens["bg"] in qss
-        assert tokens["acc"] in qss
+        assert palette["bg"] in qss
+        assert palette["acc"] in qss
         for selector in (
             "QMainWindow",
             "QTabWidget::pane",
+            "QTabBar::tab:hover:!selected",
             "QTabBar::tab:selected",
+            "QTabBar::tab:pressed",
+            "QPushButton:hover",
+            "QPushButton:pressed",
+            "QPushButton:disabled",
+            "QPushButton:focus",
             "QPushButton:default",
+            "QPushButton:default:focus",
+            "QToolButton:hover",
             "QTableView",
+            "QTableView::item:hover",
+            "QTableView::item:selected",
             "QHeaderView::section",
             "QProgressBar::chunk",
             "QLineEdit:focus",
+            "QComboBox:focus",
+            "QCheckBox::indicator:hover",
+            'QLabel#field_message[state="error"]',
+            'QLabel#result_headline[state="warning"]',
+            'QLabel#history_headline[state="warning"]',
+            "QWidget#empty_state",
+            "QLabel#empty_state_icon",
+            "QLabel#empty_state_title",
+            "QLabel#empty_state_description",
+            "QPushButton#empty_state_action",
         ):
-            assert selector in qss
+            assert selector in qss, selector
 
 
 def test_unresolved_placeholders_are_not_left_in_the_output() -> None:

@@ -49,6 +49,7 @@ ZH: dict[str, str] = {
     "Batch": "批量",
     "Settings": "设置",
     "&File": "文件(&F)",
+    "&View": "视图(&V)",
     "&Open document…": "打开文档(&O)…",
     "&Save config…": "保存配置(&S)…",
     "&Quit": "退出(&Q)",
@@ -74,9 +75,9 @@ ZH: dict[str, str] = {
     "a YAML or JSON config": "YAML 或 JSON 配置",
     "Config": "配置",
     "Record path (for the total)": "记录路径（用于总数）",
-    "Used only to find the total for the progress bar, by asking `inspect`. "
+    "Used only to find the total for the progress bar, from the analysis report. "
     "The extraction itself takes the record path from the config.": (
-        "仅用于向 inspect 询问记录总数以驱动进度条；提取本身使用的记录路径来自配置文件。"
+        "仅用于从分析报告读取记录总数以驱动进度条；提取本身使用的记录路径来自配置文件。"
     ),
     "Output": "输出",
     "where to write the rows": "行数据的写出位置",
@@ -167,6 +168,10 @@ ZH: dict[str, str] = {
     "State": "状态",
     "Detail": "详情",
     "No documents queued.": "尚未排队任何文档。",
+    "Add one or more XML documents to run them one at a time, each in its own process.": (
+        "添加一个或多个 XML 文档，逐个运行，每个文档使用独立进程。"
+    ),
+    "Each document gets its own output directory.": "每个文档都有自己的输出目录。",
     "Add documents": "添加文档",
     "{} done, {} failed, {} skipped, {} to go": "完成 {}，失败 {}，已跳过 {}，待运行 {}",
     "exit {}": "退出码 {}",
@@ -259,6 +264,7 @@ ZH: dict[str, str] = {
     "occurrences": "出现次数",
     "repeat score": "重复得分",
     "sampling was cancelled": "采样已取消",
+    "sampling was interrupted": "采样已中断",
     "sampling failed with exit code {}": "采样失败，退出码 {}",
     # -- fields panel -------------------------------------------------------
     "Record": "记录",
@@ -277,9 +283,16 @@ ZH: dict[str, str] = {
     "type": "类型",
     "required": "必填",
     "select a candidate in the structure panel first": "请先在结构面板中选择一个候选",
-    "asking the CLI for a config…": "正在向 CLI 请求配置…",
-    "the CLI could not write a config for this candidate": "CLI 无法为该候选写出配置",
-    "the CLI reported success but wrote no config": "CLI 报告成功但没有写出配置",
+    "inferring types from a sample…": "正在从样本推断类型…",
+    "the sample for type inference failed; every type is string": (
+        "类型推断采样失败；所有类型保持 string"
+    ),
+    "the sample for type inference wrote no rows; every type is string": (
+        "类型推断采样没有写出任何行；所有类型保持 string"
+    ),
+    "types inferred from {} sampled records": "类型由 {} 条采样记录推断",
+    "no records were sampled; every type is string": "未采样到记录；所有类型保持 string",
+    "no analysis report is available": "没有可用的分析报告",
     "this is a config the CLI accepts — {} fields": "这是 CLI 可接受的配置 — {} 个字段",
     "Save config": "保存配置",
     # -- preview panel ------------------------------------------------------
@@ -423,6 +436,11 @@ ZH: dict[str, str] = {
     "unknown \u2014 the run wrote no report": "未知 \u2014 这次运行没写报告",
     "the reason was not recorded": "没有记录原因",
     "no runs recorded yet": "还没有任何运行记录",
+    "Runs started from this window or from the command line appear here once they write a "
+    "report.": "从此窗口或命令行启动的运行在写出报告后会出现在这里。",
+    "Reports on disk are read again, including ones written since.": (
+        "重新读取磁盘上的报告，包括之后新写出的报告。"
+    ),
     "Resume this job": "续跑这次作业",
     "Forget this directory": "不再记录此目录",
     "Refresh": "刷新",

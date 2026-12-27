@@ -1,7 +1,7 @@
 """The GigaXML mark, drawn with QPainter so no image file is needed.
 
 The mark is a rounded teal-to-blue tile carrying a geometric "GX" ligature made of the
-two initials of the product name.  It is the desktop counterpart of the inline SVG used
+two initials of the product name. It is the desktop counterpart of the inline SVG used
 by the web workbench (``web/static/public/logo-mark.svg``).
 """
 

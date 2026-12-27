@@ -506,25 +506,34 @@ def test_from_candidate_includes_the_candidates_attributes(
     assert "@type" in paths, paths
 
 
-def test_from_candidate_asks_the_cli_rather_than_assembling_the_list(
+def test_from_candidate_uses_the_shared_renderer_rather_than_assembling_the_list(
     window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """There is one implementation, and the panel goes through it.
 
-    Checked by watching the call the CLI is reached through: a panel that built the list
-    itself would never make it.
+    The renderer is the parser-free half of ``inspect --generate-config``; the panel
+    must not rebuild the candidate's field list itself, and it must not start an
+    ``inspect`` child to do it.
     """
     from gigaxml.gui.panels import fields as fields_module
 
-    calls: list[list[str]] = []
-    original = fields_module.generate_config_args
+    calls: list[tuple[int | None, bool]] = []
+    original = fields_module.render_config
 
-    def counting(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
-        produced = original(*args, **kwargs)
-        calls.append(produced)
-        return produced
+    def counting(report, **kwargs):  # noqa: ANN001, ANN003, ANN202
+        calls.append((kwargs.get("candidate_index"), kwargs.get("infer_types", False)))
+        return original(report, **kwargs)
 
-    monkeypatch.setattr(fields_module, "generate_config_args", counting)
+    monkeypatch.setattr(fields_module, "render_config", counting)
+    commands: list[list[str]] = []
+    original_process = fields_module.CliProcess
+
+    class Recording(original_process):
+        def __init__(self, args: list[str], **kwargs: object) -> None:
+            commands.append(list(args))
+            super().__init__(args, **kwargs)
+
+    monkeypatch.setattr(fields_module, "CliProcess", Recording)
 
     source = FIXTURES / "two_records.xml"
     window.document_panel().open_document(source)
@@ -537,26 +546,25 @@ def test_from_candidate_asks_the_cli_rather_than_assembling_the_list(
     panel.regenerate_from_candidate()
     assert _wait(qtbot, lambda: not panel.is_regenerating())
 
-    assert calls, "the panel did not ask the CLI for a config"
-    assert calls[0][0] == "inspect"
-    assert "--generate-config" in calls[0]
+    assert calls, "the panel did not use the shared renderer"
+    assert calls[0][0] == 1, "the renderer takes a 1-based candidate index"
+    assert all(command[0] != "inspect" for command in commands), commands
 
 
-def test_the_candidate_number_is_one_based_for_the_cli(
+def test_the_candidate_number_is_one_based_for_the_renderer(
     window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The report index is zero-based; ``--candidate`` is not. Off by one, silently."""
+    """The report index is zero-based; the renderer's candidate index is not."""
     from gigaxml.gui.panels import fields as fields_module
 
-    seen: list[list[str]] = []
-    original = fields_module.generate_config_args
+    seen: list[int | None] = []
+    original = fields_module.render_config
 
-    def counting(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
-        produced = original(*args, **kwargs)
-        seen.append(produced)
-        return produced
+    def counting(report, **kwargs):  # noqa: ANN001, ANN003, ANN202
+        seen.append(kwargs.get("candidate_index"))
+        return original(report, **kwargs)
 
-    monkeypatch.setattr(fields_module, "generate_config_args", counting)
+    monkeypatch.setattr(fields_module, "render_config", counting)
 
     source = FIXTURES / "two_records.xml"
     window.document_panel().open_document(source)
@@ -570,7 +578,7 @@ def test_the_candidate_number_is_one_based_for_the_cli(
     panel.regenerate_from_candidate()
     assert _wait(qtbot, lambda: not panel.is_regenerating())
 
-    assert seen[0][seen[0].index("--candidate") + 1] == "1"
+    assert seen == [1]
 
 
 def test_clicking_again_takes_the_candidate_selected_now(window: MainWindow, qtbot: QtBot) -> None:

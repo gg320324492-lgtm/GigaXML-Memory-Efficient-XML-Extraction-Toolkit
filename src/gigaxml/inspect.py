@@ -1,8 +1,8 @@
-"""Streaming structure inspection: what is in this document, without reading it all.
+"""Streaming structure inspection: what is in this document, in one bounded-memory pass.
 
 The motivating case is a multi-gigabyte XML file nobody has a schema for. ``inspect``
 answers "what is in here, and which element repeats often enough to be a record?" by
-walking the document once and keeping **path-level counters**, never elements.
+reading the whole document once and keeping **path-level counters**, never elements.
 
 **Why the walk looks the way it does.** The record path is not known yet, so the
 ``iterparse(tag=...)`` shortcut is unavailable -- and it is a red line anyway: an element

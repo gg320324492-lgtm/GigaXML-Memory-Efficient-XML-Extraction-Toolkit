@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from gigaxml.errors import InspectionError
 from gigaxml.gui.cli_process import CliProcess, RunResult
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.inspect_report import Candidate, InspectReport, parse_report, paths_to_csv
@@ -46,11 +47,11 @@ from gigaxml.gui.run_state import RunState, state_of
 from gigaxml.gui.sampling import (
     SampledTable,
     discard_run_directory,
-    generate_config_args,
     make_run_directory,
     sample_args,
     table_from,
 )
+from gigaxml.inspection.candidate_config import render_config
 
 #: How often the UI thread drains what the reader thread collected. Matches the execution
 #: panel; the reasoning is there.
@@ -119,9 +120,9 @@ class StructurePanel(QWidget):
         self._run_result: RunResult | None = None
         self._report: InspectReport | None = None
 
-        # Example values. Sampling is a chain of two child processes -- write a config for
-        # the candidate, then sample it -- so it keeps its own queue, its own process and
-        # its own timer. Sharing the analysis pump would make "the analysis finished"
+        # Example values. The config comes from the parser-free renderer and one
+        # ``sample`` child produces the row, so the chain keeps its own queue, process
+        # and timer. Sharing the analysis pump would make "the analysis finished"
         # indistinguishable from "the values arrived", and the existing tests wait on
         # exactly that distinction.
         self._example_steps: list[list[str]] = []
@@ -586,15 +587,14 @@ class StructurePanel(QWidget):
     def _request_example_values(self, index: int) -> None:
         """Start the chain that puts real values beside the field list.
 
-        **The same mechanism the preview uses**, which is what the brief asks for: this
-        asks ``inspect`` to write a config for the candidate, then asks ``sample`` to
-        produce one record from it. Nothing here reads the document -- the values come out
-        of a child process writing a file, exactly as they do in the preview panel.
-
-        Two steps rather than one because ``sample`` needs a config, and the config for a
-        candidate is what ``inspect --generate-config`` exists to produce.
+        **The same sampling mechanism the preview uses**, which is what the brief asks
+        for: the config comes from the parser-free renderer (the same bytes
+        ``inspect --generate-config`` writes), and one ``sample`` child produces one
+        record from it. Nothing here reads the document -- the values come out of a
+        child process writing a file, exactly as they do in the preview panel.
         """
         source = self._source
+        report = self._report
         if source is None:
             return
         already = index == self._example_for and (
@@ -618,9 +618,19 @@ class StructurePanel(QWidget):
         self._example_directory = make_run_directory("gigaxml-examples-")
         config_path = self._example_directory / "config.yaml"
         self._example_output = self._example_directory / "sample.csv"
-        # 1-based, matching what `inspect` prints and what the table shows.
+        try:
+            if report is None:
+                raise InspectionError(tr("no analysis report is available"))
+            # 1-based, matching what `inspect` prints and what the table shows.
+            config_path.write_text(
+                render_config(report, candidate_index=index + 1), encoding="utf-8"
+            )
+        except (InspectionError, OSError) as exc:
+            self._example_failure = str(exc)
+            self._example_steps = []
+            self._render_detail()
+            return
         self._example_steps = [
-            generate_config_args(source, config_path, index + 1),
             sample_args(source, config_path, EXAMPLE_ROWS, self._example_output),
         ]
         self._start_next_example_step(self._example_generation)

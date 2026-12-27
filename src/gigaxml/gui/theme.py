@@ -1,12 +1,12 @@
 """The desktop application's visual theme.
 
-One stylesheet for both the light and the dark palette.  The light tokens are the same
+One stylesheet for both the light and the dark palette. The light tokens are the same
 ones the web workbench uses (``web/static/src/styles.css``): the cool white canvas
 ``#f6f9f9``, white cards with hairline ``#e3ecec`` borders, the teal ``#0d9488`` accent and
-the teal-to-blue gradient.  The typographic restraint follows the editorial gallery
+the teal-to-blue gradient. The typographic restraint follows the editorial gallery
 variant: serif headings, hairline rules and almost no shadow.
 
-Nothing here imports Qt.  The module is a pair of token tables and a pure function that
+Nothing here imports Qt. The module is a pair of token tables and a pure function that
 renders them into Qt Style Sheets syntax, so it can be exercised without a display.
 """
 
@@ -29,6 +29,7 @@ LIGHT: dict[str, str] = {
     "hover": "rgba(13, 148, 136, 0.06)",
     "warn": "#b45309",
     "bad": "#c0392b",
+    "bad_soft": "rgba(192, 57, 43, 0.12)",
     "on_acc": "#ffffff",
     "sel": "#0d9488",
 }
@@ -50,6 +51,7 @@ DARK: dict[str, str] = {
     "hover": "rgba(45, 212, 191, 0.08)",
     "warn": "#f59e0b",
     "bad": "#f87171",
+    "bad_soft": "rgba(248, 113, 113, 0.16)",
     "on_acc": "#04120f",
     "sel": "#0f766e",
 }
@@ -76,11 +78,7 @@ QMenuBar::item {{
     padding: 6px 12px;
     border-radius: 12px;
 }}
-QMenuBar::item:selected {{
-    background: {acc_soft};
-    color: {acc};
-}}
-QMenuBar::item:pressed {{
+QMenuBar::item:selected, QMenuBar::item:pressed {{
     background: {acc_soft};
     color: {acc};
 }}
@@ -120,16 +118,23 @@ QTabBar::tab {{
     background: transparent;
     color: {muted};
     border: 1px solid transparent;
+    border-bottom: 3px solid transparent;
     border-radius: 14px;
     padding: 8px 14px;
     margin: 0 2px 6px 2px;
 }}
 QTabBar::tab:hover:!selected {{ color: {ink}; background: {hover}; }}
+QTabBar::tab:pressed {{ background: {acc_soft}; }}
 QTabBar::tab:selected {{
     background: {acc_soft};
     border-color: {acc_border};
+    border-bottom: 3px solid {acc};
     color: {acc};
+    font-weight: 600;
 }}
+QTabBar::tab:selected:hover {{ background: {acc_soft}; color: {acc}; }}
+QTabBar::tab:focus {{ border-color: {acc_border}; }}
+QTabBar::tab:disabled {{ color: {dim}; }}
 
 QGroupBox {{
     border: 1px solid {line};
@@ -153,6 +158,10 @@ QLabel#section_title, QLabel#headline {{
     font-size: 20px;
     color: {ink};
 }}
+QLabel#field_message[state="error"], QLabel#result_headline[state="warning"],
+QLabel#history_headline[state="warning"] {{
+    color: {bad};
+}}
 
 QPushButton {{
     background: {card};
@@ -163,11 +172,36 @@ QPushButton {{
     font-weight: 500;
 }}
 QPushButton:hover {{ border-color: {acc}; color: {acc}; }}
-QPushButton:pressed {{ background: {acc_soft}; }}
+QPushButton:pressed {{ background: {acc_soft}; border-color: {acc}; }}
+QPushButton:focus {{ border: 2px solid {acc}; padding: 7px 15px; }}
+QPushButton:checked {{ background: {acc_soft}; border-color: {acc}; color: {acc}; }}
 QPushButton:disabled {{ color: {dim}; background: {card2}; border-color: {line}; }}
 QPushButton:default {{ background: {acc}; border-color: {acc}; color: {on_acc}; }}
 QPushButton:default:hover {{ background: {acc2}; border-color: {acc2}; color: {on_acc}; }}
+QPushButton:default:pressed {{ background: {acc2}; border-color: {acc2}; }}
+QPushButton:default:focus {{ border: 2px solid {acc2}; padding: 7px 15px; }}
 QPushButton:default:disabled {{ background: {card2}; color: {dim}; border-color: {line}; }}
+QPushButton#empty_state_action {{
+    background: {acc};
+    border-color: {acc};
+    color: {on_acc};
+    padding: 9px 20px;
+}}
+QPushButton#empty_state_action:hover {{ background: {acc2}; border-color: {acc2}; }}
+QPushButton#empty_state_action:pressed {{ background: {acc2}; border-color: {acc2}; }}
+QPushButton#empty_state_action:focus {{ border: 2px solid {acc2}; padding: 8px 19px; }}
+
+QToolButton {{
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 6px 10px;
+    color: {muted};
+}}
+QToolButton:hover {{ background: {hover}; color: {ink}; }}
+QToolButton:pressed {{ background: {acc_soft}; color: {acc}; }}
+QToolButton:focus {{ border-color: {acc}; }}
+QToolButton:disabled {{ color: {dim}; }}
 
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit,
 QTextEdit, QPlainTextEdit, QTextBrowser {{
@@ -179,13 +213,23 @@ QTextEdit, QPlainTextEdit, QTextBrowser {{
     selection-background-color: {sel};
     selection-color: #ffffff;
 }}
+QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover,
+QDateEdit:hover, QTimeEdit:hover {{
+    border-color: {line2};
+}}
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
-QTextEdit:focus, QPlainTextEdit:focus {{
-    border-color: {acc};
+QDateEdit:focus, QTimeEdit:focus, QTextEdit:focus, QPlainTextEdit:focus,
+QTextBrowser:focus {{
+    border: 2px solid {acc};
+    padding: 5px 9px;
     background: {card};
 }}
-QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QTextEdit:disabled,
-QPlainTextEdit:disabled {{ color: {dim}; background: {card2}; }}
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled,
+QTextEdit:disabled, QPlainTextEdit:disabled {{ color: {dim}; background: {card2}; }}
+QLineEdit[state="error"], QComboBox[state="error"], QCheckBox[state="error"] {{
+    background-color: {bad_soft};
+    border-color: {bad};
+}}
 QComboBox::drop-down {{ border: 0; width: 22px; }}
 QComboBox QAbstractItemView {{
     background: {card};
@@ -205,6 +249,11 @@ QTableView, QTableWidget, QTreeView, QListView {{
     selection-color: {ink};
 }}
 QTableView::item, QListView::item, QTreeView::item {{ padding: 4px 6px; }}
+QTableView::item:hover, QTableWidget::item:hover {{ background: {hover}; }}
+QTableView::item:selected, QTableWidget::item:selected {{
+    background: {acc_soft};
+    color: {ink};
+}}
 QHeaderView::section {{
     background: {card2};
     color: {muted};
@@ -265,6 +314,7 @@ QCheckBox::indicator, QRadioButton::indicator {{
     border: 1px solid {line2};
     background: {card};
 }}
+QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border-color: {acc}; }}
 QCheckBox::indicator {{ border-radius: 4px; }}
 QRadioButton::indicator {{ border-radius: 8px; }}
 QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
@@ -272,12 +322,31 @@ QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
     border-color: {acc};
 }}
 
+QWidget#empty_state {{ background: transparent; }}
+QLabel#empty_state_icon {{
+    background: {acc_soft};
+    border: 1px solid {acc_border};
+    border-radius: 26px;
+}}
+QLabel#empty_state_title {{
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: {ink};
+}}
+QLabel#empty_state_description {{ color: {muted}; font-size: 12.5px; }}
+QLabel#empty_state_hint {{ color: {dim}; font-size: 11.5px; }}
+
 QMessageBox {{ background: {bg}; }}
 QMessageBox QLabel {{ color: {ink}; }}
 """
 
 
+def tokens(dark: bool = False) -> dict[str, str]:
+    """Return the colour tokens for the light or dark palette."""
+    return DARK if dark else LIGHT
+
+
 def stylesheet(dark: bool = False) -> str:
     """Return the Qt Style Sheet for the light or dark palette."""
-    tokens = DARK if dark else LIGHT
-    return _TEMPLATE.format(**tokens)
+    return _TEMPLATE.format(**tokens(dark))
