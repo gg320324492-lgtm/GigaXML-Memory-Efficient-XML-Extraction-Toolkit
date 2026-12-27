@@ -46,7 +46,7 @@ import datetime
 import decimal
 import json
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from enum import Enum
 from pathlib import Path
 from typing import IO, Final
@@ -400,10 +400,11 @@ class RowWriter(ABC):
         wrong, so this is checked rather than tolerated.
         """
         for index, row in enumerate(self._batch):
-            keys = set(row)
+            keys = row.keys()
             if keys != self._field_name_set:
-                missing = sorted(self._field_name_set - keys)
-                unexpected = sorted(keys - self._field_name_set)
+                key_set = set(keys)
+                missing = sorted(self._field_name_set - key_set)
+                unexpected = sorted(key_set - self._field_name_set)
                 raise WriterError(
                     f"row {index} of the current batch does not match the configured "
                     f"fields: missing {missing}, unexpected {unexpected}; "
@@ -442,6 +443,76 @@ class _TextWriter(RowWriter):
         self._handle.close()
 
 
+def _csv_renderer(field_type: FieldType) -> Callable[[object], str]:
+    """Return a renderer specialised for one configured field type.
+
+    The common case for each type avoids the ``isinstance`` chain in
+    :meth:`CsvWriter._render`; anything unexpected still goes through that method so
+    the output stays identical for values that do not match the configured type.
+    """
+    if field_type is FieldType.STRING:
+
+        def render_string(value: object) -> str:
+            if value is None:
+                return ""
+            if isinstance(value, str):
+                return value
+            return CsvWriter._render(value)
+
+        return render_string
+    if field_type is FieldType.INT:
+
+        def render_int(value: object) -> str:
+            if value is None:
+                return ""
+            if type(value) is int:
+                return str(value)
+            return CsvWriter._render(value)
+
+        return render_int
+    if field_type is FieldType.FLOAT:
+
+        def render_float(value: object) -> str:
+            if value is None:
+                return ""
+            if type(value) is float:
+                return str(value)
+            return CsvWriter._render(value)
+
+        return render_float
+    if field_type is FieldType.DECIMAL:
+
+        def render_decimal(value: object) -> str:
+            if value is None:
+                return ""
+            if isinstance(value, decimal.Decimal):
+                return str(value)
+            return CsvWriter._render(value)
+
+        return render_decimal
+    if field_type is FieldType.BOOL:
+
+        def render_bool(value: object) -> str:
+            if value is None:
+                return ""
+            if type(value) is bool:
+                return "true" if value else "false"
+            return CsvWriter._render(value)
+
+        return render_bool
+    if field_type is FieldType.DATE:
+
+        def render_date(value: object) -> str:
+            if value is None:
+                return ""
+            if isinstance(value, (datetime.date, datetime.datetime)):
+                return value.isoformat()
+            return CsvWriter._render(value)
+
+        return render_date
+    return CsvWriter._render
+
+
 class CsvWriter(_TextWriter):
     """Write rows as CSV, header in configured field order.
 
@@ -455,13 +526,13 @@ class CsvWriter(_TextWriter):
     def _open(self) -> None:
         super()._open()
         self._writer = csv.writer(self._handle)
+        self._columns = tuple((field.name, _csv_renderer(field.type)) for field in self._fields)
         if self._header:
             self._writer.writerow(self._field_names)
 
     def _write_batch(self, batch: Sequence[Mapping[str, object]]) -> None:
-        self._writer.writerows(
-            [self._render(row.get(name)) for name in self._field_names] for row in batch
-        )
+        columns = self._columns
+        self._writer.writerows([render(row[name]) for name, render in columns] for row in batch)
 
     @staticmethod
     def _render(value: object) -> str:
@@ -485,15 +556,17 @@ class JsonlWriter(_TextWriter):
     written as a JSON number that would come back as a float.
     """
 
+    def _open(self) -> None:
+        super()._open()
+        self._encoder = json.JSONEncoder(default=_json_default, ensure_ascii=False)
+
     def _write_batch(self, batch: Sequence[Mapping[str, object]]) -> None:
-        dumps = json.dumps
-        default = _json_default
+        encode = self._encoder.encode
         names = self._field_names
         write = self._handle.write
         for row in batch:
-            ordered = {name: row.get(name) for name in names}
-            write(dumps(ordered, default=default, ensure_ascii=False))
-            write("\n")
+            ordered = {name: row[name] for name in names}
+            write(encode(ordered) + "\n")
 
     def _close(self) -> None:
         self._handle.close()

@@ -30,47 +30,40 @@ from collections.abc import Callable, Sequence
 from typing import Final
 
 from gigaxml import __version__
-from gigaxml.checkpoint import config_identity as _config_identity
-from gigaxml.checkpoint import source_identity as _source_identity
 from gigaxml.errors import GigaXMLError, RunInterruptedError
-from gigaxml.inspection.models import (
-    DEFAULT_MAX_DEPTH,
-    DEFAULT_MAX_PATHS,
-    DEFAULT_VALUE_SAMPLE_RECORDS,
-)
-from gigaxml.run_metrics import peak_rss_mb as _peak_rss_mb
 from gigaxml.run_shape import PROGRESS_EVERY_DEFAULT
 from gigaxml.run_shape import status_for as _status_for  # noqa: F401
-from gigaxml.writers import BATCH_SIZE_WARN_THRESHOLD, DEFAULT_BATCH_SIZE, WriterFormat
 
-#: Re-exported so the M6 exit-code suite keeps patching the name it patches. The
-#: handler itself is looked up on the module at parse time (see the import note),
-#: so this alias is what a reader finds, not what dispatch uses.
-source_identity = _source_identity
-peak_rss_mb = _peak_rss_mb
-config_identity = _config_identity
-
-#: Compatibility aliases for the run-report helpers that used to be imported from
-#: ``cli_pkg.common``. They are resolved lazily so importing ``gigaxml.cli`` does not
-#: import the command handlers (and their parser) until a command actually runs.
-_LAZY_COMMON_ALIASES: Final = {
-    "_environment_fields": "environment_fields",
-    "_identity_or_reason": "identity_or_reason",
-    "_schema_report_identity": "schema_report_identity",
-    "_run_report_payload": "run_report_payload",
-    "_write_run_report": "write_run_report",
-    "_write_report_safely": "write_report_safely",
+#: Compatibility aliases that used to be imported at module scope. They are resolved
+#: lazily so importing ``gigaxml.cli`` does not import the command handlers, the
+#: checkpoint layer or the run-report helpers (and their parser/config dependencies)
+#: until a command or a caller actually asks for one.
+_LAZY_ALIASES: Final = {
+    "_environment_fields": ("gigaxml.cli_pkg.common", "environment_fields"),
+    "_identity_or_reason": ("gigaxml.cli_pkg.common", "identity_or_reason"),
+    "_schema_report_identity": ("gigaxml.cli_pkg.common", "schema_report_identity"),
+    "_run_report_payload": ("gigaxml.cli_pkg.common", "run_report_payload"),
+    "_write_run_report": ("gigaxml.cli_pkg.common", "write_run_report"),
+    "_write_report_safely": ("gigaxml.cli_pkg.common", "write_report_safely"),
+    "source_identity": ("gigaxml.checkpoint", "source_identity"),
+    "config_identity": ("gigaxml.checkpoint", "config_identity"),
+    "peak_rss_mb": ("gigaxml.run_metrics", "peak_rss_mb"),
+    "_source_identity": ("gigaxml.checkpoint", "source_identity"),
+    "_config_identity": ("gigaxml.checkpoint", "config_identity"),
+    "_peak_rss_mb": ("gigaxml.run_metrics", "peak_rss_mb"),
 }
 
 
 def __getattr__(name: str) -> object:
-    """Resolve the legacy ``common`` aliases on first access."""
-    attribute = _LAZY_COMMON_ALIASES.get(name)
-    if attribute is None:
+    """Resolve the compatibility aliases on first access."""
+    target = _LAZY_ALIASES.get(name)
+    if target is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    value = getattr(importlib.import_module("gigaxml.cli_pkg.common"), attribute)
+    module_name, attribute = target
+    value = getattr(importlib.import_module(module_name), attribute)
     globals()[name] = value
     return value
+
 
 __all__ = [
     "DEBUG_ENV_VAR",
@@ -86,6 +79,13 @@ __all__ = [
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the top-level argument parser."""
+    from gigaxml.inspection.models import (
+        DEFAULT_MAX_DEPTH,
+        DEFAULT_MAX_PATHS,
+        DEFAULT_VALUE_SAMPLE_RECORDS,
+    )
+    from gigaxml.writers import BATCH_SIZE_WARN_THRESHOLD, DEFAULT_BATCH_SIZE, WriterFormat
+
     parser = argparse.ArgumentParser(
         prog="gigaxml",
         description="Memory-efficient XML extraction toolkit.",
@@ -615,6 +615,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     this dispatches to, and every byte of output, every file written and every report
     field comes from there.
     """
+    if (
+        argv == ["--version"]
+        or argv == ("--version",)
+        or (argv is None and sys.argv[1:] == ["--version"])
+    ):
+        print(f"gigaxml {__version__}")
+        return EXIT_OK
     args = build_parser().parse_args(argv)
     handler: Callable[[argparse.Namespace], int] = args.handler
     restore_signals = _install_interrupt_handlers()
