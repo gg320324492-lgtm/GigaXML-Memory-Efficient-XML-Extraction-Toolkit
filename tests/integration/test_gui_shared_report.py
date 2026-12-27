@@ -170,7 +170,12 @@ def test_fields_regenerate_uses_the_shared_report_and_one_bounded_sample(
     assert len(commands) == 1, commands
     assert commands[0][0] == "sample"
     assert commands[0][commands[0].index("-n") + 1] == str(fields_module.TYPE_SAMPLE_ROWS)
-    assert panel.type_of("price") == "float"
+    assert panel.type_of("price") == "float", (
+        panel.message_text(),
+        panel._sample_output,
+        panel._sample_output.exists() if panel._sample_output else None,
+        list(panel._regenerate_directory.iterdir()) if panel._regenerate_directory else None,
+    )
     assert "sampled records" in panel.message_text()
     generated = panel.generated_config_path()
     assert generated is not None and generated.is_file()
@@ -308,3 +313,96 @@ def test_execution_follows_the_fields_config_until_the_user_chooses_one(
     execution.set_config(chosen)
     fields.regenerate_from_candidate()
     assert execution._config.text() == str(chosen), "an explicit choice must win"
+
+
+def test_typing_a_config_path_counts_as_the_users_choice(
+    window: MainWindow, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    source = FIXTURES / "two_records.xml"
+    structure = _open_and_analyze(window, qtbot, source)
+    _select_path(structure, RECORD)
+    fields = window.field_panel()
+    fields.set_infer_types(False)
+    fields.regenerate_from_candidate()
+    execution = window.execution_panel()
+    chosen = tmp_path / "typed.yaml"
+    chosen.write_text(
+        "record: /catalog/products/product\nfields:\n  id:\n    path: '@id'\n",
+        encoding="utf-8",
+    )
+    execution._config.setText(str(chosen))
+    execution._config.editingFinished.emit()
+    fields.regenerate_from_candidate()
+    assert execution._config.text() == str(chosen)
+
+
+def test_fields_regenerate_without_a_shared_report_uses_the_candidate_alone(
+    app: QApplication, tmp_path: pathlib.Path
+) -> None:
+    del app
+    from gigaxml.gui.inspect_report import Candidate
+    from gigaxml.gui.panels.fields import FieldConfigPanel
+
+    candidate = Candidate(
+        path=RECORD,
+        score=1.0,
+        count=3,
+        shape_consistency=1.0,
+        repeat_score=1.0,
+        nested_inside=None,
+        depth=3,
+        child_tags=("name", "price"),
+        attribute_names=("id",),
+    )
+    panel = FieldConfigPanel()
+    panel.set_source(tmp_path / "doc.xml")
+    panel.set_candidate(candidate, 0)
+    panel.set_infer_types(False)
+    panel.regenerate_from_candidate()
+    assert panel.record_path() == RECORD
+    assert [row.name for row in panel.rows()] == ["id", "name", "price"]
+    assert panel.result() is not None and panel.result().ok
+    panel.shutdown()
+
+
+def test_fields_sample_that_writes_no_file_falls_back_to_strings(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from gigaxml.gui.cli_process import RunResult
+
+    source = FIXTURES / "two_records.xml"
+    structure = _open_and_analyze(window, qtbot, source)
+    _select_path(structure, RECORD)
+
+    class FakeProcess:
+        def __init__(self, args: list[str], **kwargs: object) -> None:
+            del args
+            self._on_finished = kwargs.get("on_finished")
+            self.is_running = False
+
+        def start(self) -> None:
+            if callable(self._on_finished):
+                self._on_finished(RunResult(exit_code=0))
+
+        def kill(self) -> None:
+            pass
+
+    monkeypatch.setattr(fields_module, "CliProcess", FakeProcess)
+    panel = window.field_panel()
+    panel.regenerate_from_candidate()
+    assert _wait(qtbot, lambda: not panel.is_regenerating())
+    assert {row.name: row.type_name for row in panel.rows()}["price"] == "string"
+    assert "wrote no rows" in panel.message_text()
+
+
+def test_structure_example_request_without_a_report_or_bad_index(
+    window: MainWindow, qtbot: QtBot
+) -> None:
+    structure = window.structure_panel()
+    structure.set_document(FIXTURES / "two_records.xml")
+    structure._request_example_values(0)
+    assert "no analysis report" in structure.example_failure()
+
+    structure = _open_and_analyze(window, qtbot, FIXTURES / "two_records.xml")
+    structure._request_example_values(99)
+    assert "does not exist" in structure.example_failure()

@@ -49,6 +49,7 @@ ZH: dict[str, str] = {
     "Batch": "批量",
     "Settings": "设置",
     "&File": "文件(&F)",
+    "&View": "视图(&V)",
     "&Open document…": "打开文档(&O)…",
     "&Save config…": "保存配置(&S)…",
     "&Quit": "退出(&Q)",
@@ -167,6 +168,10 @@ ZH: dict[str, str] = {
     "State": "状态",
     "Detail": "详情",
     "No documents queued.": "尚未排队任何文档。",
+    "Add one or more XML documents to run them one at a time, each in its own process.": (
+        "添加一个或多个 XML 文档，逐个运行，每个文档使用独立进程。"
+    ),
+    "Each document gets its own output directory.": "每个文档都有自己的输出目录。",
     "Add documents": "添加文档",
     "{} done, {} failed, {} skipped, {} to go": "完成 {}，失败 {}，已跳过 {}，待运行 {}",
     "exit {}": "退出码 {}",
@@ -259,6 +264,7 @@ ZH: dict[str, str] = {
     "occurrences": "出现次数",
     "repeat score": "重复得分",
     "sampling was cancelled": "采样已取消",
+    "sampling was interrupted": "采样已中断",
     "sampling failed with exit code {}": "采样失败，退出码 {}",
     # -- fields panel -------------------------------------------------------
     "Record": "记录",
@@ -430,6 +436,11 @@ ZH: dict[str, str] = {
     "unknown \u2014 the run wrote no report": "未知 \u2014 这次运行没写报告",
     "the reason was not recorded": "没有记录原因",
     "no runs recorded yet": "还没有任何运行记录",
+    "Runs started from this window or from the command line appear here once they write a "
+    "report.": "从此窗口或命令行启动的运行在写出报告后会出现在这里。",
+    "Reports on disk are read again, including ones written since.": (
+        "重新读取磁盘上的报告，包括之后新写出的报告。"
+    ),
     "Resume this job": "续跑这次作业",
     "Forget this directory": "不再记录此目录",
     "Refresh": "刷新",

@@ -83,6 +83,12 @@ class _SingleCandidateReport:
     values_truncated: bool = False
 
 
+def _set_error_state(widget: QWidget, error: bool) -> None:
+    widget.setProperty("state", "error" if error else "")
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
+
+
 #: The columns, in order.
 HEADERS = ["field name", "path", "type", "required"]
 
@@ -574,14 +580,14 @@ class FieldConfigPanel(QWidget):
             if self._type_sample_note:
                 text = f"{text} · {self._type_sample_note}"
             self._message.setText(text)
-            self._message.setStyleSheet("")
+            _set_error_state(self._message, False)
         else:
             # The library's own sentence, unedited. Rewording it here would be the first
             # step towards a second implementation of the rules behind it -- and it is a
             # contract string from the CLI layer, the same class of text as CLI output,
             # which is why it stays in English in every language.
             self._message.setText(result.message)
-            self._message.setStyleSheet("color: #c0392b;")
+            _set_error_state(self._message, True)
         self._export.setEnabled(result.ok)
         self._mark_rows(self.invalid_rows())
 
@@ -591,7 +597,7 @@ class FieldConfigPanel(QWidget):
             for column in range(self._table.columnCount()):
                 widget = self._table.cellWidget(row, column)
                 if widget is not None:
-                    widget.setStyleSheet("background-color: #ffd6d6;" if bad else "")
+                    _set_error_state(widget, bad)
 
     def _on_edited(self) -> None:
         """Re-validate after any change, unless we are the ones making the change."""

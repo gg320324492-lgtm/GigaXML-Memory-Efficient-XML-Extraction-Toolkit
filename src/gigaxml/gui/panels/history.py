@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.job_history import HistoryEntry, JobHistory
 from gigaxml.gui.panels.results import count_of, format_elapsed
+from gigaxml.gui.widgets import EmptyState
 
 __all__ = ["HistoryPanel"]
 
@@ -54,10 +55,15 @@ __all__ = ["HistoryPanel"]
 _COLUMNS = ("When", "Source", "Records", "Time", "Peak", "Status")
 
 #: The colour the results panel already uses for something the user has to look at, as a
-#: hex string for a table cell and as a stylesheet for a label. A failure that looks like
-#: ordinary status text is not a failure.
+#: hex string for a table cell. A failure that looks like ordinary status text is not a
+#: failure.
 _WARNING_HEX = "#c0392b"
-_WARNING_COLOUR = f"color: {_WARNING_HEX};"
+
+
+def _set_warning_state(widget: QLabel, warning: bool) -> None:
+    widget.setProperty("state", "warning" if warning else "")
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
 
 
 def format_peak(mib: float | None) -> str:
@@ -165,6 +171,20 @@ class HistoryPanel(QWidget):
         self._table.itemSelectionChanged.connect(self._on_selection)
         layout.addWidget(self._table, 1)
 
+        self._empty = EmptyState(
+            self,
+            icon="history",
+            title=tr("no runs recorded yet"),
+            description=tr(
+                "Runs started from this window or from the command line appear here once "
+                "they write a report."
+            ),
+            action_text=tr("Refresh"),
+            hint=tr("Reports on disk are read again, including ones written since."),
+        )
+        self._empty.action_clicked.connect(self.refresh)
+        layout.addWidget(self._empty, 1)
+
         self._detail = QLabel(self)
         self._detail.setWordWrap(True)
         self._detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -194,6 +214,7 @@ class HistoryPanel(QWidget):
         layout.addLayout(buttons)
 
         self._headline = QLabel(self)
+        self._headline.setObjectName("history_headline")
         layout.addWidget(self._headline)
 
         self.refresh()
@@ -234,7 +255,24 @@ class HistoryPanel(QWidget):
                     entry.unreadable_reason or entry.error_type or status
                 )
         self._table.setHorizontalHeaderLabels([tr(column) for column in _COLUMNS])
+        if self._entries:
+            self._table.setVisible(True)
+            self._empty.setVisible(False)
+            self._detail.setVisible(True)
+            self._headline.setVisible(True)
+        else:
+            self._table.setVisible(False)
+            self._empty.setVisible(True)
+            self._detail.setVisible(False)
+            self._headline.setVisible(False)
         self._on_selection()
+
+    def empty_state(self) -> EmptyState:
+        """The empty-state block shown while no run has been recorded."""
+        return self._empty
+
+    def is_empty_state_shown(self) -> bool:
+        return not self._empty.isHidden()
 
     def entries(self) -> tuple[HistoryEntry, ...]:
         """The rows currently listed, newest first."""
@@ -284,18 +322,18 @@ class HistoryPanel(QWidget):
         self._forget.setEnabled(entry is not None)
         if entry is None:
             self._headline.setText(tr("no runs recorded yet"))
-            self._headline.setStyleSheet("")
+            _set_warning_state(self._headline, False)
         elif not entry.readable:
             self._headline.setText(_unreadable_headline(entry))
-            self._headline.setStyleSheet(_WARNING_COLOUR)
+            _set_warning_state(self._headline, True)
         elif entry.can_resume:
             self._headline.setText(
                 tr("This run did not finish. Continuing it re-reads the source from the beginning.")
             )
-            self._headline.setStyleSheet("")
+            _set_warning_state(self._headline, False)
         else:
             self._headline.setText("")
-            self._headline.setStyleSheet("")
+            _set_warning_state(self._headline, False)
 
     def _on_resume(self) -> None:
         entry = self.selected()

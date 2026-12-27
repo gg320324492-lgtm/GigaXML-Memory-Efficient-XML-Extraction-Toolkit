@@ -65,6 +65,7 @@ _ALLOWLIST: list[tuple[str, str]] = [
     (r"^/", "an absolute-style path or record-path example"),
     (r"\*", "a glob or a file-dialog filter"),
     (r"^#", "a colour literal"),
+    (r"^rgba\(", "a colour literal"),
     (r"^color:", "a stylesheet fragment"),
     (r"^gigaxml-", "a temporary run-directory prefix this project creates"),
     (r"^@", "a probe or attribute-path constant handed to the CLI"),

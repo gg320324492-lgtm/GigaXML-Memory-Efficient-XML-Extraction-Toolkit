@@ -41,6 +41,7 @@ from gigaxml.gui.cli_process import CliProcess, RunResult
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.run_state import RunState, state_of
 from gigaxml.gui.settings import FORMATS
+from gigaxml.gui.widgets import EmptyState
 
 __all__ = ["PUMP_INTERVAL_MS", "BatchPanel"]
 
@@ -120,6 +121,19 @@ class BatchPanel(QWidget):
         self._table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         layout.addWidget(self._table, 1)
 
+        self._empty = EmptyState(
+            self,
+            icon="inbox",
+            title=tr("No documents queued."),
+            description=tr(
+                "Add one or more XML documents to run them one at a time, each in its own process."
+            ),
+            action_text=tr("Add documents…"),
+            hint=tr("Each document gets its own output directory."),
+        )
+        self._empty.action_clicked.connect(self._choose_documents)
+        layout.addWidget(self._empty, 1)
+
         self._summary = QLabel(tr("No documents queued."), self)
         layout.addWidget(self._summary)
 
@@ -128,6 +142,7 @@ class BatchPanel(QWidget):
         self._pump = QTimer(self)
         self._pump.setInterval(PUMP_INTERVAL_MS)
         self._pump.timeout.connect(self._drain)
+        self._refresh()
 
     # -- building the queue ------------------------------------------------
 
@@ -308,15 +323,31 @@ class BatchPanel(QWidget):
                 item.setFlags(Qt.ItemFlag.ItemIsEnabled)
                 self._table.setItem(index, column, item)
         counts = self._queue.counts()
-        self._summary.setText(
-            tr("{} done, {} failed, {} skipped, {} to go").format(
-                counts["done"],
-                counts["failed"],
-                counts["skipped"],
-                counts["waiting"] + counts["running"],
+        if rows:
+            self._empty.setVisible(False)
+            self._table.setVisible(True)
+            self._summary.setVisible(True)
+            self._summary.setText(
+                tr("{} done, {} failed, {} skipped, {} to go").format(
+                    counts["done"],
+                    counts["failed"],
+                    counts["skipped"],
+                    counts["waiting"] + counts["running"],
+                )
             )
-        )
+        else:
+            self._empty.setVisible(True)
+            self._table.setVisible(False)
+            self._summary.setVisible(False)
+            self._summary.setText(tr("No documents queued."))
         self.progress_changed.emit(counts["done"] + counts["failed"] + counts["skipped"], len(rows))
+
+    def empty_state(self) -> EmptyState:
+        """The empty-state block shown while the queue has no documents."""
+        return self._empty
+
+    def is_empty_state_shown(self) -> bool:
+        return not self._empty.isHidden()
 
     # -- the panel contract ------------------------------------------------
 
