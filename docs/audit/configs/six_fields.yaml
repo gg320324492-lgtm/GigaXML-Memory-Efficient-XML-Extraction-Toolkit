@@ -1,0 +1,15 @@
+record: /catalog/products/product
+fields:
+  id:
+    path: '@id'
+  type:
+    path: '@type'
+  name:
+    path: name
+  category:
+    path: category
+  price:
+    path: price
+    type: float
+  manufacturer:
+    path: manufacturer/name

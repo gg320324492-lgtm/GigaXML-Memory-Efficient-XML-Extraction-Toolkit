@@ -1,0 +1,87 @@
+{
+  "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+  "size_bytes": 423048772,
+  "parse": {
+    "runs": [
+      {
+        "stage": "parse",
+        "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+        "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "format": "csv",
+        "batch_size": 5000,
+        "elapsed_seconds": 11.004,
+        "records": 1164800,
+        "rows": 0,
+        "checksum": 0,
+        "records_per_s": 105850.6,
+        "baseline_mb": 27.35,
+        "peak_mb": 29.36,
+        "delta_mb": 2.02,
+        "output_bytes": null
+      }
+    ],
+    "median_seconds": 11.004,
+    "median_records_per_s": 105850.6,
+    "median_peak_mb": 29.36,
+    "median_delta_mb": 2.02
+  },
+  "extract": {
+    "runs": [
+      {
+        "stage": "extract",
+        "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+        "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "format": "csv",
+        "batch_size": 5000,
+        "elapsed_seconds": 25.457,
+        "records": 1164800,
+        "rows": 0,
+        "checksum": 6988800,
+        "records_per_s": 45755.6,
+        "baseline_mb": 27.29,
+        "peak_mb": 29.36,
+        "delta_mb": 2.07,
+        "output_bytes": null
+      }
+    ],
+    "median_seconds": 25.457,
+    "median_records_per_s": 45755.6,
+    "median_peak_mb": 29.36,
+    "median_delta_mb": 2.07
+  },
+  "write": {
+    "runs": [
+      {
+        "stage": "write",
+        "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+        "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "format": "csv",
+        "batch_size": 5000,
+        "elapsed_seconds": 30.463,
+        "records": 1164800,
+        "rows": 1164800,
+        "checksum": 0,
+        "records_per_s": 38236.4,
+        "baseline_mb": 27.41,
+        "peak_mb": 32.3,
+        "delta_mb": 4.89,
+        "output_bytes": 76215553
+      }
+    ],
+    "median_seconds": 30.463,
+    "median_records_per_s": 38236.4,
+    "median_peak_mb": 32.3,
+    "median_delta_mb": 4.89
+  },
+  "cli_extract": {
+    "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli extract E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml -c C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml -o E:\\labcairn-local\\tmp\\gigaxml-audit-qq62elod\\cli.csv --format csv",
+    "elapsed_seconds": 40.449,
+    "peak_tree_rss_mb": 38.48,
+    "exit_code": 0,
+    "stdout_bytes": 333,
+    "stderr_bytes": 0,
+    "stdout_head": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s400.xml\",\n  \"output\": \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-audit-qq62elod\\\\cli.csv\",\n  \"format\": \"csv\",\n  \"record_path\": \"/catalog/products/product\",\n  \"fields\": [\n    \"id\",\n    \"type\",\n    \"name\",\n    \"category\",\n    \"price\",\n    \"manufa",
+    "stderr_head": "",
+    "output_bytes": 76215553
+  }
+}

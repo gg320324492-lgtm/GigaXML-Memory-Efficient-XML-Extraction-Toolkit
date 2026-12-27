@@ -1,0 +1,55 @@
+{
+  "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+  "baseline_parse": {
+    "mode": "baseline",
+    "stage": "parse",
+    "elapsed_seconds": 2.489,
+    "records": 291200,
+    "rows": 0,
+    "records_per_s": 117016.1,
+    "baseline_mb": 27.49,
+    "peak_mb": 28.96,
+    "delta_mb": 1.48,
+    "output_bytes": null,
+    "output_sha256": null
+  },
+  "baseline_write": {
+    "mode": "baseline",
+    "stage": "write",
+    "elapsed_seconds": 6.895,
+    "records": 291200,
+    "rows": 291200,
+    "records_per_s": 42235.8,
+    "baseline_mb": 27.12,
+    "peak_mb": 32.33,
+    "delta_mb": 5.21,
+    "output_bytes": 18928233,
+    "output_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d"
+  },
+  "both_parse": {
+    "mode": "both",
+    "stage": "parse",
+    "elapsed_seconds": 2.909,
+    "records": 291200,
+    "rows": 0,
+    "records_per_s": 100093.9,
+    "baseline_mb": 27.18,
+    "peak_mb": 29.12,
+    "delta_mb": 1.94,
+    "output_bytes": null,
+    "output_sha256": null
+  },
+  "both_write": {
+    "mode": "both",
+    "stage": "write",
+    "elapsed_seconds": 5.54,
+    "records": 291200,
+    "rows": 291200,
+    "records_per_s": 52566.8,
+    "baseline_mb": 27.18,
+    "peak_mb": 32.31,
+    "delta_mb": 5.12,
+    "output_bytes": 18928233,
+    "output_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d"
+  }
+}

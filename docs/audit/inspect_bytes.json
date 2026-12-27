@@ -1,0 +1,26 @@
+{
+  "s10.xml": {
+    "elapsed_seconds": 1.0,
+    "exit_code": 0,
+    "raw_bytes": 9999,
+    "lf_bytes": 9616,
+    "lines": 383,
+    "stderr_bytes": 0
+  },
+  "s100.xml": {
+    "elapsed_seconds": 9.063,
+    "exit_code": 0,
+    "raw_bytes": 10035,
+    "lf_bytes": 9652,
+    "lines": 383,
+    "stderr_bytes": 0
+  },
+  "s400.xml": {
+    "elapsed_seconds": 37.28,
+    "exit_code": 0,
+    "raw_bytes": 10072,
+    "lf_bytes": 9689,
+    "lines": 383,
+    "stderr_bytes": 0
+  }
+}

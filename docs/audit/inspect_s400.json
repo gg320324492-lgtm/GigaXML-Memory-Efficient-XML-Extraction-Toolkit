@@ -1,0 +1,51 @@
+{
+  "inspect_s400.xml": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml --json",
+        "elapsed_seconds": 33.145,
+        "peak_tree_rss_mb": 31.17,
+        "exit_code": 0,
+        "stdout_bytes": 9689,
+        "stderr_bytes": 0,
+        "stdout_head": "{\n  \"field_kinds\": {\n    \"path\": \"fact\",\n    \"depth\": \"fact\",\n    \"count\": \"fact\",\n    \"attribute_names\": \"fact\",\n    \"child_tags\": \"fact\",\n    \"namespaces\": \"fact\",\n    \"missing_namespaces\": \"fact\",\n    \"nested_inside\": \"fact\",\n    \"evidence\": \"fact\",\n    \"score\": \"inference\",\n    \"repeat_score\": \"",
+        "stderr_head": ""
+      }
+    ],
+    "median_seconds": 33.145,
+    "median_peak_tree_rss_mb": 31.17,
+    "stdout_bytes": 9689
+  },
+  "sample_s400.xml": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli sample E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml -c C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml -n 20 -o E:\\labcairn-local\\tmp\\gigaxml-audit-j55nxxho\\sample-s400.xml.csv",
+        "elapsed_seconds": 0.66,
+        "peak_tree_rss_mb": 35.37,
+        "exit_code": 0,
+        "stdout_bytes": 537,
+        "stderr_bytes": 0,
+        "stdout_head": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s400.xml\",\n  \"output\": \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-audit-j55nxxho\\\\sample-s400.xml.csv\",\n  \"format\": \"csv\",\n  \"requested\": 20,\n  \"written\": 20,\n  \"document_exhausted\": false,\n  \"short_of_request\": false,\n  \"note\": \"the first 20 re",
+        "stderr_head": ""
+      }
+    ],
+    "median_seconds": 0.66,
+    "median_peak_tree_rss_mb": 35.37,
+    "output_bytes": 1250
+  },
+  "version": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli --version",
+        "elapsed_seconds": 0.262,
+        "peak_tree_rss_mb": 29.64,
+        "exit_code": 0,
+        "stdout_bytes": 14,
+        "stderr_bytes": 0,
+        "stdout_head": "gigaxml 2.0.0\n",
+        "stderr_head": ""
+      }
+    ],
+    "median_seconds": 0.262
+  }
+}
