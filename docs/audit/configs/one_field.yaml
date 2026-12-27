@@ -1,0 +1,4 @@
+record: /catalog/products/product
+fields:
+  id:
+    path: '@id'

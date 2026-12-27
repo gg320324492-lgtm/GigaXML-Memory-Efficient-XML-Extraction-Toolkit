@@ -1,0 +1,23 @@
+{
+  "s10.xml": {
+    "path": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml",
+    "size_bytes": 10513833,
+    "records": 29120,
+    "sha256": "0ccfb9b0da15c5b6ca4ed35b7bd66a837e82b2edfda25e26f599a82e0b252ccd",
+    "seed": 42
+  },
+  "s100.xml": {
+    "path": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+    "size_bytes": 105544518,
+    "records": 291200,
+    "sha256": "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+    "seed": 42
+  },
+  "s400.xml": {
+    "path": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+    "size_bytes": 423048772,
+    "records": 1164800,
+    "sha256": "5ee15f56a94eca2ba37ca5a501fbc7adbcb916ce1afc0bd91f27305f3b253837",
+    "seed": 42
+  }
+}

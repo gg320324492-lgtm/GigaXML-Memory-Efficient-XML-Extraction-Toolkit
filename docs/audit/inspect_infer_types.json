@@ -1,0 +1,51 @@
+{
+  "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+  "size_bytes": 105544518,
+  "plain": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --json",
+        "elapsed_seconds": 9.385,
+        "exit_code": 0,
+        "stdout_bytes": 10035,
+        "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+        "stderr_bytes": 0
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --json",
+        "elapsed_seconds": 9.322,
+        "exit_code": 0,
+        "stdout_bytes": 10035,
+        "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+        "stderr_bytes": 0
+      }
+    ],
+    "median_seconds": 9.354,
+    "stdout_bytes": 10035,
+    "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d"
+  },
+  "infer_types": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --json --infer-types",
+        "elapsed_seconds": 14.591,
+        "exit_code": 0,
+        "stdout_bytes": 10035,
+        "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+        "stderr_bytes": 0
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --json --infer-types",
+        "elapsed_seconds": 16.036,
+        "exit_code": 0,
+        "stdout_bytes": 10035,
+        "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+        "stderr_bytes": 0
+      }
+    ],
+    "median_seconds": 15.314,
+    "stdout_bytes": 10035,
+    "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d"
+  },
+  "payloads_identical": true
+}

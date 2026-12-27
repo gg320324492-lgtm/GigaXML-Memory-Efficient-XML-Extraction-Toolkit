@@ -1,0 +1,69 @@
+{
+  "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+  "base": "http://127.0.0.1:53721",
+  "state": {
+    "seconds": 0.018,
+    "recent": 0
+  },
+  "open": {
+    "seconds": 0.0027,
+    "size_bytes": 105544518
+  },
+  "inspect": {
+    "runs": [
+      {
+        "start_seconds": 0.0116,
+        "total_seconds": 7.286,
+        "poll_median_ms": 1.71,
+        "report_candidates": 5
+      },
+      {
+        "start_seconds": 0.0076,
+        "total_seconds": 7.534,
+        "poll_median_ms": 1.76,
+        "report_candidates": 5
+      }
+    ],
+    "median_total_seconds": 7.41
+  },
+  "sample": {
+    "runs": [
+      {
+        "seconds": 0.322,
+        "rows": 20,
+        "written": 20
+      },
+      {
+        "seconds": 0.321,
+        "rows": 20,
+        "written": 20
+      }
+    ],
+    "median_seconds": 0.322
+  },
+  "configs_generate": {
+    "seconds": 0.0018,
+    "fields": 7
+  },
+  "extract": {
+    "runs": [
+      {
+        "start_seconds": 0.0093,
+        "total_seconds": 7.156,
+        "poll_median_ms": 1.73,
+        "rows": 291200,
+        "output_bytes": 18928233,
+        "state": "finished"
+      },
+      {
+        "start_seconds": 0.0084,
+        "total_seconds": 7.297,
+        "poll_median_ms": 1.82,
+        "rows": 291200,
+        "output_bytes": 18928233,
+        "state": "finished"
+      }
+    ],
+    "median_total_seconds": 7.226
+  }
+}
