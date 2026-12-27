@@ -124,7 +124,9 @@ jobs:
         # this list was written and both had to be added to it. tests/property is the
         # third: it arrived in M12 and is the only suite that generates its own inputs,
         # so the directory being absent would leave the parsers checked by hand-written
-        # cases alone and nothing would say so.
+        # cases alone and nothing would say so. tests/web is the fourth: the browser
+        # workbench's tests arrived with the web branch and were not in any job's path
+        # until WS3 added them here.
         #
         # ★ M14 adds `--junit-xml` and nothing else to the command itself. The exit code
         # was already the gate; what the file adds is the number, which no exit code
@@ -137,7 +139,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         shell: bash
         run: |
-          pytest -q --cov=src/gigaxml --cov-report=term-missing --cov-fail-under=95 --junit-xml=ci-report.xml tests/unit tests/integration tests/golden tests/security tests/property
+          pytest -q --cov=src/gigaxml --cov-report=term-missing --cov-fail-under=95 --junit-xml=ci-report.xml tests/unit tests/integration tests/golden tests/security tests/property tests/web
 
       - name: Check the run was real
         # ★ M14 criterion B, and the reason it is a separate step with `always()`: a
@@ -228,7 +230,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         shell: bash
         run: |
-          pytest -q --junit-xml=ci-report.xml tests/unit tests/integration tests/golden tests/security tests/property
+          pytest -q --junit-xml=ci-report.xml tests/unit tests/integration tests/golden tests/security tests/property tests/web
 
       - name: Check the run was real
         # ★ `--max-skips 0`, which is the strongest claim in this file and the reason this
@@ -290,7 +292,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         shell: bash
         run: |
-          pytest -q --junit-xml=ci-report.xml tests/unit tests/integration tests/golden tests/security tests/property
+          pytest -q --junit-xml=ci-report.xml tests/unit tests/integration tests/golden tests/security tests/property tests/web
 
       - name: Check the run was real
         # ★ The same 1700 floor, and a skip ceiling of 40 for the same reason as ubuntu:

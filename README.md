@@ -112,10 +112,11 @@ python -m venv .venv
 
 ## Thirty seconds
 
-Step one on its own — `gigaxml inspect big.xml` — does not read the whole document: it
-reports the structure and the repeating paths it found, and ranks them. The config that
-step two writes is explicitly a **starting point**, not a conclusion; read the comments
-in it.
+Step one on its own — `gigaxml inspect big.xml` — makes one complete streaming pass over
+the document with bounded memory: it reports the structure and the repeating paths it
+found, and ranks them. On the 100 MB and 403 MB fixtures that pass took 9.2 s and 33.1 s
+respectively, with peak memory flat at about 31 MiB. The config that step two writes is
+explicitly a **starting point**, not a conclusion; read the comments in it.
 
 For a quick look at the data before committing to a full run:
 
@@ -428,9 +429,11 @@ large sizes; for analysis of documents that fit, it is.**
   all land within 8 MB of each other), so it is Arrow's workspace rather than a buffer
   this project controls. It is stated here rather than left to be discovered: CSV and
   JSONL remain the formats to reach for when a hard memory ceiling matters.
-- **`inspect` is slower than `extract`** — 17.3 MiB/s against 38.2 MiB/s on the same
-  1 GB file. It maintains several parallel bookkeeping stacks per element. It is also the
-  command you run once on a document, not in a loop.
+- **`inspect` is a full scan, comparable in cost to `extract`.** Measured on the 100 MB
+  fixture it took 9.2 s (10.9 MiB/s) against 8.4 s (12.0 MiB/s) for a CLI extract; on the
+  403 MB fixture it took 33.1 s (12.2 MiB/s) against 40.4 s (10.0 MiB/s). It maintains
+  several parallel bookkeeping stacks per element. It is also the command you run once on
+  a document, not in a loop.
 - **An inferred config treats containers as leaves.** `--generate-config` proposes direct
   children and attributes; a field whose element has children of its own is read as
   concatenated text, so `<tags><tag>a</tag><tag>b</tag></tags>` becomes `ab`. Nested

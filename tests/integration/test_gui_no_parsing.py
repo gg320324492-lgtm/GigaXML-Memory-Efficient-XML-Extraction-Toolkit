@@ -25,6 +25,7 @@ grep over ``src/gigaxml/gui/``」,而仓库里从来没有那个 G5。守卫被�
 from __future__ import annotations
 
 import ast
+import functools
 import pathlib
 from dataclasses import dataclass
 
@@ -32,10 +33,13 @@ import pytest
 
 __all__ = [
     "GUI_ROOT",
+    "KNOWN_TRANSITIVE_VIOLATIONS",
     "Finding",
     "check_source",
     "forbidden_uses",
     "gui_sources",
+    "transitive_findings",
+    "transitive_parser_modules",
 ]
 
 #: The directory under guard. Fixed rather than derived from the installed package, so the
@@ -173,6 +177,266 @@ def check_source(path: pathlib.Path) -> list[Finding]:
     return [Finding(path, line, reason) for line, reason in forbidden_uses(tree)]
 
 
+# --- transitive imports ------------------------------------------------------
+#
+# The direct check above only sees ``import lxml`` / ``import gigaxml.parser`` written in
+# the GUI itself. It does not see ``from gigaxml.config import load_config``, and
+# ``gigaxml.config`` imports ``gigaxml.parser.streaming`` at module scope -- so the GUI
+# process loads lxml while the direct guard stays green. The web guard already refuses
+# ``gigaxml.config`` and ``gigaxml.cli`` for exactly this reason
+# (``tests/web/test_web_no_parsing.py``); this is the same rule, computed from the
+# package's own import graph rather than a hand-written list, so a new transitive path
+# is caught without anyone remembering to add it.
+#
+# **The exemptions below are temporary and must be removed after WS4.** WS4 splits the
+# parser-free config/report modules out of ``gigaxml.config`` / ``gigaxml.fields`` /
+# ``gigaxml.run`` / ``gigaxml.writers`` / ``gigaxml.checkpoint``; once the GUI imports
+# only the parser-free modules, every entry here should disappear. The guard fails if an
+# exemption is stale (its module no longer violates) or if an exempt module grows a new
+# transitive import, so the list cannot quietly rot into a blanket permission.
+
+#: First-party package root: the graph is built from every module under it.
+PACKAGE_ROOT: pathlib.Path = GUI_ROOT.parent
+
+#: Modules that load a parser at import time, directly or through another module.
+#: ``lxml`` and ``gigaxml.parser`` are the roots; a module that imports either, or that
+#: imports a module which does, is in the set.
+_PARSER_ROOTS: frozenset[str] = frozenset({"lxml", "gigaxml.parser"})
+
+#: Known transitive violations while WS4 has not split the parser-free modules yet.
+#: Keyed by GUI module -> the parser-transitive modules it imports. **Remove after WS4.**
+KNOWN_TRANSITIVE_VIOLATIONS: dict[str, frozenset[str]] = {
+    "gigaxml.gui.app": frozenset(
+        {
+            "gigaxml.cli",
+            "gigaxml.gui.main_window",
+        }
+    ),
+    "gigaxml.gui.error_advice": frozenset(
+        {
+            "gigaxml.checkpoint",
+            "gigaxml.run",
+        }
+    ),
+    "gigaxml.gui.field_rows": frozenset(
+        {
+            "gigaxml.config",
+            "gigaxml.fields",
+        }
+    ),
+    "gigaxml.gui.job_history": frozenset(
+        {
+            "gigaxml.checkpoint",
+            "gigaxml.run",
+        }
+    ),
+    "gigaxml.gui.main_window": frozenset(
+        {
+            "gigaxml.checkpoint",
+            "gigaxml.gui.error_advice",
+            "gigaxml.gui.job_history",
+            "gigaxml.gui.panels.errors",
+            "gigaxml.gui.panels.execution",
+            "gigaxml.gui.panels.fields",
+            "gigaxml.gui.panels.history",
+            "gigaxml.gui.panels.results",
+            "gigaxml.gui.run_report",
+        }
+    ),
+    "gigaxml.gui.panels.errors": frozenset(
+        {
+            "gigaxml.gui.error_advice",
+            "gigaxml.gui.run_report",
+        }
+    ),
+    "gigaxml.gui.panels.execution": frozenset(
+        {
+            "gigaxml.checkpoint",
+            "gigaxml.config",
+            "gigaxml.gui.job_history",
+            "gigaxml.gui.run_report",
+        }
+    ),
+    "gigaxml.gui.panels.fields": frozenset(
+        {
+            "gigaxml.gui.field_rows",
+        }
+    ),
+    "gigaxml.gui.panels.history": frozenset(
+        {
+            "gigaxml.gui.job_history",
+            "gigaxml.gui.panels.results",
+        }
+    ),
+    "gigaxml.gui.panels.results": frozenset(
+        {
+            "gigaxml.gui.run_report",
+        }
+    ),
+    "gigaxml.gui.run_report": frozenset(
+        {
+            "gigaxml.checkpoint",
+            "gigaxml.run",
+            "gigaxml.writers",
+        }
+    ),
+}
+
+
+def _module_name(path: pathlib.Path) -> str:
+    """``src/gigaxml/gui/panels/fields.py`` -> ``gigaxml.gui.panels.fields``."""
+    relative = path.relative_to(PACKAGE_ROOT.parent).with_suffix("")
+    parts = list(relative.parts)
+    if parts[-1] == "__init__":
+        parts = parts[:-1]
+    return ".".join(parts)
+
+
+def _package_of(module: str) -> str:
+    return module.rsplit(".", 1)[0] if "." in module else ""
+
+
+def _is_type_checking(test: ast.expr) -> bool:
+    """``if TYPE_CHECKING:`` bodies never run, so their imports load nothing."""
+    if isinstance(test, ast.Name):
+        return test.id == "TYPE_CHECKING"
+    if isinstance(test, ast.Attribute):
+        return test.attr == "TYPE_CHECKING"
+    return False
+
+
+def _runtime_nodes(tree: ast.AST) -> list[ast.AST]:
+    """Every node that can execute, skipping ``if TYPE_CHECKING:`` bodies.
+
+    Function-level imports are kept: they run when the function is called, and the
+    existing direct guard already treats a lazy import inside a function as a violation.
+    """
+    found: list[ast.AST] = []
+    stack: list[ast.AST] = [tree]
+    while stack:
+        node = stack.pop()
+        found.append(node)
+        if isinstance(node, ast.If) and _is_type_checking(node.test):
+            stack.extend(node.orelse)
+            continue
+        stack.extend(ast.iter_child_nodes(node))
+    return found
+
+
+def _import_statements(tree: ast.AST, module: str) -> list[tuple[int, str]]:
+    """Every imported module name in ``tree``, resolved against ``module``'s package.
+
+    ``from gigaxml import config`` yields both ``gigaxml`` and ``gigaxml.config``;
+    ``from . import field_rows`` inside ``gigaxml.gui.panels.fields`` yields
+    ``gigaxml.gui.panels.field_rows`` and ``gigaxml.gui.panels``. The caller resolves
+    each name to the longest prefix that is a real module.
+    """
+    statements: list[tuple[int, str]] = []
+    for node in _runtime_nodes(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                statements.append((node.lineno, alias.name))
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                base = _package_of(module)
+                for _ in range(node.level - 1):
+                    base = _package_of(base)
+                if node.module:
+                    base = f"{base}.{node.module}" if base else node.module
+            else:
+                base = node.module or ""
+            if base:
+                statements.append((node.lineno, base))
+            for alias in node.names:
+                if alias.name == "*":
+                    continue
+                statements.append((node.lineno, f"{base}.{alias.name}" if base else alias.name))
+    return statements
+
+
+def _resolve_known(name: str, known: set[str]) -> str | None:
+    """The longest prefix of ``name`` that is a module in the package, or ``None``."""
+    candidate = name
+    while candidate:
+        if candidate in known:
+            return candidate
+        if "." not in candidate:
+            return None
+        candidate = candidate.rsplit(".", 1)[0]
+    return None
+
+
+@functools.lru_cache(maxsize=1)
+def _module_sources() -> dict[str, pathlib.Path]:
+    return {_module_name(path): path for path in sorted(PACKAGE_ROOT.rglob("*.py"))}
+
+
+@functools.lru_cache(maxsize=1)
+def transitive_parser_modules() -> frozenset[str]:
+    """Every first-party module whose import loads ``lxml`` or ``gigaxml.parser``.
+
+    Computed as a fixed point over the package's own ASTs. ``if TYPE_CHECKING:`` blocks
+    are skipped because they never execute; ``gigaxml``'s lazy ``__getattr__`` is not an
+    import statement, so importing the package itself stays cheap and is not flagged.
+    """
+    sources = _module_sources()
+    known = set(sources)
+    direct: dict[str, set[str]] = {}
+    for module, path in sources.items():
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        targets: set[str] = set()
+        for _line, name in _import_statements(tree, module):
+            if name == "lxml" or name.startswith("lxml."):
+                targets.add("lxml")
+                continue
+            if name == "gigaxml.parser" or name.startswith("gigaxml.parser."):
+                targets.add("gigaxml.parser")
+                continue
+            resolved = _resolve_known(name, known)
+            if resolved is not None and resolved != module:
+                targets.add(resolved)
+        direct[module] = targets
+
+    parser_modules: set[str] = set()
+    changed = True
+    while changed:
+        changed = False
+        for module, targets in direct.items():
+            if module in parser_modules:
+                continue
+            if targets & (parser_modules | _PARSER_ROOTS):
+                parser_modules.add(module)
+                changed = True
+    return frozenset(parser_modules)
+
+
+def transitive_findings() -> dict[str, list[tuple[int, str]]]:
+    """Each GUI module's imports that reach a parser through another module.
+
+    Returns ``module -> [(line, imported_module), ...]``. The direct guard's findings are
+    not repeated here; this is only the indirect path.
+    """
+    parser_modules = transitive_parser_modules()
+    known = set(_module_sources())
+    findings: dict[str, list[tuple[int, str]]] = {}
+    for path in gui_sources():
+        module = _module_name(path)
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        hits: set[tuple[int, str]] = set()
+        for line, name in _import_statements(tree, module):
+            if name == "lxml" or name.startswith("lxml."):
+                target = "lxml"
+            elif name == "gigaxml.parser" or name.startswith("gigaxml.parser."):
+                target = "gigaxml.parser"
+            else:
+                target = _resolve_known(name, known)
+            if target is not None and target in parser_modules and target != module:
+                hits.add((line, target))
+        if hits:
+            findings[module] = sorted(hits)
+    return findings
+
+
 # --- the guard ---------------------------------------------------------------
 
 
@@ -186,6 +450,83 @@ def test_no_module_under_the_gui_ever_reaches_a_parser() -> None:
     findings = [finding for path in gui_sources() for finding in check_source(path)]
     assert not findings, "the interface process must never parse a document:\n" + "\n".join(
         str(item) for item in findings
+    )
+
+
+def test_no_module_under_the_gui_reaches_a_parser_transitively() -> None:
+    """WS3-3: the direct guard cannot see ``gigaxml.config`` -> parser.
+
+    Every GUI module's indirect parser imports are compared against the explicit
+    exemption list. A module not on the list with any indirect path fails; an exempt
+    module that grows a new indirect import fails too. **The exemptions are temporary:
+    remove them after WS4 splits the parser-free modules.**
+    """
+    findings = transitive_findings()
+    unexpected: list[str] = []
+    for module, hits in sorted(findings.items()):
+        allowed = KNOWN_TRANSITIVE_VIOLATIONS.get(module, frozenset())
+        for line, target in hits:
+            if target not in allowed:
+                unexpected.append(f"{module}:{line}: imports {target!r} (which loads a parser)")
+    assert not unexpected, (
+        "the interface process must never load a parser, directly or through another "
+        "module:\n" + "\n".join(unexpected)
+    )
+
+
+def test_the_transitive_exemptions_are_exact_and_must_be_removed_after_ws4() -> None:
+    """The exemption list is a debt, not a permission.
+
+    If WS4 fixes a module, its exemption becomes stale and this test fails, which is the
+    prompt to delete the entry. If a module on the list grows another transitive import,
+    the first test fails. **WS4 完成后必须移除豁免。**
+    """
+    findings = transitive_findings()
+    actual = {
+        module: frozenset(target for _line, target in hits) for module, hits in findings.items()
+    }
+    assert actual == KNOWN_TRANSITIVE_VIOLATIONS, (
+        "the transitive exemption list is stale: remove entries WS4 has fixed, and add "
+        "nothing new -- the GUI must import only parser-free modules. "
+        f"actual={actual!r}, listed={KNOWN_TRANSITIVE_VIOLATIONS!r}"
+    )
+
+
+def test_the_transitive_checker_catches_indirect_paths_and_accepts_parser_free_ones() -> None:
+    """Mutation check for the transitive guard, so it cannot pass by finding nothing."""
+    parser_modules = transitive_parser_modules()
+    known = set(_module_sources())
+
+    def targets(source: str, module: str = "gigaxml.gui.panels.fields") -> set[str]:
+        found: set[str] = set()
+        for _line, name in _import_statements(ast.parse(source), module):
+            if name == "lxml" or name.startswith("lxml."):
+                target = "lxml"
+            elif name == "gigaxml.parser" or name.startswith("gigaxml.parser."):
+                target = "gigaxml.parser"
+            else:
+                target = _resolve_known(name, known)
+            if target is not None and target in parser_modules:
+                found.add(target)
+        return found
+
+    assert "gigaxml.config" in targets("from gigaxml.config import load_config\n")
+    assert "gigaxml.config" in targets("import gigaxml.config\n")
+    assert "gigaxml.config" in targets("from gigaxml import config\n")
+    assert "gigaxml.fields" in targets("from gigaxml.fields import FieldType\n")
+    assert "gigaxml.gui.field_rows" in targets("from gigaxml.gui.field_rows import FieldRow\n")
+    assert "gigaxml.gui.field_rows" in targets(
+        "from .. import field_rows\n", "gigaxml.gui.panels.fields"
+    )
+    assert targets("from gigaxml.gui.i18n import tr\n") == set()
+    assert targets("from gigaxml.errors import GigaXMLError\n") == set()
+    assert (
+        targets(
+            "from typing import TYPE_CHECKING\n"
+            "if TYPE_CHECKING:\n"
+            "    from gigaxml.config import load_config\n"
+        )
+        == set()
     )
 
 
