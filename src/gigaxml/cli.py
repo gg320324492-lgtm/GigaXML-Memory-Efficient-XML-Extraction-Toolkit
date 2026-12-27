@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib
 import os
 import signal
 import sys
@@ -28,31 +29,44 @@ import traceback
 from collections.abc import Callable, Sequence
 from typing import Final
 
-from lxml import etree
-
 from gigaxml import __version__
 from gigaxml.checkpoint import config_identity as _config_identity
 from gigaxml.checkpoint import source_identity as _source_identity
-from gigaxml.cli_pkg import common, extract_cmd, generate_cmd, inspect_cmd, sample_cmd
 from gigaxml.errors import GigaXMLError, RunInterruptedError
-from gigaxml.inspect import DEFAULT_MAX_DEPTH, DEFAULT_MAX_PATHS
-from gigaxml.run import PROGRESS_EVERY_DEFAULT
-from gigaxml.run import peak_rss_mb as _peak_rss_mb
+from gigaxml.inspection.models import DEFAULT_MAX_DEPTH, DEFAULT_MAX_PATHS
+from gigaxml.run_metrics import peak_rss_mb as _peak_rss_mb
+from gigaxml.run_shape import PROGRESS_EVERY_DEFAULT
+from gigaxml.run_shape import status_for as _status_for  # noqa: F401
 from gigaxml.writers import BATCH_SIZE_WARN_THRESHOLD, DEFAULT_BATCH_SIZE, WriterFormat
 
 #: Re-exported so the M6 exit-code suite keeps patching the name it patches. The
 #: handler itself is looked up on the module at parse time (see the import note),
 #: so this alias is what a reader finds, not what dispatch uses.
-_status_for = common.status_for
-_environment_fields = common.environment_fields
-_identity_or_reason = common.identity_or_reason
-_schema_report_identity = common.schema_report_identity
-_run_report_payload = common.run_report_payload
-_write_run_report = common.write_run_report
-_write_report_safely = common.write_report_safely
 source_identity = _source_identity
 peak_rss_mb = _peak_rss_mb
 config_identity = _config_identity
+
+#: Compatibility aliases for the run-report helpers that used to be imported from
+#: ``cli_pkg.common``. They are resolved lazily so importing ``gigaxml.cli`` does not
+#: import the command handlers (and their parser) until a command actually runs.
+_LAZY_COMMON_ALIASES: Final = {
+    "_environment_fields": "environment_fields",
+    "_identity_or_reason": "identity_or_reason",
+    "_schema_report_identity": "schema_report_identity",
+    "_run_report_payload": "run_report_payload",
+    "_write_run_report": "write_run_report",
+    "_write_report_safely": "write_report_safely",
+}
+
+
+def __getattr__(name: str) -> object:
+    """Resolve the legacy ``common`` aliases on first access."""
+    attribute = _LAZY_COMMON_ALIASES.get(name)
+    if attribute is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(importlib.import_module("gigaxml.cli_pkg.common"), attribute)
+    globals()[name] = value
+    return value
 
 __all__ = [
     "DEBUG_ENV_VAR",
@@ -362,19 +376,19 @@ def _handle_extract(args: argparse.Namespace) -> int:
     the run would report success while the test believed it had forced a failure.
     Measured, not assumed: patching the module attribute reached nothing here.
     """
-    return extract_cmd._handle_extract(args)
+    return importlib.import_module("gigaxml.cli_pkg.extract_cmd")._handle_extract(args)
 
 
 def _handle_generate(args: argparse.Namespace) -> int:
-    return generate_cmd.handle_generate(args)
+    return importlib.import_module("gigaxml.cli_pkg.generate_cmd").handle_generate(args)
 
 
 def _handle_inspect(args: argparse.Namespace) -> int:
-    return inspect_cmd.handle_inspect(args)
+    return importlib.import_module("gigaxml.cli_pkg.inspect_cmd").handle_inspect(args)
 
 
 def _handle_sample(args: argparse.Namespace) -> int:
-    return sample_cmd.handle_sample(args)
+    return importlib.import_module("gigaxml.cli_pkg.sample_cmd").handle_sample(args)
 
 
 def _positive_int(text: str) -> int:
@@ -553,9 +567,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             # tool should still say what went wrong on one line.
             print(f"error: {exc}", file=sys.stderr)
             return EXIT_ERROR
-        except etree.XMLSyntaxError as exc:
+        except SyntaxError as exc:
             # Malformed XML. Neither a GigaXMLError nor an OSError, but it is the most
             # likely thing to go wrong with an unknown file, and a traceback helps nobody.
+            # lxml's XMLSyntaxError is a SyntaxError subclass; check its module rather
+            # than importing lxml here so importing the CLI stays parser-free.
+            if not exc.__class__.__module__.startswith("lxml"):
+                return _report_unexpected(exc)
             print(f"error: {exc}", file=sys.stderr)
             return EXIT_ERROR
         except Exception as exc:

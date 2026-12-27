@@ -27,7 +27,7 @@ from collections.abc import Sequence
 from typing import Final
 
 from gigaxml.errors import FieldTypeError
-from gigaxml.fields import FieldType, coerce_value
+from gigaxml.field_shape import FieldType, coerce_value
 from gigaxml.inspection.models import Candidate, ValueSample
 
 __all__ = ["infer_field_type"]

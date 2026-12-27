@@ -49,7 +49,15 @@ FIELD_KINDS: dict[str, str] = {
 FACT: str = "fact"
 INFERENCE: str = "inference"
 
+#: Distinct paths tracked before the table stops growing. See the scanner docstring.
+DEFAULT_MAX_PATHS: int = 10_000
+
+#: Nesting depth beyond which paths are counted but not tracked.
+DEFAULT_MAX_DEPTH: int = 32
+
 __all__ = [
+    "DEFAULT_MAX_DEPTH",
+    "DEFAULT_MAX_PATHS",
     "FACT",
     "FIELD_KINDS",
     "INFERENCE",

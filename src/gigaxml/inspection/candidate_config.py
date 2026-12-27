@@ -1,15 +1,18 @@
 """Render a record candidate as a YAML config without importing a parser.
 
 This is the pure half of ``inspect --generate-config``: it takes a report (either
-:class:`gigaxml.inspection.models.InspectionReport` or the desktop's JSON-parsed
-report), a 1-based candidate index and optional value samples, and returns the YAML
-text. It imports no lxml, no parser, no field layer and no config loader, so the
-desktop panels can build a config without starting an ``inspect`` child.
+:class:`gigaxml.inspection.models.InspectionReport`, the desktop's JSON-parsed
+report, or a plain mapping from the web workbench), a 1-based candidate index and
+optional value samples, and returns the YAML text. It imports no lxml, no parser,
+no field layer and no config loader, so the desktop panels and the web process can
+build a config without starting an ``inspect`` child.
 
 The output is byte-for-byte what
 :func:`gigaxml.inspection.config_generator.generate_config` writes;
-``tests/unit/test_candidate_config.py`` compares the two directly. The CLI and web
-workbench can adopt this function in WS4 without changing their output.
+``tests/unit/test_candidate_config.py`` compares the two directly. The CLI, web
+workbench and desktop all call :func:`render_config` or
+:func:`config_from_candidate`, so there is one rule for field names, ordering,
+defaults and error messages.
 """
 
 from __future__ import annotations
@@ -23,8 +26,10 @@ import yaml
 from gigaxml.errors import InspectionError
 
 __all__ = [
+    "config_from_candidate",
     "field_name",
     "infer_type_from_values",
+    "nested_warning",
     "render_config",
     "unique_field_name",
 ]
@@ -106,18 +111,57 @@ def infer_type_from_values(values: Sequence[str]) -> tuple[str, str]:
     return "string", f"values do not share a narrower type; {sample}"
 
 
+def _get(obj: object, key: str, default: object = None) -> object:
+    if isinstance(obj, Mapping):
+        return obj.get(key, default)
+    return getattr(obj, key, default)
+
+
+def _str_tuple(value: object) -> tuple[str, ...]:
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+        return ()
+    return tuple(str(item) for item in value)
+
+
+def _candidates(report: object) -> tuple[object, ...]:
+    if isinstance(report, Mapping):
+        if "candidates" in report:
+            raw = report.get("candidates")
+            if isinstance(raw, (str, bytes)) or not isinstance(raw, Sequence):
+                return ()
+            return tuple(raw)
+        if "path" in report:
+            return (report,)
+        return ()
+    raw = getattr(report, "candidates", ())
+    if isinstance(raw, (str, bytes)) or not isinstance(raw, Sequence):
+        return ()
+    return tuple(raw)
+
+
+def _source(report: object) -> str:
+    source = _get(report, "source", "")
+    return source if isinstance(source, str) else ""
+
+
 def _nested_inside(report: object, candidate: object) -> str | None:
-    if hasattr(candidate, "nested_inside"):
-        nested = candidate.nested_inside
-        return nested if isinstance(nested, str) else None
+    nested = _get(candidate, "nested_inside", None)
+    if isinstance(nested, str):
+        return nested
     method = getattr(report, "nested_inside", None)
     if callable(method):
         nested = method(candidate)
         return nested if isinstance(nested, str) else None
-    candidate_path = getattr(candidate, "path", "")
-    for other in getattr(report, "candidates", ()):
-        other_path = getattr(other, "path", "")
-        if other is not candidate and candidate_path.startswith(f"{other_path}/"):
+    candidate_path = _get(candidate, "path", "")
+    if not isinstance(candidate_path, str):
+        return None
+    for other in _candidates(report):
+        other_path = _get(other, "path", "")
+        if (
+            other is not candidate
+            and isinstance(other_path, str)
+            and candidate_path.startswith(f"{other_path}/")
+        ):
             return other_path
     return None
 
@@ -129,7 +173,7 @@ def _index_of(candidates: Sequence[object], path: str | None) -> int:
         (
             index
             for index, candidate in enumerate(candidates, start=1)
-            if getattr(candidate, "path", None) == path
+            if _get(candidate, "path", None) == path
         ),
         0,
     )
@@ -138,7 +182,7 @@ def _index_of(candidates: Sequence[object], path: str | None) -> int:
 def _sample_values(sample: object) -> tuple[str, ...]:
     if sample is None:
         return ()
-    values = getattr(sample, "values", None)
+    values = _get(sample, "values", None)
     if values is None and isinstance(sample, Mapping):
         values = sample.get("values")
     if values is None:
@@ -146,6 +190,192 @@ def _sample_values(sample: object) -> tuple[str, ...]:
     if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
         return ()
     return tuple(str(value) for value in values)
+
+
+def _slot_sequence(candidate: object, key: str) -> tuple[object, ...]:
+    value = _get(candidate, key, ())
+    if value is None:
+        return ()
+    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+        raise InspectionError("candidate attribute_names and child_tags must be lists")
+    return tuple(value)
+
+
+def _candidate_fields(candidate: object) -> dict[str, dict[str, object]]:
+    fields: dict[str, dict[str, object]] = {}
+    taken: set[str] = set()
+    slots = (
+        *_slot_sequence(candidate, "attribute_names"),
+        *_slot_sequence(candidate, "child_tags"),
+    )
+    for slot in slots:
+        if not isinstance(slot, str) or not slot.strip():
+            continue
+        fields[unique_field_name(slot, taken)] = {"path": slot}
+    return fields
+
+
+def _missing_namespaces(candidate: object) -> tuple[str, ...]:
+    missing = _get(candidate, "missing_namespaces", ())
+    if isinstance(missing, (str, bytes)) or not isinstance(missing, Sequence):
+        return ()
+    return tuple(str(item) for item in missing)
+
+
+def _evidence(candidate: object) -> str:
+    evidence = _get(candidate, "evidence", None)
+    if isinstance(evidence, str) and evidence:
+        return evidence
+    if isinstance(candidate, Mapping) and any(
+        key in candidate for key in ("count", "shape_consistency", "repeat_score")
+    ):
+        count = _get(candidate, "count", 0)
+        shape = _get(candidate, "shape_consistency", 0.0)
+        repeat = _get(candidate, "repeat_score", 0.0)
+        if isinstance(count, int) and isinstance(shape, (int, float)) and isinstance(
+            repeat, (int, float)
+        ):
+            return (
+                f"{count:,} occurrences; sibling structure consistency "
+                f"{shape:.1%}; repeat term {repeat:.3f} "
+                f"(relative to the most frequent path in this document)"
+            )
+    return ""
+
+
+def _value_samples_for(
+    report: object,
+    candidate: object,
+    candidate_path: str,
+    override: Mapping[str, Mapping[str, object]] | None,
+) -> Mapping[str, object]:
+    if override is not None:
+        raw: object = override
+    else:
+        raw = _get(report, "value_samples", None)
+        if raw is None:
+            raw = _get(candidate, "value_samples", {})
+    if not isinstance(raw, Mapping):
+        return {}
+    by_slot = raw.get(candidate_path, {})
+    return by_slot if isinstance(by_slot, Mapping) else {}
+
+
+def _truncated_for(
+    report: object,
+    candidate: object,
+    override: bool | None,
+) -> bool:
+    if override is not None:
+        return bool(override)
+    if isinstance(report, Mapping) and "values_truncated" in report:
+        return bool(report.get("values_truncated"))
+    if isinstance(report, Mapping) and isinstance(report.get("value_sampling"), Mapping):
+        return bool(report["value_sampling"].get("truncated"))
+    value = _get(report, "values_truncated", None)
+    if value is None:
+        value = _get(candidate, "values_truncated", False)
+    return bool(value)
+
+
+def _fields_with_evidence(
+    candidate: object,
+    *,
+    infer_types: bool,
+    by_slot: Mapping[str, object],
+    truncated: bool,
+) -> tuple[dict[str, dict[str, object]], list[str]]:
+    fields = _candidate_fields(candidate)
+    evidence: list[str] = []
+    if infer_types:
+        for name, definition in fields.items():
+            sample = by_slot.get(str(definition["path"]))
+            if sample is None:
+                evidence.append(f"#   {name}: no values sampled, left as string")
+                continue
+            field_type, why = infer_type_from_values(_sample_values(sample))
+            definition["type"] = field_type
+            evidence.append(f"#   {name}: {field_type} -- {why}")
+        if truncated:
+            evidence.append("#   value sampling was truncated; some fields may be under-sampled")
+    return fields, evidence
+
+
+def nested_warning(
+    candidate_index: int,
+    candidate_path: str,
+    container_index: int,
+    container: str,
+) -> str:
+    """The CLI's stderr warning for a candidate nested inside another one."""
+    return (
+        f"warning: candidate {candidate_index} ({candidate_path}) is a repeating "
+        f"structure INSIDE candidate {container_index} ({container}). If you meant "
+        f"the record that contains it, pass --candidate {container_index}."
+    )
+
+
+def config_from_candidate(
+    candidate: object,
+    *,
+    infer_types: bool = False,
+    value_samples: Mapping[str, Mapping[str, object]] | None = None,
+    values_truncated: bool | None = None,
+) -> tuple[dict[str, object], list[str]]:
+    """Build the raw config payload for one candidate mapping.
+
+    The web workbench uses this to turn a candidate from an ``inspect --json``
+    report into the mapping its fields page edits. The payload has ``record``,
+    optional ``namespaces`` and ``fields`` in the same order as
+    :func:`render_config`; the caller adds ``version: 1`` and validates it.
+
+    Returns:
+        ``(payload, warnings)``. ``warnings`` contains the nested-candidate hint
+        the web UI shows beside the generated config.
+
+    Raises:
+        InspectionError: the candidate is not a mapping, has no usable path, has
+            malformed slot lists, or uses a prefix bound to more than one URI.
+    """
+    if not isinstance(candidate, Mapping):
+        raise InspectionError("candidate must be a mapping")
+    raw_path = candidate.get("path")
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        raise InspectionError("candidate path must be a non-empty string")
+    path = raw_path.strip()
+    missing = _missing_namespaces(candidate)
+    if missing:
+        raise InspectionError(
+            f"candidate {path!r} uses namespace prefix(es) {list(missing)} that are "
+            f"bound to more than one URI along its own path; a single config cannot "
+            f"express that, so the record path has to be chosen by hand"
+        )
+
+    by_slot = _value_samples_for(candidate, candidate, path, value_samples)
+    truncated = _truncated_for(candidate, candidate, values_truncated)
+    fields, _evidence_lines = _fields_with_evidence(
+        candidate,
+        infer_types=infer_types,
+        by_slot=by_slot,
+        truncated=truncated,
+    )
+
+    payload: dict[str, object] = {"record": path}
+    namespaces = candidate.get("namespaces")
+    if isinstance(namespaces, Mapping) and namespaces:
+        payload["namespaces"] = {
+            str(prefix): str(uri) for prefix, uri in namespaces.items() if isinstance(uri, str)
+        }
+    payload["fields"] = fields
+
+    warnings: list[str] = []
+    nested = candidate.get("nested_inside")
+    if isinstance(nested, str) and nested:
+        warnings.append(
+            f"this candidate is a repeating structure inside {nested}; if you meant the "
+            "record that contains it, choose that candidate instead"
+        )
+    return payload, warnings
 
 
 def render_config(
@@ -159,7 +389,8 @@ def render_config(
     """Render a runnable YAML config for one candidate.
 
     Args:
-        report: an inspection report or the desktop's parsed report.
+        report: an inspection report, the desktop's parsed report, or a mapping
+            with ``candidates`` (or a single candidate mapping).
         candidate_index: 1-based index into ``report.candidates``.
         infer_types: sample-based type inference; off by default.
         value_samples: optional ``{path: {slot: values}}`` override, used when the
@@ -173,8 +404,8 @@ def render_config(
         InspectionError: no candidates, index out of range, or a candidate whose
             path uses a prefix bound to more than one URI.
     """
-    candidates = tuple(getattr(report, "candidates", ()))
-    source = getattr(report, "source", "")
+    candidates = _candidates(report)
+    source = _source(report)
     if not candidates:
         raise InspectionError(
             f"no record candidate was found in {source!r}: no path repeats at "
@@ -188,8 +419,10 @@ def render_config(
         )
 
     candidate = candidates[candidate_index - 1]
-    candidate_path = getattr(candidate, "path", "")
-    missing = tuple(getattr(candidate, "missing_namespaces", ()))
+    candidate_path = _get(candidate, "path", "")
+    if not isinstance(candidate_path, str):
+        candidate_path = str(candidate_path)
+    missing = _missing_namespaces(candidate)
     if missing:
         raise InspectionError(
             f"candidate {candidate_path!r} uses namespace prefix(es) {list(missing)} that are "
@@ -200,43 +433,21 @@ def render_config(
     container = _nested_inside(report, candidate)
     container_index = _index_of(candidates, container)
 
-    fields: dict[str, dict[str, object]] = {}
-    taken: set[str] = set()
-    attribute_names = tuple(getattr(candidate, "attribute_names", ()))
-    child_tags = tuple(getattr(candidate, "child_tags", ()))
-    for slot in (*attribute_names, *child_tags):
-        fields[unique_field_name(str(slot), taken)] = {"path": slot}
-
-    evidence: list[str] = []
-    if infer_types:
-        if value_samples is None:
-            raw_samples = getattr(report, "value_samples", {})
-            by_slot = (
-                raw_samples.get(candidate_path, {}) if isinstance(raw_samples, Mapping) else {}
-            )
-        else:
-            by_slot = value_samples.get(candidate_path, {})
-        if not isinstance(by_slot, Mapping):
-            by_slot = {}
-        for name, definition in fields.items():
-            sample = by_slot.get(str(definition["path"]))
-            if sample is None:
-                evidence.append(f"#   {name}: no values sampled, left as string")
-                continue
-            field_type, why = infer_type_from_values(_sample_values(sample))
-            definition["type"] = field_type
-            evidence.append(f"#   {name}: {field_type} -- {why}")
-        report_truncated = bool(getattr(report, "values_truncated", False))
-        truncated = report_truncated if values_truncated is None else bool(values_truncated)
-        if truncated:
-            evidence.append("#   value sampling was truncated; some fields may be under-sampled")
+    by_slot = _value_samples_for(report, candidate, candidate_path, value_samples)
+    truncated = _truncated_for(report, candidate, values_truncated)
+    fields, evidence = _fields_with_evidence(
+        candidate,
+        infer_types=infer_types,
+        by_slot=by_slot,
+        truncated=truncated,
+    )
 
     header = [
         "# Generated by `gigaxml inspect` -- a STARTING POINT, not a conclusion.",
         "#",
         f"# Source: {source}",
         f"# Candidate {candidate_index} of {len(candidates)}: {candidate_path}",
-        f"#   {getattr(candidate, 'evidence', '')}",
+        f"#   {_evidence(candidate)}",
     ]
     if container is not None:
         header.append(
@@ -258,15 +469,17 @@ def render_config(
     if others:
         header.append("# Other candidates this document offers, in score order:")
         for index, other in others:
+            score = _get(other, "score", 0.0)
+            count = _get(other, "count", 0)
             header.append(
-                f"#   {index}. {getattr(other, 'path', '')}  "
-                f"(score {getattr(other, 'score', 0.0):.3f}, "
-                f"{getattr(other, 'count', 0):,} occurrences)"
+                f"#   {index}. {_get(other, 'path', '')}  "
+                f"(score {score:.3f}, "
+                f"{count:,} occurrences)"
             )
     if nested:
         header.append(
             f"# {len(nested)} further repeating path(s) were found *inside* this candidate "
-            f"(e.g. {getattr(nested[0], 'path', '')}); run `gigaxml inspect --json` to see them."
+            f"(e.g. {_get(nested[0], 'path', '')}); run `gigaxml inspect --json` to see them."
         )
     header.append("#")
     header.append("# Field paths are direct children and attributes of the record element.")
@@ -285,7 +498,7 @@ def render_config(
                 "# NOTE: `float` was inferred somewhere. If that field is money, change it to"
             )
             header.append("# `decimal` by hand -- float cannot represent 49.90 exactly.")
-    shadowed = tuple(getattr(report, "shadowed_prefixes", ()))
+    shadowed = _str_tuple(_get(report, "shadowed_prefixes", ()))
     if shadowed:
         header.append(
             f"# WARNING: prefix(es) {list(shadowed)} are rebound to different "
@@ -294,8 +507,8 @@ def render_config(
     header.append("")
 
     payload: dict[str, object] = {"record": candidate_path}
-    namespaces = getattr(candidate, "namespaces", {})
-    if namespaces:
+    namespaces = _get(candidate, "namespaces", {})
+    if isinstance(namespaces, Mapping) and namespaces:
         payload["namespaces"] = dict(namespaces)
     payload["fields"] = fields
 

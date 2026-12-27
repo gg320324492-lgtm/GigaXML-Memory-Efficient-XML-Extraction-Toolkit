@@ -39,6 +39,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from gigaxml.inspection.candidate_config import nested_warning, render_config
 from gigaxml.inspection.candidates import (
     _CONSISTENCY_WEIGHT,
     _MIN_CANDIDATE_COUNT,
@@ -66,6 +67,8 @@ __all__ = [
     "generate_config",
     "infer_field_type",
     "inspect_document",
+    "nested_warning",
+    "render_config",
 ]
 
 #: The two scoring weights, and the minimum repeat count. **Re-exported rather than

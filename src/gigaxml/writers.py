@@ -52,7 +52,7 @@ from pathlib import Path
 from typing import IO, Final
 
 from gigaxml.errors import WriterError
-from gigaxml.fields import FieldConfig, FieldType
+from gigaxml.field_shape import FieldConfig, FieldType
 
 __all__ = [
     "BATCH_SIZE_WARN_THRESHOLD",

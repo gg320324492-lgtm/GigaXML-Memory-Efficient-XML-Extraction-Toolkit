@@ -36,15 +36,14 @@ from lxml import etree
 from gigaxml.fields import normalize_text
 from gigaxml.inspection.candidates import score_candidates
 from gigaxml.inspection.inference import _namespaces_for, _ValueCollector
-from gigaxml.inspection.models import InspectionReport, PathEntry
+from gigaxml.inspection.models import (
+    DEFAULT_MAX_DEPTH,
+    DEFAULT_MAX_PATHS,
+    InspectionReport,
+    PathEntry,
+)
 
 __all__ = ["DEFAULT_MAX_DEPTH", "DEFAULT_MAX_PATHS", "inspect_document"]
-
-#: Distinct paths tracked before the table stops growing. See the module docstring.
-DEFAULT_MAX_PATHS: Final = 10_000
-
-#: Nesting depth beyond which paths are counted but not tracked.
-DEFAULT_MAX_DEPTH: Final = 32
 
 #: Candidates reported. Enough to cover a document with several record kinds.
 _MAX_CANDIDATES: Final = 10

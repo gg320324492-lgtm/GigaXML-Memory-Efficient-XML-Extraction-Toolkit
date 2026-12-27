@@ -28,9 +28,9 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from gigaxml.config import ExtractionConfig, parse_config
+from gigaxml.config_shape import ExtractionConfig, parse_config
 from gigaxml.errors import GigaXMLError
-from gigaxml.fields import FieldType
+from gigaxml.field_shape import FieldType
 
 __all__ = [
     "FIELD_TYPE_NAMES",
