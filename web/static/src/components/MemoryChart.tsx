@@ -5,10 +5,12 @@ export function MemoryChart({
   samples,
   peak,
   labels,
+  live = false,
 }: {
   samples: MemSample[];
   peak: number | null;
   labels: { peak: string; now: string; empty: string };
+  live?: boolean;
 }) {
   if (samples.length === 0) {
     return <div className="chart-empty">{labels.empty}</div>;
@@ -69,9 +71,11 @@ export function MemoryChart({
             </g>
           );
         })}
-        <polygon points={area} fill="url(#memFill)" />
+        <polygon className="area" points={area} fill="url(#memFill)" />
         <polyline
+          className="curve"
           points={points}
+          pathLength={1}
           fill="none"
           stroke="url(#memLine)"
           strokeWidth="2.2"
@@ -96,7 +100,13 @@ export function MemoryChart({
         >
           {labels.peak} {formatMib(peakValue)}
         </text>
-        <circle cx={x(latest.t)} cy={y(latest.rss_mb)} r="3.5" fill="var(--chart-dot)" />
+        <circle
+          className={`chart-dot${live ? " live" : ""}`}
+          cx={x(latest.t)}
+          cy={y(latest.rss_mb)}
+          r="3.5"
+          fill="var(--chart-dot)"
+        />
         <text x={padL} y={height - 8} fontSize="9" fill="var(--chart-axis)">
           0s
         </text>

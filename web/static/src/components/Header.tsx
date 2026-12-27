@@ -1,4 +1,5 @@
 import { formatBytes } from "../format";
+import { Logo } from "./Logo";
 import { useWorkbench } from "../store";
 
 export function Header() {
@@ -6,9 +7,7 @@ export function Header() {
   return (
     <header className="top">
       <div className="brand">
-        <div className="word">
-          Giga<em>XML</em>
-        </div>
+        <Logo />
         <div className="sub">{t("brand.sub")}</div>
       </div>
       <div className="top-right">
@@ -28,7 +27,7 @@ export function Header() {
         >
           {theme === "dark" ? "☀" : "☾"}
         </button>
-        <span className="pill">
+        <span className="pill cli">
           <span className="dot pulse" />
           {t("header.cli")}
         </span>

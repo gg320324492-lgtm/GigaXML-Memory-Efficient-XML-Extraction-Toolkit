@@ -246,6 +246,7 @@ export function RunPage() {
             <MemoryChart
               samples={jobMem}
               peak={peak}
+              live={active}
               labels={{
                 peak: t("run.chartPeak"),
                 now: t("run.chartNow"),

@@ -24,11 +24,14 @@
       var(--bg);
     background-attachment:fixed;
   }
-  .shell{max-width:1180px; margin:0 auto; padding:26px 32px 72px}
+  .shell{max-width:1180px; margin:0 auto; padding:30px 32px 80px}
 
-  .top{display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:26px}
-  .brand{display:flex; align-items:baseline; gap:12px}
-  .brand .word{font-family:var(--serif); font-size:24px; letter-spacing:-.01em; color:var(--ink)}
+  .top{display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:30px}
+  .brand{display:flex; align-items:center; gap:12px}
+  .logo-lockup{display:inline-flex; align-items:center; gap:10px}
+  .logo-mark{width:34px; height:34px; flex:0 0 auto; border-radius:10px; filter:drop-shadow(0 4px 10px rgba(13,148,136,.22)); transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+  .brand:hover .logo-mark{transform:rotate(-5deg) scale(1.05)}
+  .brand .word{font-family:var(--serif); font-size:25px; letter-spacing:-.01em; color:var(--ink)}
   .brand .word em{font-style:normal; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent}
   .brand .sub{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim)}
   .top-right{display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted)}
@@ -39,7 +42,7 @@
   .dot.warn{background:var(--warn); box-shadow:0 0 8px rgba(180,83,9,.4)}
   @keyframes pulse{0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.4; transform:scale(.82)}}
 
-  .steps{display:flex; align-items:center; gap:6px; padding:6px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.72); backdrop-filter:blur(10px); margin-bottom:34px; overflow-x:auto}
+  .steps{display:flex; align-items:center; gap:4px; padding:5px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.72); backdrop-filter:blur(10px); margin-bottom:40px; overflow-x:auto}
   .step{display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; cursor:pointer; white-space:nowrap; transition:.2s; border:1px solid transparent; color:var(--muted); font-size:12.5px}
   .step:hover{color:var(--ink); background:rgba(13,148,136,.06)}
   .step .n{font-family:var(--mono); font-size:10px; color:var(--dim); transition:.2s}
@@ -54,19 +57,19 @@
   .page.active{display:block}
   @keyframes rise{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
 
-  .eyebrow{font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--acc); margin-bottom:8px; font-weight:600}
-  .page-head{display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:24px}
-  .page-head h1{font-family:var(--serif); font-weight:400; font-size:36px; letter-spacing:-.02em; line-height:1.12; margin:0; color:var(--ink)}
+  .eyebrow{font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--acc); margin-bottom:10px; font-weight:600}
+  .page-head{display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:28px}
+  .page-head h1{font-family:var(--serif); font-weight:400; font-size:40px; letter-spacing:-.03em; line-height:1.1; margin:0; color:var(--ink)}
   .page-head h1 em{font-style:italic; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; display:inline-block; padding:0 .06em; margin:0 .02em; line-height:1.12; vertical-align:baseline; letter-spacing:0}
-  .page-head p{margin:8px 0 0; color:var(--muted); font-size:13px; max-width:640px}
+  .page-head p{margin:10px 0 0; color:var(--muted); font-size:13px; max-width:640px}
   .page-head code{font-family:var(--mono); font-size:11.5px; color:var(--muted); background:rgba(15,28,30,.045); border:1px solid var(--line); border-radius:6px; padding:2px 6px}
 
-  .card{background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:0 12px 34px rgba(15,40,40,.055); position:relative; overflow:hidden}
-  .card .glow{position:absolute; inset:-1px; border-radius:22px; pointer-events:none; background:radial-gradient(500px 180px at 20% 0%, rgba(20,184,166,.09), transparent 70%)}
-  .card-head{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 24px 0}
-  .card-head .t{font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 1px 2px rgba(0,0,0,.02); position:relative; overflow:hidden}
+  .card .glow{display:none}
+  .card-head{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:20px 26px 0}
+  .card-head .t{font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted)}
   .card-head .r{font-family:var(--mono); font-size:11px; color:var(--dim)}
-  .card-body{padding:18px 24px 24px}
+  .card-body{padding:20px 26px 26px}
   .grid2{display:grid; grid-template-columns:1.15fr .85fr; gap:20px}
   .grid2b{display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start}
 
@@ -80,19 +83,19 @@
   .btn.ghost:hover{background:rgba(15,28,30,.05); color:var(--ink)}
   .btn.sm{padding:7px 13px; font-size:12px}
 
-  .hero{margin-bottom:26px}
-  .hero h1{font-family:var(--serif); font-weight:400; font-size:46px; line-height:1.08; letter-spacing:-.025em; margin:0 0 10px; color:var(--ink)}
+  .hero{margin-bottom:32px}
+  .hero h1{font-family:var(--serif); font-weight:400; font-size:54px; line-height:1.05; letter-spacing:-.035em; margin:0 0 12px; color:var(--ink)}
   .hero h1 em{font-style:italic; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; display:inline-block; padding:0 .06em; margin:0 .02em; line-height:1.12; vertical-align:baseline; letter-spacing:0}
-  .hero p{margin:0; color:var(--muted); font-size:14.5px; max-width:620px}
+  .hero p{margin:0; color:var(--muted); font-size:15px; max-width:620px}
   .drop{border:1px dashed rgba(13,148,136,.38); border-radius:22px; padding:38px 24px; text-align:center; background:linear-gradient(180deg, rgba(20,184,166,.07), rgba(20,184,166,.015)); transition:.25s; position:relative; overflow:hidden}
   .drop:hover{border-color:rgba(13,148,136,.75); background:linear-gradient(180deg, rgba(20,184,166,.12), rgba(20,184,166,.03))}
   .drop .ico{width:56px; height:56px; margin:0 auto 14px; border-radius:50%; display:grid; place-items:center; font-size:22px; color:#fff; background:linear-gradient(120deg,#0d9488,#2f7fe8); box-shadow:0 10px 26px rgba(13,148,136,.28)}
   .drop .t{font-size:15px; color:var(--ink); font-weight:550}
   .drop .s{font-size:12px; color:var(--muted); margin:5px 0 18px}
-  .big-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:20px}
-  .big-stat{padding:18px 20px; border-radius:18px; border:1px solid var(--line); background:var(--card2)}
+  .big-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:22px}
+  .big-stat{padding:20px 22px; border-radius:16px; border:1px solid var(--line); background:var(--card2)}
   .big-stat .k{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim)}
-  .big-stat .v{font-family:var(--serif); font-size:30px; letter-spacing:-.02em; margin-top:4px; line-height:1.1; color:var(--ink)}
+  .big-stat .v{font-family:var(--serif); font-size:32px; letter-spacing:-.02em; margin-top:4px; line-height:1.1; color:var(--ink)}
   .big-stat .v em{font-style:normal; font-family:var(--sans); font-size:12px; color:var(--muted); margin-left:4px}
   .big-stat .s{font-size:11.5px; color:var(--dim); margin-top:4px}
   .doc-line{display:flex; align-items:center; gap:14px; padding:14px 18px; border-radius:16px; border:1px solid var(--line); background:var(--card2); margin-top:14px}
@@ -231,7 +234,7 @@
   .rf .s{font-family:var(--mono); font-size:10.5px; color:var(--dim); white-space:nowrap}
 
   :root{--chart-grid:#e6eeee; --chart-axis:#8a9a9c; --chart-baseline:#a9b8b9; --chart-label:#5c6f72; --chart-line-1:#0d9488; --chart-line-2:#14b8a6; --chart-line-3:#3b82f6; --chart-dot:#0d9488; --ring-track:rgba(15,28,30,.1);}
-  .toggle{display:inline-flex; align-items:center; justify-content:center; min-width:38px; padding:7px 11px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-family:var(--sans); font-size:12px; font-weight:600; cursor:pointer; transition:.18s; white-space:nowrap}
+  .toggle{display:inline-flex; align-items:center; justify-content:center; width:38px; height:34px; padding:0; flex:0 0 38px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-family:var(--sans); font-size:12px; font-weight:600; line-height:1; cursor:pointer; transition:.18s; white-space:nowrap}
   .toggle:hover{border-color:var(--acc); color:var(--acc); background:rgba(20,184,166,.07)}
   html[data-theme="dark"]{
     --bg:#080f11; --card:#0f1a1c; --card2:#0c1517;
@@ -249,8 +252,8 @@
   html[data-theme="dark"] .step.active{background:linear-gradient(180deg, rgba(45,212,191,.18), rgba(45,212,191,.06)); border-color:rgba(45,212,191,.5); box-shadow:0 4px 16px rgba(45,212,191,.14)}
   html[data-theme="dark"] .step.hist.active{background:rgba(255,255,255,.07); border-color:var(--line2)}
   html[data-theme="dark"] .page-head code{background:rgba(255,255,255,.06)}
-  html[data-theme="dark"] .card{box-shadow:0 14px 40px rgba(0,0,0,.4)}
-  html[data-theme="dark"] .card .glow{background:radial-gradient(500px 180px at 20% 0%, rgba(45,212,191,.12), transparent 70%)}
+  html[data-theme="dark"] .card{box-shadow:0 1px 2px rgba(0,0,0,.35)}
+  html[data-theme="dark"] .card .glow{display:none}
   html[data-theme="dark"] .btn{background:var(--card)}
   html[data-theme="dark"] .btn:hover{background:rgba(45,212,191,.1)}
   html[data-theme="dark"] .btn.primary{background:var(--grad); color:#04120f}
@@ -358,3 +361,87 @@ button.step{background:transparent; font-family:var(--sans); font-size:12.5px}
 .tbl-wrap .tbl{min-width:640px}
 .ring{box-shadow:none}
 .form .seg{justify-self:start}
+
+/* --- interaction & motion polish --- */
+.step{position:relative; z-index:0}
+.step > *{position:relative; z-index:1}
+.step > .step-pill{position:absolute; inset:-1px; z-index:0}
+.step.active, .step.hist.active{background:transparent; border-color:transparent; box-shadow:none}
+.step.active{color:var(--acc)}
+.step.hist.active{color:var(--ink)}
+.step-pill{
+  position:absolute; inset:-1px; border-radius:999px; z-index:0;
+  background:linear-gradient(180deg, rgba(20,184,166,.18), rgba(20,184,166,.06));
+  border:1px solid rgba(13,148,136,.42);
+  box-shadow:0 4px 16px rgba(13,148,136,.14);
+}
+.step-pill.hist{background:rgba(15,28,30,.06); border-color:var(--line2); box-shadow:none}
+html[data-theme="dark"] .step-pill{background:linear-gradient(180deg, rgba(45,212,191,.2), rgba(45,212,191,.06)); border-color:rgba(45,212,191,.5); box-shadow:0 4px 16px rgba(45,212,191,.16)}
+html[data-theme="dark"] .step-pill.hist{background:rgba(255,255,255,.07); border-color:var(--line2); box-shadow:none}
+html[data-theme="dark"] .step.active{color:var(--acc)}
+html[data-theme="dark"] .step.hist.active{color:var(--ink)}
+
+.card{transition:border-color .25s ease, box-shadow .25s ease}
+.card:hover{border-color:var(--line2); box-shadow:0 6px 22px rgba(15,40,40,.05)}
+html[data-theme="dark"] .card:hover{box-shadow:0 8px 28px rgba(0,0,0,.35)}
+
+.btn{position:relative; overflow:hidden; transition:transform .16s ease, box-shadow .22s ease, border-color .2s ease, background .2s ease, color .2s ease}
+.btn:hover{transform:translateY(-1px); box-shadow:0 6px 16px rgba(13,148,136,.12)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.primary::after{content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.28), transparent 70%); transform:translateX(-130%); transition:transform .55s ease}
+.btn.primary:hover::after{transform:translateX(130%)}
+.btn:disabled{transform:none; box-shadow:none}
+
+.drop{transition:transform .25s ease, border-color .25s ease, background .25s ease}
+.drop:hover{transform:translateY(-2px)}
+.drop .ico{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.drop:hover .ico{transform:translateY(-2px) scale(1.06) rotate(-4deg)}
+
+.cand, .recent li, .rf, .fmt, .seg button, .chip, .saved-chip{
+  transition:transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.cand:hover, .recent li:hover, .rf:hover{transform:translateY(-1px)}
+.chip:active, .seg button:active, .fmt:active{transform:scale(.97)}
+
+.tbl tbody tr, .run-row{transition:background .16s ease, transform .18s ease}
+.tbl tbody tr:hover{background:rgba(13,148,136,.045)}
+.run-row:not(.head):hover{background:rgba(13,148,136,.045); transform:translateX(2px)}
+html[data-theme="dark"] .tbl tbody tr:hover, html[data-theme="dark"] .run-row:not(.head):hover{background:rgba(45,212,191,.07)}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible{outline:2px solid var(--acc); outline-offset:2px}
+.inp, .inp:focus, select.inp, textarea.inp{transition:border-color .2s ease, box-shadow .2s ease, background .2s ease}
+.inp:focus{box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+
+.page.active > .hero, .page.active > .page-head{animation:riseIn .42s cubic-bezier(.2,.7,.2,1) both}
+.page.active > .card, .page.active > .grid2, .page.active > .grid2b{animation:riseIn .46s cubic-bezier(.2,.7,.2,1) both; animation-delay:.04s}
+@keyframes riseIn{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+
+.progress i{animation:none; width:0; transition:width .55s cubic-bezier(.2,.7,.2,1)}
+.pct{font-variant-numeric:tabular-nums}
+
+.curve{stroke-dasharray:1; stroke-dashoffset:1; animation:draw 1.4s cubic-bezier(.2,.7,.2,1) .1s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.chart .area{opacity:0; animation:fadeIn .9s ease .25s forwards}
+@keyframes fadeIn{to{opacity:1}}
+.chart-dot{transform-box:fill-box; transform-origin:center; animation:dotIn .45s cubic-bezier(.2,.7,.2,1) both}
+.chart-dot.live{animation:dotIn .45s both, dotPulse 1.8s ease-in-out .5s infinite}
+@keyframes dotIn{from{opacity:0; transform:scale(.2)} to{opacity:1; transform:scale(1)}}
+@keyframes dotPulse{0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.45; transform:scale(1.75)}}
+
+.log .ln{animation:lineIn .26s ease both}
+@keyframes lineIn{from{opacity:0; transform:translateX(-4px)} to{opacity:1; transform:none}}
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    scroll-behavior:auto !important;
+  }
+  .curve{stroke-dashoffset:0}
+  .chart .area{opacity:1}
+}
+
+/* Keep the header controls from shifting when zh/en labels change length. */
+.top-right{flex:0 0 auto}
+.top-right .pill.cli{min-width:152px; justify-content:flex-start}

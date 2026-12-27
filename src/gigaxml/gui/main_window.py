@@ -45,6 +45,7 @@ from gigaxml.gui.error_advice import (
 )
 from gigaxml.gui.i18n import set_language, tr
 from gigaxml.gui.job_history import HistoryEntry, JobHistory
+from gigaxml.gui.logo import logo_icon, logo_pixmap
 from gigaxml.gui.panels.batch import BatchPanel
 from gigaxml.gui.panels.document import DocumentPanel
 from gigaxml.gui.panels.errors import ErrorPanel
@@ -65,6 +66,7 @@ from gigaxml.gui.run_report import (
 from gigaxml.gui.run_state import RunState
 from gigaxml.gui.saved_configs import ConfigLibrary
 from gigaxml.gui.settings import Settings, SettingsStore
+from gigaxml.gui.theme import stylesheet as theme_stylesheet
 
 #: The file the recent-documents list lives in, under the state directory.
 RECENT_FILES_NAME = "recent_files.json"
@@ -180,7 +182,17 @@ class MainWindow(QMainWindow):
             (self._settings, tr("Settings")),
         ):
             self._tabs.addTab(panel, title)
+        # The window title already names the product, so the mark is the only in-app
+        # brand element: it sits at the left edge of the tab strip instead of a duplicate
+        # header row above it.
+        mark = QLabel(self)
+        mark.setObjectName("brand_mark")
+        mark.setPixmap(logo_pixmap(24))
+        mark.setFixedSize(24, 24)
+        mark.setScaledContents(True)
+        self._tabs.setCornerWidget(mark, Qt.Corner.TopLeftCorner)
         self.setCentralWidget(self._tabs)
+        self.setWindowIcon(logo_icon())
 
         self._connect_panels()
         # ⑨ 设置要「真的生效」:窗口一开就把存下来的偏好应用到该应用的地方.
@@ -547,26 +559,39 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _apply_theme(theme: str) -> None:
-        """Switch the palette, or ask the platform what the platform is doing.
+        """Apply the GigaXML style sheet in the chosen light or dark palette.
 
-        ``system`` is the default and means "leave it alone": a window that ignores the
-        rest of the desktop is a window people turn off.
+        ``system`` is the default: it asks the platform which colour scheme it is in and
+        paints the matching GigaXML palette.  The application style sheet is what carries
+        the C1/C4 look (cool canvas, hairline cards, teal accent), so it is applied for
+        every choice rather than only the explicit ones.
         """
-        if theme == "system":
-            return
         app = QApplication.instance()
         if app is None:
             return
-        if not hasattr(app, "setStyle") or not hasattr(app, "styleHints"):
-            return
-        try:
-            app.styleHints().setColorScheme(
-                Qt.ColorScheme.Dark if theme == "dark" else Qt.ColorScheme.Light
-            )
-        except (AttributeError, RuntimeError):
-            # An older Qt without ColorScheme, or one that will not let us switch. Either
-            # way the answer is to carry on, not to stop the window opening.
-            return
+        dark = theme == "dark"
+        if theme == "system":
+            try:
+                scheme = app.styleHints().colorScheme()
+                if scheme == Qt.ColorScheme.Dark:
+                    dark = True
+                elif scheme == Qt.ColorScheme.Light:
+                    dark = False
+                else:
+                    dark = app.palette().window().color().lightness() < 128
+            except (AttributeError, RuntimeError):
+                dark = False
+        elif hasattr(app, "setStyle") and hasattr(app, "styleHints"):
+            try:
+                app.styleHints().setColorScheme(
+                    Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light
+                )
+            except (AttributeError, RuntimeError):
+                # An older Qt without ColorScheme, or one that will not let us switch.
+                # The style sheet below still carries the palette, so carry on.
+                pass
+        if hasattr(app, "setStyleSheet"):
+            app.setStyleSheet(theme_stylesheet(dark))
 
     def settings_store(self) -> SettingsStore:
         """Where the preferences live. Exposed so a test can point them somewhere else."""

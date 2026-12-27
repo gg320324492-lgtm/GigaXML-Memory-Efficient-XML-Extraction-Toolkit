@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { Header } from "./components/Header";
@@ -27,8 +28,35 @@ function TokenGate() {
   );
 }
 
+const FLOW = ["open", "structure", "fields", "preview", "export", "run", "history"];
+
+const pageVariants = {
+  enter: (direction: number) => ({
+    opacity: 0,
+    x: direction * 18,
+    y: 6,
+    filter: "blur(5px)",
+  }),
+  center: { opacity: 1, x: 0, y: 0, filter: "blur(0px)" },
+  exit: (direction: number) => ({
+    opacity: 0,
+    x: direction * -12,
+    y: -4,
+    filter: "blur(3px)",
+  }),
+};
+
 function Pages() {
   const { page, loadError, t, refreshState } = useWorkbench();
+  const previous = useRef(page);
+  const direction = FLOW.indexOf(page) >= FLOW.indexOf(previous.current) ? 1 : -1;
+
+  useEffect(() => {
+    previous.current = page;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  }, [page]);
+
   if (loadError) {
     return (
       <div className="card" style={{ maxWidth: 560, margin: "40px auto" }}>
@@ -44,13 +72,15 @@ function Pages() {
     );
   }
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" custom={direction}>
       <motion.div
         key={page}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
+        custom={direction}
+        variants={pageVariants}
+        initial="enter"
+        animate="center"
+        exit="exit"
+        transition={{ duration: 0.28, ease: [0.2, 0.7, 0.2, 1] }}
       >
         {page === "open" && <OpenPage />}
         {page === "structure" && <StructurePage />}
