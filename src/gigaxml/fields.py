@@ -262,7 +262,13 @@ def normalize_text(elem: etree._Element) -> str:
     Nested markup is flattened into the text: ``<a>x<b>y</b>z</a>`` normalises to
     ``"xyz"``. Element boundaries are not turned into spaces, because that would
     invent whitespace that is not in the document.
+
+    A leaf element (no children) reads ``elem.text`` directly: that is the same
+    rule, and it avoids building an iterator for the common case.
     """
+    if len(elem) == 0:
+        text = elem.text
+        return " ".join(text.split()) if text else ""
     return " ".join("".join(elem.itertext()).split())
 
 

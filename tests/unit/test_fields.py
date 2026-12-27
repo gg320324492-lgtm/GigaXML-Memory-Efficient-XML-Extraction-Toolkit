@@ -218,6 +218,48 @@ def test_an_empty_element_normalises_to_the_empty_string() -> None:
     assert normalize_text(etree.fromstring(b"<name>   </name>")) == ""
 
 
+# --- the leaf fast path must be indistinguishable from the itertext rule -----
+#
+# ``normalize_text`` reads ``elem.text`` directly when the element has no
+# children. That is an optimization, not a second rule: every case below is
+# compared against the reference ``" ".join("".join(elem.itertext()).split())``
+# so the fast path cannot drift from the documented behaviour.
+
+_NORMALIZE_CASES = [
+    (b"<a>x<b>y</b>z</a>", "xyz"),
+    (b"<a><b>one</b><c>two</c></a>", "onetwo"),
+    (b"<a>  x  <b> y </b>  z  </a>", "x y z"),
+    (b"<a><![CDATA[  hello   world  ]]></a>", "hello world"),
+    (b"<a>hello<!-- comment -->world</a>", "helloworld"),
+    (b"<a>hello<?pi data?>world</a>", "helloworld"),
+    (b"<a>&lt;tag&gt; &amp; &quot;q&quot;</a>", '<tag> & "q"'),
+    (b"<a/>", ""),
+    (b"<a>   \n\t </a>", ""),
+    ("<a>\u00a0x\u2003y\u00a0</a>".encode("utf-8"), "x y"),
+    (b"<a><b/></a>", ""),
+    (b"<a><b>  </b>tail</a>", "tail"),
+    (b"<a>head<b>  </b></a>", "head"),
+    (b"<a><b><c>deep</c></b></a>", "deep"),
+    (b"<a>one<b>two<c>three</c>four</b>five</a>", "onetwothreefourfive"),
+    (b"<a><b>x</b>tail</a>", "xtail"),
+]
+
+
+@pytest.mark.parametrize("xml,expected", _NORMALIZE_CASES)
+def test_normalize_text_matches_the_itertext_reference(xml: bytes, expected: str) -> None:
+    elem = etree.fromstring(xml)
+    reference = " ".join("".join(elem.itertext()).split())
+    assert normalize_text(elem) == reference == expected
+
+
+def test_the_leaf_fast_path_does_not_change_an_element_with_children() -> None:
+    """A child element -- even an empty or comment child -- takes the full rule."""
+    for xml in (b"<a>x<b/></a>", b"<a>x<!-- c --></a>", b"<a>x<?pi?></a>"):
+        elem = etree.fromstring(xml)
+        assert len(elem) > 0
+        assert normalize_text(elem) == " ".join("".join(elem.itertext()).split())
+
+
 # --- type conversion --------------------------------------------------------
 
 
