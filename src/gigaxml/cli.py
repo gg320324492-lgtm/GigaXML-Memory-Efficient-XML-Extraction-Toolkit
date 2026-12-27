@@ -33,7 +33,11 @@ from gigaxml import __version__
 from gigaxml.checkpoint import config_identity as _config_identity
 from gigaxml.checkpoint import source_identity as _source_identity
 from gigaxml.errors import GigaXMLError, RunInterruptedError
-from gigaxml.inspection.models import DEFAULT_MAX_DEPTH, DEFAULT_MAX_PATHS
+from gigaxml.inspection.models import (
+    DEFAULT_MAX_DEPTH,
+    DEFAULT_MAX_PATHS,
+    DEFAULT_VALUE_SAMPLE_RECORDS,
+)
 from gigaxml.run_metrics import peak_rss_mb as _peak_rss_mb
 from gigaxml.run_shape import PROGRESS_EVERY_DEFAULT
 from gigaxml.run_shape import status_for as _status_for  # noqa: F401
@@ -288,9 +292,52 @@ def build_parser() -> argparse.ArgumentParser:
         "--infer-types",
         action="store_true",
         help=(
-            "With --generate-config, narrow int/float/bool/date from sampled values. "
-            "Off by default: the default product is all string, which is lossless. "
-            "`decimal` is never inferred."
+            "With --generate-config or --json, narrow int/float/bool/date from the "
+            f"first {DEFAULT_VALUE_SAMPLE_RECORDS:,} sampled records per path (bounded; "
+            "adjust the generated types by hand if the tail differs). Off by default: "
+            "the default product is all string, which is lossless. `decimal` is never "
+            "inferred. Use --infer-types-all for the whole document."
+        ),
+    )
+    inspect.add_argument(
+        "--infer-types-all",
+        action="store_true",
+        help=(
+            "Like --infer-types, but sample every record instead of the first bounded "
+            "sample. Slower on large documents; the generated config says the types "
+            "come from the whole document."
+        ),
+    )
+    inspect.add_argument(
+        "--infer-types-sample",
+        type=_positive_int,
+        metavar="N",
+        default=DEFAULT_VALUE_SAMPLE_RECORDS,
+        help=(
+            f"Records per path sampled by --infer-types (default "
+            f"{DEFAULT_VALUE_SAMPLE_RECORDS:,}). Ignored by --infer-types-all."
+        ),
+    )
+    inspect.add_argument(
+        "--sample-bytes",
+        type=_positive_bytes,
+        metavar="M",
+        default=None,
+        help=(
+            "Preliminary scan: stop after reading M bytes (accepts suffixes such as "
+            "10MB or 10MiB). The report is marked preliminary and complete: false; "
+            "counts and candidates are not a census of the document."
+        ),
+    )
+    inspect.add_argument(
+        "--sample-records",
+        type=_positive_int,
+        metavar="N",
+        default=None,
+        help=(
+            "Preliminary scan: stop after N occurrences of the first repeating "
+            "structured path. The report is marked preliminary and complete: false; "
+            "counts and candidates are not a census of the document."
         ),
     )
     inspect.set_defaults(handler=_handle_inspect)
@@ -400,6 +447,34 @@ def _positive_int(text: str) -> int:
     if value < 1:
         raise argparse.ArgumentTypeError(f"must be at least 1, got {value}")
     return value
+
+
+def _positive_bytes(text: str) -> int:
+    """An ``argparse`` type for a positive byte count with an optional suffix."""
+    raw = text.strip().lower()
+    multipliers = (
+        ("gib", 1024**3),
+        ("gb", 1000**3),
+        ("mib", 1024**2),
+        ("mb", 1000**2),
+        ("kib", 1024),
+        ("kb", 1000),
+        ("b", 1),
+    )
+    number = raw
+    multiplier = 1
+    for suffix, factor in multipliers:
+        if raw.endswith(suffix):
+            number = raw[: -len(suffix)].strip()
+            multiplier = factor
+            break
+    try:
+        value = int(number)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a byte count") from exc
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1 byte, got {value}")
+    return value * multiplier
 
 
 def _install_interrupt_handlers() -> Callable[[], None]:

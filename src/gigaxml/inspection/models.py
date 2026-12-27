@@ -19,8 +19,8 @@ function body, at call time, to break what would otherwise be a cycle.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 
 #: Which of a candidate's JSON fields are measurements and which are judgements.
 #:
@@ -55,9 +55,13 @@ DEFAULT_MAX_PATHS: int = 10_000
 #: Nesting depth beyond which paths are counted but not tracked.
 DEFAULT_MAX_DEPTH: int = 32
 
+#: Default number of record occurrences sampled per path for ``--infer-types``.
+DEFAULT_VALUE_SAMPLE_RECORDS: int = 2_000
+
 __all__ = [
     "DEFAULT_MAX_DEPTH",
     "DEFAULT_MAX_PATHS",
+    "DEFAULT_VALUE_SAMPLE_RECORDS",
     "FACT",
     "FIELD_KINDS",
     "INFERENCE",
@@ -66,6 +70,18 @@ __all__ = [
     "PathEntry",
     "ValueSample",
 ]
+
+
+def _sampling_dict(truncated: bool, extra: Mapping[str, object]) -> dict[str, object]:
+    """Canonical ``value_sampling`` block: ``truncated`` first, then known keys."""
+    result: dict[str, object] = {"truncated": truncated}
+    for key in ("bounded", "sampled_records", "sample_limit", "complete"):
+        if key in extra:
+            result[key] = extra[key]
+    for key, value in extra.items():
+        if key != "truncated" and key not in result:
+            result[key] = value
+    return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,6 +172,11 @@ class InspectionReport:
     candidates: tuple[Candidate, ...]
     value_samples: dict[str, dict[str, ValueSample]]
     values_truncated: bool
+    value_sampling: dict[str, object] = field(default_factory=dict)
+    preliminary: bool = False
+    complete: bool = True
+    sampled_bytes: int | None = None
+    sampled_records: int | None = None
 
     @property
     def tracked_paths(self) -> int:
@@ -205,33 +226,53 @@ class InspectionReport:
         :func:`tests.integration.test_inspection_architecture.test_every_candidate_field_is_classified`
         rather than shipping unlabelled, which is the only way a label stays true.
         """
-        return {
+        result: dict[str, object] = {
             "field_kinds": dict(FIELD_KINDS),
             "source": self.source,
             "input_mb": self.input_mb,
             "elements_seen": self.elements_seen,
-            "depth": {
-                "seen": self.max_depth_seen,
-                "limit": self.max_depth_limit,
-                "truncated": self.depth_truncated,
-            },
-            "path_table": {
-                "tracked": self.tracked_paths,
-                "limit": self.max_paths,
-                "truncated": self.paths_truncated,
-                "untracked_occurrences": self.untracked_occurrences,
-                "untracked_examples": list(self.untracked_examples),
-            },
-            "namespaces": dict(self.namespaces),
-            "shadowed_prefixes": list(self.shadowed_prefixes),
-            "unmapped_namespaces": list(self.unmapped_namespaces),
-            "value_sampling": {"truncated": self.values_truncated},
-            "candidates": [
-                {**candidate.to_dict(), "nested_inside": self.nested_inside(candidate)}
-                for candidate in self.candidates
-            ],
-            "paths": [entry.to_dict() for entry in self.paths],
         }
+        if self.preliminary or self.sampled_bytes is not None or self.sampled_records is not None:
+            result["preliminary"] = self.preliminary
+            result["complete"] = self.complete
+            if self.sampled_bytes is not None:
+                result["sampled_bytes"] = self.sampled_bytes
+            if self.sampled_records is not None:
+                result["sampled_records"] = self.sampled_records
+        result["depth"] = {
+            "seen": self.max_depth_seen,
+            "limit": self.max_depth_limit,
+            "truncated": self.depth_truncated,
+        }
+        result["path_table"] = {
+            "tracked": self.tracked_paths,
+            "limit": self.max_paths,
+            "truncated": self.paths_truncated,
+            "untracked_occurrences": self.untracked_occurrences,
+            "untracked_examples": list(self.untracked_examples),
+        }
+        result["namespaces"] = dict(self.namespaces)
+        result["shadowed_prefixes"] = list(self.shadowed_prefixes)
+        result["unmapped_namespaces"] = list(self.unmapped_namespaces)
+        result["value_sampling"] = _sampling_dict(self.values_truncated, self.value_sampling)
+        if self.value_sampling or self.value_samples:
+            result["value_samples"] = {
+                path: {
+                    slot: {
+                        "values": list(sample.values),
+                        "observed": sample.observed,
+                        "truncated": sample.truncated,
+                    }
+                    for slot, sample in by_slot.items()
+                }
+                for path, by_slot in self.value_samples.items()
+            }
+        result["candidates"] = [
+            {**candidate.to_dict(), "nested_inside": self.nested_inside(candidate)}
+            for candidate in self.candidates
+        ]
+        result["paths"] = [entry.to_dict() for entry in self.paths]
+        return result
 
     def to_text(self) -> str:
         """A human-readable rendering."""
@@ -244,6 +285,34 @@ class InspectionReport:
             + ("  [TRUNCATED]" if self.depth_truncated else ""),
             f"  distinct paths   {self.tracked_paths:,} (limit {self.max_paths:,})",
         ]
+        if self.preliminary or self.sampled_bytes is not None or self.sampled_records is not None:
+            detail = []
+            if self.sampled_bytes is not None:
+                detail.append(f"{self.sampled_bytes:,} bytes")
+            if self.sampled_records is not None:
+                detail.append(f"{self.sampled_records:,} record(s)")
+            suffix = f" ({', '.join(detail)})" if detail else ""
+            lines.append(
+                f"  PRELIMINARY      stopped at the sample boundary{suffix}; counts and "
+                f"candidates are not a census of the document"
+            )
+        if self.value_sampling:
+            bounded = bool(self.value_sampling.get("bounded"))
+            sampled = self.value_sampling.get("sampled_records")
+            limit = self.value_sampling.get("sample_limit")
+            if bounded:
+                lines.append(
+                    f"  value sampling   bounded: first {limit:,} record(s) per path "
+                    f"({sampled:,} sampled)"
+                    if isinstance(limit, int) and isinstance(sampled, int)
+                    else "  value sampling   bounded sample"
+                )
+            else:
+                lines.append(
+                    f"  value sampling   full document ({sampled:,} sampled)"
+                    if isinstance(sampled, int)
+                    else "  value sampling   full document"
+                )
         if self.namespaces:
             rendered = ", ".join(
                 f"{prefix or '<default>'}={uri}" for prefix, uri in sorted(self.namespaces.items())

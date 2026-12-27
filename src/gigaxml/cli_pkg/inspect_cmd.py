@@ -15,11 +15,15 @@ __all__ = ["handle_inspect"]
 
 def handle_inspect(args: argparse.Namespace) -> int:
     """Handle ``gigaxml inspect``."""
+    infer_types = bool(args.infer_types or args.infer_types_all)
     report = inspect_document(
         open_source(args.source),
         max_paths=args.max_paths,
         max_depth=args.max_depth,
-        collect_values=args.infer_types,
+        collect_values=infer_types,
+        value_sample_records=None if args.infer_types_all else args.infer_types_sample,
+        sample_bytes=args.sample_bytes,
+        sample_records=args.sample_records,
     )
 
     if args.json:
@@ -31,7 +35,7 @@ def handle_inspect(args: argparse.Namespace) -> int:
         text = render_config(
             report,
             candidate_index=args.candidate,
-            infer_types=args.infer_types,
+            infer_types=infer_types,
         )
         candidate = report.candidates[args.candidate - 1]
         container = report.nested_inside(candidate)

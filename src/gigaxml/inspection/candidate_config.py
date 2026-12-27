@@ -261,6 +261,11 @@ def _value_samples_for(
     return by_slot if isinstance(by_slot, Mapping) else {}
 
 
+def _sampling_for(report: object) -> Mapping[str, object]:
+    raw = _get(report, "value_sampling", None)
+    return raw if isinstance(raw, Mapping) else {}
+
+
 def _truncated_for(
     report: object,
     candidate: object,
@@ -456,6 +461,11 @@ def render_config(
             f"often, which is not always what you want; use `--candidate "
             f"{container_index}` for the record that contains it."
         )
+    if bool(_get(report, "preliminary", False)):
+        header.append(
+            "# WARNING: this report is PRELIMINARY (inspection stopped at a sample "
+            "boundary); candidate counts are not a census of the document."
+        )
     others = [
         (index, other)
         for index, other in enumerate(candidates, start=1)
@@ -492,6 +502,36 @@ def render_config(
     else:
         header.append("# Types below were INFERRED FROM A SAMPLE. Check each one against the")
         header.append("# evidence; a sample can be unrepresentative. `decimal` is never inferred.")
+        sampling = _sampling_for(report)
+        bounded = bool(sampling.get("bounded"))
+        limit = sampling.get("sample_limit")
+        sampled = sampling.get("sampled_records")
+        if bounded:
+            if isinstance(limit, int) and isinstance(sampled, int):
+                header.append(
+                    f"# Types are based on the first {sampled:,} sampled record(s) "
+                    f"(limit {limit:,} per path); adjust them by hand if the tail differs."
+                )
+            elif isinstance(limit, int):
+                header.append(
+                    f"# Types are based on the first {limit:,} sampled record(s) per path; "
+                    f"adjust them by hand if the tail differs."
+                )
+            else:
+                header.append(
+                    "# Types are based on a bounded sample; adjust them by hand if the "
+                    "tail differs."
+                )
+        elif isinstance(sampled, int):
+            header.append(
+                f"# Types are based on {sampled:,} sampled record(s) across the document; "
+                f"adjust them by hand if the document differs."
+            )
+        else:
+            header.append(
+                "# Types are based on sampled values; adjust them by hand if the "
+                "document differs."
+            )
         header.extend(evidence)
         if any(definition.get("type") == "float" for definition in fields.values()):
             header.append(

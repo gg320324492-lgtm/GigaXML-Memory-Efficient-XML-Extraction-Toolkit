@@ -86,6 +86,8 @@ class _ValueCollector:
             sample = _SlotSample()
             by_slot[slot] = sample
         sample.observe(value)
+        if sample.truncated:
+            self.truncated = True
 
     def freeze(self) -> dict[str, dict[str, ValueSample]]:
         """Turn the accumulators into immutable samples."""

@@ -20,7 +20,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from gigaxml.inspection.models import FIELD_KINDS, ValueSample
+from gigaxml.inspection.models import FIELD_KINDS, ValueSample, _sampling_dict
 
 __all__ = [
     "Candidate",
@@ -176,6 +176,7 @@ class InspectReport:
             or self.depth_truncated
             or self.values_truncated
             or self.preliminary
+            or bool(self.value_sampling.get("bounded"))
         )
 
     def warnings(self) -> list[str]:
@@ -212,6 +213,18 @@ class InspectReport:
                 "This report is preliminary: inspection stopped at the requested sample "
                 "boundary, so the counts and candidates are not a census of the document."
             )
+        if self.value_sampling.get("bounded"):
+            limit = self.value_sampling.get("sample_limit")
+            if isinstance(limit, int):
+                lines.append(
+                    f"Types were inferred from the first {limit:,} sampled record(s); "
+                    "adjust them by hand if the tail differs."
+                )
+            else:
+                lines.append(
+                    "Types were inferred from a bounded sample; adjust them by hand if "
+                    "the tail differs."
+                )
         return lines
 
     def candidate_for(self, path: str) -> Candidate | None:
@@ -219,16 +232,6 @@ class InspectReport:
             if candidate.path == path:
                 return candidate
         return None
-
-    def _sampling_dict(self) -> dict[str, object]:
-        result: dict[str, object] = {"truncated": self.values_truncated}
-        for key in ("bounded", "sampled_records", "sample_limit", "complete"):
-            if key in self.value_sampling:
-                result[key] = self.value_sampling[key]
-        for key, value in self.value_sampling.items():
-            if key != "truncated" and key not in result:
-                result[key] = value
-        return result
 
     def to_dict(self) -> dict[str, object]:
         """The CLI's JSON schema, so a parsed report round-trips byte-for-byte."""
@@ -238,13 +241,13 @@ class InspectReport:
             "input_mb": self.input_mb,
             "elements_seen": self.elements_seen,
         }
-        if self.preliminary:
-            result["preliminary"] = True
+        if self.preliminary or self.sampled_bytes is not None or self.sampled_records is not None:
+            result["preliminary"] = self.preliminary
             result["complete"] = self.complete
-        if self.sampled_bytes is not None:
-            result["sampled_bytes"] = self.sampled_bytes
-        if self.sampled_records is not None:
-            result["sampled_records"] = self.sampled_records
+            if self.sampled_bytes is not None:
+                result["sampled_bytes"] = self.sampled_bytes
+            if self.sampled_records is not None:
+                result["sampled_records"] = self.sampled_records
         result["depth"] = {
             "seen": self.depth_seen,
             "limit": self.depth_limit,
@@ -260,7 +263,7 @@ class InspectReport:
         result["namespaces"] = dict(self.namespaces)
         result["shadowed_prefixes"] = list(self.shadowed_prefixes)
         result["unmapped_namespaces"] = list(self.unmapped_namespaces)
-        result["value_sampling"] = self._sampling_dict()
+        result["value_sampling"] = _sampling_dict(self.values_truncated, self.value_sampling)
         if self.value_sampling_enabled or self.value_samples:
             result["value_samples"] = {
                 path: {
