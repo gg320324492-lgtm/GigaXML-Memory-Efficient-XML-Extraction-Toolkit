@@ -323,6 +323,8 @@ SAME_NAME_NESTING = """<?xml version="1.0" encoding="UTF-8"?>
     <products>
       <product id="outer1"><name>Outer 1</name></product>
       <product id="outer2"><name>Outer 2</name>
+        <product id="inner1"><name>Inner 1</name></product>
+      </product>
       <product id="outer3"><name>Outer 3</name></product>
     </products>
   </catalog>
