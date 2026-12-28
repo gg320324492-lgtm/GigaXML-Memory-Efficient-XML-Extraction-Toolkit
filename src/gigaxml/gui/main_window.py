@@ -22,10 +22,11 @@ from __future__ import annotations
 import contextlib
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt
 from PySide6.QtGui import QAction, QCloseEvent, QDragEnterEvent, QDropEvent, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
+    QGraphicsOpacityEffect,
     QLabel,
     QMainWindow,
     QMessageBox,
@@ -45,7 +46,7 @@ from gigaxml.gui.error_advice import (
     KIND_QUARANTINE,
 )
 from gigaxml.gui.i18n import set_language, tr
-from gigaxml.gui.icons import TAB_ICON_NAMES, tab_icon
+from gigaxml.gui.icons import TAB_ICON_NAMES, icon, tab_icon
 from gigaxml.gui.job_history import HistoryEntry, JobHistory
 from gigaxml.gui.logo import logo_icon, logo_pixmap
 from gigaxml.gui.panels.batch import BatchPanel
@@ -69,7 +70,13 @@ from gigaxml.gui.run_state import RunState
 from gigaxml.gui.saved_configs import ConfigLibrary
 from gigaxml.gui.settings import Settings, SettingsStore
 from gigaxml.gui.theme import stylesheet as theme_stylesheet
-from gigaxml.gui.widgets import EmptyState
+from gigaxml.gui.widgets import (
+    EmptyState,
+    GroupedTabBar,
+    PageHeader,
+    ProgressCurve,
+    ToastHost,
+)
 
 #: The file the recent-documents list lives in, under the state directory.
 RECENT_FILES_NAME = "recent_files.json"
@@ -106,6 +113,11 @@ def about_text() -> str:
         lines.append("")
         lines.append(home)
     return "\n".join(lines)
+
+
+def shortcuts_text() -> str:
+    """The keyboard shortcuts the Help menu lists."""
+    return tr("Ctrl+1…8 switch pages\nCtrl+O open a document\nCtrl+S save the config\nCtrl+Q quit")
 
 
 def _homepage() -> str | None:
@@ -155,6 +167,11 @@ class MainWindow(QMainWindow):
         set_language(self._settings_store.read().language)
 
         self._tabs = QTabWidget(self)
+        self._tab_bar = GroupedTabBar(self._tabs)
+        self._tabs.setTabBar(self._tab_bar)
+        self._fade_page: QWidget | None = None
+        self._fade_effect: QGraphicsOpacityEffect | None = None
+        self._fade_animation: QPropertyAnimation | None = None
         self._documents = DocumentPanel(self._recent, self)
         self._structure = StructurePanel(self)
         self._fields = FieldConfigPanel(self, library=self._config_library)
@@ -198,15 +215,19 @@ class MainWindow(QMainWindow):
         mark.setScaledContents(True)
         self._tabs.setCornerWidget(mark, Qt.Corner.TopLeftCorner)
         self.setCentralWidget(self._tabs)
+        self._toast_host = ToastHost(self._tabs)
         self.setWindowIcon(logo_icon())
         self._tab_actions: list[QAction] = []
+        self._theme_actions: dict[str, QAction] = {}
+        self._language_actions: dict[str, QAction] = {}
 
         self._connect_panels()
+        self._tabs.currentChanged.connect(self._fade_in)
         # ⑨ 设置要「真的生效」:窗口一开就把存下来的偏好应用到该应用的地方.
         self._settings.settings_changed.connect(self._apply_settings)
-        self._apply_settings(self._settings_store.read())
         self._build_menus()
-        self.statusBar().showMessage(tr("ready"))
+        self._build_status_bar()
+        self._apply_settings(self._settings_store.read())
 
     def _connect_panels(self) -> None:
         """Introduce the panels to each other. Wired here, so none of them knows another.
@@ -217,11 +238,14 @@ class MainWindow(QMainWindow):
         order-dependent.
         """
         self._documents.document_changed.connect(self._on_document_changed)
+        self._documents.save_config_requested.connect(self._fields.choose_save_path)
         self._structure.report_changed.connect(self._on_report_changed)
         self._structure.candidate_changed.connect(self._on_candidate_changed)
         self._fields.config_changed.connect(self._on_fields_changed)
         self._execution.finished.connect(self._on_run_finished)
+        self._execution.started.connect(self._on_run_started)
         self._execution.start_failed.connect(self._on_run_start_failed)
+        self._batch.progress_changed.connect(self._on_batch_progress)
         self._errors.action_requested.connect(self._on_error_action)
         self._results.path_copy_requested.connect(self._on_path_copy_requested)
         self._history.resume_requested.connect(self._on_history_resume)
@@ -272,10 +296,20 @@ class MainWindow(QMainWindow):
         checkpointing = self._execution.is_checkpointing()
         self._remember_run(output, checkpointing=checkpointing)
         left = left_behind(output, checkpointing=checkpointing)
+        self._status_tasks.setText("")
+        if state is RunState.CANCELLED:
+            self._set_status_summary(tr("cancelled"), "idle")
+        elif state is RunState.INTERRUPTED:
+            self._set_status_summary(tr("interrupted"), "warning")
+        elif state is RunState.FINISHED:
+            self._set_status_summary(tr("ready"), "idle")
+        else:
+            self._set_status_summary(tr("failed"), "error")
 
         if state is RunState.CANCELLED:
             self._errors.clear()
             self._results.show_unfinished(left)
+            self._toast(self._results.headline_text() or tr("cancelled"), "warning")
             return
 
         if state is RunState.INTERRUPTED:
@@ -284,11 +318,13 @@ class MainWindow(QMainWindow):
             # which the history panel reads, and the results panel says what is on disk.
             self._errors.clear()
             self._results.show_unfinished(left, interrupted=True)
+            self._toast(self._results.headline_text() or tr("interrupted"), "warning")
             return
 
         if state is RunState.FINISHED:
             self._errors.clear()
             self._results.show_summary(read_outcome(output, checkpointing=checkpointing))
+            self._toast(self._results.headline_text() or tr("finished"), "success")
             return
 
         # It failed. **Whether this run said anything decides where to look next**, because
@@ -312,6 +348,7 @@ class MainWindow(QMainWindow):
                 )
             self._results.clear()
             self._errors.show_failure(failure, list(run.stderr_lines))
+            self._toast(tr("failed"), "error")
             return
 
         if left is not None:
@@ -319,12 +356,14 @@ class MainWindow(QMainWindow):
             # cannot report on.
             self._errors.clear()
             self._results.show_unfinished(left)
+            self._toast(self._results.headline_text() or tr("cancelled"), "warning")
             return
 
         self._results.clear()
         self._errors.show_failure(
             failure_from_stderr(list(run.stderr_lines), run.exit_code), list(run.stderr_lines)
         )
+        self._toast(tr("failed"), "error")
 
     def _remember_run(self, output: Path, *, checkpointing: bool) -> None:
         """Put this run's output directory into the history, and re-read the list.
@@ -368,11 +407,13 @@ class MainWindow(QMainWindow):
         if problem is not None:
             self._history.refresh()
             self._tabs.setCurrentWidget(self._history)
-            self.statusBar().showMessage(problem, 10_000)
+            self._notify(problem, 10_000, "warning")
             return
         self._tabs.setCurrentWidget(self._execute_tab)
-        self.statusBar().showMessage(
-            tr("Press Start to continue the run. Nothing has been extracted yet."), 10_000
+        self._notify(
+            tr("Press Start to continue the run. Nothing has been extracted yet."),
+            10_000,
+            "info",
         )
 
     def _unreported_kind(self) -> str | None:
@@ -393,7 +434,7 @@ class MainWindow(QMainWindow):
 
     def _on_path_copy_requested(self, path: str) -> None:
         QApplication.clipboard().setText(path)
-        self.statusBar().showMessage(tr("copied {}").format(path), 5000)
+        self._notify(tr("copied {}").format(path), 5000, "info")
 
     def _on_error_action(self, kind: str) -> None:
         """Do the thing the advice suggested. The panel does not know what any of it means.
@@ -405,14 +446,14 @@ class MainWindow(QMainWindow):
         if kind == KIND_QUARANTINE:
             self._execution.set_on_error("quarantine")
             self._tabs.setCurrentWidget(self._execute_tab)
-            self.statusBar().showMessage(tr("on_error set to quarantine"), 5000)
+            self._notify(tr("on_error set to quarantine"), 5000, "success")
             return
         if kind == KIND_FREE_TARGET:
             failure = self._errors.failure()
             target = failure.partial_path if failure is not None else None
             if target is not None:
                 QApplication.clipboard().setText(str(target))
-                self.statusBar().showMessage(tr("copied {}").format(target), 5000)
+                self._notify(tr("copied {}").format(target), 5000, "info")
             return
         if kind == KIND_NAMESPACES:
             self._tabs.setCurrentWidget(self._structure)
@@ -422,15 +463,17 @@ class MainWindow(QMainWindow):
             # nothing -- the panel itself cannot tell them, because an unanalysed document
             # and a document with no namespaces look the same on screen.
             if self._structure.report() is None:
-                self.statusBar().showMessage(
-                    tr("press Analyse on this tab to see what the document declares"), 8000
+                self._notify(
+                    tr("press Analyse on this tab to see what the document declares"),
+                    8000,
+                    "info",
                 )
             else:
-                self.statusBar().showMessage(tr("the document's namespaces are listed here"), 5000)
+                self._notify(tr("the document's namespaces are listed here"), 5000, "info")
             return
         if kind == KIND_CHECK_CONFIG:
             self._tabs.setCurrentWidget(self._fields)
-            self.statusBar().showMessage(tr("the config is in the Fields tab"), 5000)
+            self._notify(tr("the config is in the Fields tab"), 5000, "info")
             return
         if kind == KIND_CHECKPOINT:
             # The checkpoint lives inside the output directory, so the directory is the
@@ -440,7 +483,7 @@ class MainWindow(QMainWindow):
             # with the path in hand rather than something this window does for them.
             directory = self._execution.output_path()
             QApplication.clipboard().setText(str(directory))
-            self.statusBar().showMessage(tr("copied {}").format(directory), 5000)
+            self._notify(tr("copied {}").format(directory), 5000, "info")
             return
         if kind == KIND_INTERRUPTED:
             # Go where the run can be picked up, and re-read first: the report that named
@@ -450,9 +493,10 @@ class MainWindow(QMainWindow):
             # execution panel, and the user still presses Start.
             self._history.refresh()
             self._tabs.setCurrentWidget(self._history)
-            self.statusBar().showMessage(
+            self._notify(
                 tr("this run is listed here; Resume fills the panel, Start does the work"),
                 8000,
+                "info",
             )
 
     def _on_document_changed(self, path: str) -> None:
@@ -464,7 +508,7 @@ class MainWindow(QMainWindow):
         self._fields.clear_generated_config()
         self._execution.set_source(path)
         self._execution.set_report(None)
-        self.statusBar().showMessage(tr("opened {}").format(path), 5000)
+        self._notify(tr("opened {}").format(path), 5000, "success")
 
     def _on_candidate_changed(self, candidate: object) -> None:
         """Pass the candidate, and its number in the report, to the field panel.
@@ -506,20 +550,47 @@ class MainWindow(QMainWindow):
     def _build_menus(self) -> None:
         file_menu = self.menuBar().addMenu(tr("&File"))
 
-        open_action = QAction(tr("&Open document…"), self)
+        open_action = QAction(icon("open"), tr("&Open document…"), self)
         open_action.setShortcut(QKeySequence.StandardKey.Open)
         open_action.triggered.connect(self._documents.choose_document)
         file_menu.addAction(open_action)
 
-        save_action = QAction(tr("&Save config…"), self)
+        save_action = QAction(icon("save"), tr("&Save config…"), self)
         save_action.setShortcut(QKeySequence.StandardKey.Save)
         save_action.triggered.connect(self._fields.choose_save_path)
         file_menu.addAction(save_action)
 
-        quit_action = QAction(tr("&Quit"), self)
+        quit_action = QAction(icon("quit"), tr("&Quit"), self)
         quit_action.setShortcut(QKeySequence.StandardKey.Quit)
         quit_action.triggered.connect(self.close)
         file_menu.addAction(quit_action)
+
+        file_menu.addSeparator()
+        theme_menu = file_menu.addMenu(icon("sun"), tr("Theme"))
+        self._theme_actions = {}
+        for value, label, icon_name in (
+            ("system", "Follow the system", "monitor"),
+            ("light", "Light", "sun"),
+            ("dark", "Dark", "moon"),
+        ):
+            action = QAction(icon(icon_name), tr(label), self)
+            action.setCheckable(True)
+            action.triggered.connect(
+                lambda _checked=False, choice=value: self._settings.set_theme(choice)
+            )
+            theme_menu.addAction(action)
+            self._theme_actions[value] = action
+
+        language_menu = file_menu.addMenu(icon("language"), tr("Language"))
+        self._language_actions = {}
+        for value, label in (("en", "English"), ("zh", "中文")):
+            action = QAction(label, self)
+            action.setCheckable(True)
+            action.triggered.connect(
+                lambda _checked=False, choice=value: self._settings.set_language(choice)
+            )
+            language_menu.addAction(action)
+            self._language_actions[value] = action
 
         view_menu = self.menuBar().addMenu(tr("&View"))
         self._tab_actions = []
@@ -534,9 +605,92 @@ class MainWindow(QMainWindow):
             self._tab_actions.append(action)
 
         help_menu = self.menuBar().addMenu(tr("&Help"))
-        about = QAction(tr("&About"), self)
+        shortcuts = QAction(icon("help"), tr("Keyboard shortcuts"), self)
+        shortcuts.triggered.connect(self._show_shortcuts)
+        help_menu.addAction(shortcuts)
+        about = QAction(icon("info"), tr("&About"), self)
         about.triggered.connect(self._show_about)
         help_menu.addAction(about)
+
+    def _build_status_bar(self) -> None:
+        from gigaxml import __version__
+
+        bar = self.statusBar()
+        self._status_dot = QLabel("●", self)
+        self._status_dot.setObjectName("status_dot")
+        self._status_dot.setProperty("state", "idle")
+        self._status_summary = QLabel(tr("ready"), self)
+        self._status_summary.setObjectName("status_summary")
+        bar.addWidget(self._status_dot)
+        bar.addWidget(self._status_summary)
+        self._status_tasks = QLabel("", self)
+        self._status_tasks.setObjectName("status_tasks")
+        bar.addPermanentWidget(self._status_tasks)
+        self._status_version = QLabel(f"v{__version__}", self)
+        self._status_version.setObjectName("status_version")
+        bar.addPermanentWidget(self._status_version)
+
+    def _set_status_summary(self, text: str, state: str = "idle") -> None:
+        self._status_summary.setText(text)
+        self._status_dot.setProperty("state", state)
+        self._status_dot.style().unpolish(self._status_dot)
+        self._status_dot.style().polish(self._status_dot)
+
+    def _on_run_started(self) -> None:
+        self._set_status_summary(tr("running"), "running")
+        self._status_tasks.setText(tr("background tasks: {}").format(1))
+
+    def _on_batch_progress(self, finished: int, total: int) -> None:
+        del finished, total
+        if self._batch.is_running():
+            self._status_tasks.setText(tr("background tasks: {}").format(1))
+        else:
+            self._status_tasks.setText("")
+
+    def _notify(self, message: str, timeout: int = 5000, state: str = "info") -> None:
+        self.statusBar().showMessage(message, timeout)
+        self._toast_host.show_toast(message, state=state)
+
+    def _toast(self, message: str, state: str = "success") -> None:
+        self._toast_host.show_toast(message, state=state)
+
+    def _fade_in(self, index: int) -> None:
+        page = self._tabs.widget(index)
+        if page is None:
+            return
+        self._finish_fade()
+        effect = QGraphicsOpacityEffect(page)
+        effect.setOpacity(0.0)
+        page.setGraphicsEffect(effect)
+        animation = QPropertyAnimation(effect, b"opacity", self)
+        animation.setDuration(180)
+        animation.setStartValue(0.0)
+        animation.setEndValue(1.0)
+        animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        animation.finished.connect(self._finish_fade)
+        self._fade_page = page
+        self._fade_effect = effect
+        self._fade_animation = animation
+        animation.start()
+
+    def _finish_fade(self) -> None:
+        animation = self._fade_animation
+        self._fade_animation = None
+        if animation is not None:
+            animation.stop()
+        page = self._fade_page
+        self._fade_page = None
+        self._fade_effect = None
+        if page is not None:
+            page.setGraphicsEffect(None)
+
+    def _show_shortcuts(self) -> None:
+        box = QMessageBox(self)
+        box.setWindowTitle(tr("Keyboard shortcuts"))
+        box.setText(shortcuts_text())
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        box.exec()
 
     def _show_about(self) -> None:
         """Answer a question the user asked, somewhere they will actually look.
@@ -583,6 +737,10 @@ class MainWindow(QMainWindow):
             on_error=settings.on_error,
             batch_size=settings.batch_size,
         )
+        for value, action in self._theme_actions.items():
+            action.setChecked(value == settings.theme)
+        for value, action in self._language_actions.items():
+            action.setChecked(value == settings.language)
         self._apply_theme(settings.theme)
 
     def _apply_theme(self, theme: str) -> None:
@@ -618,6 +776,11 @@ class MainWindow(QMainWindow):
         if hasattr(app, "setStyleSheet"):
             app.setStyleSheet(theme_stylesheet(dark))
         self._apply_tab_icons(dark)
+        self._tab_bar.set_dark(dark)
+        for header in self.findChildren(PageHeader):
+            header.set_dark(dark)
+        for curve in self.findChildren(ProgressCurve):
+            curve.set_dark(dark)
         for empty in self.findChildren(EmptyState):
             empty.set_dark(dark)
 
@@ -625,6 +788,8 @@ class MainWindow(QMainWindow):
         for index, name in enumerate(self._tab_icon_names):
             if index < self._tabs.count():
                 self._tabs.setTabIcon(index, tab_icon(name, dark=dark))
+            if index < len(self._tab_actions):
+                self._tab_actions[index].setIcon(tab_icon(name, dark=dark))
 
     def settings_store(self) -> SettingsStore:
         """Where the preferences live. Exposed so a test can point them somewhere else."""
@@ -645,6 +810,8 @@ class MainWindow(QMainWindow):
         children running and their directories behind, one ``run-report.json`` per abandoned
         run, with the reader threads of those children still alive afterwards.
         """
+        self._finish_fade()
+        self._toast_host.clear()
         self._execution.shutdown()
         self._preview.shutdown()
         self._structure.shutdown()
@@ -691,4 +858,4 @@ def placeholder(title: str) -> QLabel:
     return QLabel(tr("{}: not built yet").format(title))
 
 
-__all__ = ["RECENT_FILES_NAME", "MainWindow", "placeholder"]
+__all__ = ["RECENT_FILES_NAME", "MainWindow", "placeholder", "shortcuts_text"]

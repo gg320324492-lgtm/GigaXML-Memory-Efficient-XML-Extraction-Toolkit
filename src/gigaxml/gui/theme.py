@@ -28,9 +28,11 @@ LIGHT: dict[str, str] = {
     "blue": "#3b82f6",
     "hover": "rgba(13, 148, 136, 0.06)",
     "warn": "#b45309",
+    "warn_soft": "rgba(180, 83, 9, 0.12)",
     "bad": "#c0392b",
     "bad_soft": "rgba(192, 57, 43, 0.12)",
     "on_acc": "#ffffff",
+    "on_bad": "#ffffff",
     "sel": "#0d9488",
 }
 
@@ -50,9 +52,11 @@ DARK: dict[str, str] = {
     "blue": "#60a5fa",
     "hover": "rgba(45, 212, 191, 0.08)",
     "warn": "#f59e0b",
+    "warn_soft": "rgba(245, 158, 11, 0.16)",
     "bad": "#f87171",
     "bad_soft": "rgba(248, 113, 113, 0.16)",
     "on_acc": "#04120f",
+    "on_bad": "#ffffff",
     "sel": "#0f766e",
 }
 
@@ -88,6 +92,7 @@ QMenu {{
     border-radius: 14px;
     padding: 8px;
     margin: 2px 0 0 0;
+    min-width: 200px;
 }}
 QMenu::item {{
     padding: 8px 28px 8px 14px;
@@ -120,7 +125,7 @@ QTabBar::tab {{
     border: 1px solid transparent;
     border-bottom: 3px solid transparent;
     border-radius: 14px;
-    padding: 8px 14px;
+    padding: 22px 14px 8px 14px;
     margin: 0 2px 6px 2px;
 }}
 QTabBar::tab:hover:!selected {{ color: {ink}; background: {hover}; }}
@@ -128,7 +133,7 @@ QTabBar::tab:pressed {{ background: {acc_soft}; }}
 QTabBar::tab:selected {{
     background: {acc_soft};
     border-color: {acc_border};
-    border-bottom: 3px solid {acc};
+    border-bottom: 3px solid transparent;
     color: {acc};
     font-weight: 600;
 }}
@@ -190,6 +195,74 @@ QPushButton#empty_state_action {{
 QPushButton#empty_state_action:hover {{ background: {acc2}; border-color: {acc2}; }}
 QPushButton#empty_state_action:pressed {{ background: {acc2}; border-color: {acc2}; }}
 QPushButton#empty_state_action:focus {{ border: 2px solid {acc2}; padding: 8px 19px; }}
+
+QPushButton[kind="primary"] {{
+    background: {ink};
+    border: 1px solid {ink};
+    color: {card};
+    font-weight: 600;
+}}
+QPushButton[kind="primary"]:hover {{ background: {ink}; border-color: {acc}; color: {card}; }}
+QPushButton[kind="primary"]:pressed {{ background: {acc}; border-color: {acc}; color: {on_acc}; }}
+QPushButton[kind="primary"]:focus {{ border: 2px solid {acc}; padding: 7px 15px; }}
+QPushButton[kind="primary"]:disabled {{
+    background: {card2};
+    border-color: {line};
+    color: {dim};
+}}
+QPushButton[kind="accent"] {{
+    background: {acc};
+    border: 1px solid {acc};
+    color: {on_acc};
+    font-weight: 600;
+}}
+QPushButton[kind="accent"]:hover {{ background: {acc2}; border-color: {acc2}; color: {on_acc}; }}
+QPushButton[kind="accent"]:pressed {{ background: {acc2}; border-color: {acc2}; }}
+QPushButton[kind="accent"]:focus {{ border: 2px solid {acc2}; padding: 7px 15px; }}
+QPushButton[kind="accent"]:disabled {{
+    background: {card2};
+    border-color: {line};
+    color: {dim};
+}}
+QPushButton[kind="secondary"] {{
+    background: {card};
+    border: 1px solid {line2};
+    color: {ink};
+}}
+QPushButton[kind="secondary"]:hover {{ border-color: {acc}; color: {acc}; }}
+QPushButton[kind="secondary"]:pressed {{ background: {acc_soft}; border-color: {acc}; }}
+QPushButton[kind="secondary"]:focus {{ border: 2px solid {acc}; padding: 7px 15px; }}
+QPushButton[kind="secondary"]:disabled {{
+    background: {card2};
+    border-color: {line};
+    color: {dim};
+}}
+QPushButton[kind="ghost"] {{
+    background: transparent;
+    border: 1px solid transparent;
+    color: {muted};
+}}
+QPushButton[kind="ghost"]:hover {{ background: {hover}; color: {ink}; }}
+QPushButton[kind="ghost"]:pressed {{ background: {acc_soft}; color: {acc}; }}
+QPushButton[kind="ghost"]:focus {{ border: 1px solid {acc}; }}
+QPushButton[kind="ghost"]:disabled {{
+    background: transparent;
+    border-color: transparent;
+    color: {dim};
+}}
+QPushButton[kind="danger"] {{
+    background: transparent;
+    border: 1px solid {bad};
+    color: {bad};
+}}
+QPushButton[kind="danger"]:hover {{ background: {bad}; border-color: {bad}; color: {on_bad}; }}
+QPushButton[kind="danger"]:pressed {{ background: {bad}; border-color: {bad}; color: {on_bad}; }}
+QPushButton[kind="danger"]:focus {{ border: 2px solid {bad}; padding: 7px 15px; }}
+QPushButton[kind="danger"]:disabled {{
+    background: {card2};
+    border-color: {line};
+    color: {dim};
+}}
 
 QToolButton {{
     background: transparent;
@@ -336,6 +409,101 @@ QLabel#empty_state_title {{
 }}
 QLabel#empty_state_description {{ color: {muted}; font-size: 12.5px; }}
 QLabel#empty_state_hint {{ color: {dim}; font-size: 11.5px; }}
+
+QFrame#section_card {{
+    background: {card};
+    border: 1px solid {line};
+    border-radius: 20px;
+}}
+QLabel#section_card_title {{ color: {muted}; font-size: 11px; font-weight: 600; }}
+QLabel#section_card_badge {{
+    background: {acc_soft};
+    color: {acc};
+    border-radius: 9px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}}
+QWidget#page_header {{ background: transparent; }}
+QLabel#page_eyebrow {{ color: {acc}; font-size: 11px; font-weight: 600; }}
+QLabel#page_title {{
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 30px;
+    color: {ink};
+}}
+QLabel#page_description {{ color: {muted}; font-size: 13px; }}
+QFrame#stat_card {{
+    background: {card2};
+    border: 1px solid {line};
+    border-radius: 16px;
+}}
+QLabel#stat_label {{ color: {muted}; font-size: 11px; font-weight: 600; }}
+QLabel#stat_value {{
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 28px;
+    color: {ink};
+}}
+QLabel#stat_description {{ color: {dim}; font-size: 11.5px; }}
+QFrame#toast {{
+    background: {card};
+    border: 1px solid {line};
+    border-radius: 12px;
+}}
+QFrame#toast_bar[state="success"] {{ background: {acc}; }}
+QFrame#toast_bar[state="warning"] {{ background: {warn}; }}
+QFrame#toast_bar[state="error"] {{ background: {bad}; }}
+QFrame#toast_bar[state="info"] {{ background: {blue}; }}
+QLabel#toast_message {{ color: {ink}; font-size: 12.5px; }}
+QPushButton#toast_close {{
+    background: transparent;
+    border: 0;
+    color: {muted};
+    padding: 0;
+}}
+QPushButton#toast_close:hover {{ color: {ink}; background: {hover}; }}
+QFrame#hero_drop {{
+    background: {card2};
+    border: 1px dashed {line2};
+    border-radius: 20px;
+}}
+QFrame#hero_drop[dragging="true"] {{ border-color: {acc}; background: {acc_soft}; }}
+QLabel#hero_title {{
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 22px;
+    color: {ink};
+}}
+QLabel#hero_description {{ color: {muted}; font-size: 12.5px; }}
+QLabel#status_pill {{
+    border-radius: 10px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    background: {acc_soft};
+    color: {acc};
+}}
+QLabel#status_pill[state="warning"] {{ background: {warn_soft}; color: {warn}; }}
+QLabel#status_pill[state="error"] {{ background: {bad_soft}; color: {bad}; }}
+QLabel#status_pill[state="idle"] {{ background: {card2}; color: {muted}; }}
+QLabel#progress_percent {{
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 44px;
+    color: {ink};
+}}
+QPlainTextEdit#execution_log {{
+    font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    font-size: 11.5px;
+    background: {card2};
+}}
+QWidget#progress_curve {{ background: transparent; }}
+QLabel#status_dot {{ color: {dim}; font-size: 10px; }}
+QLabel#status_dot[state="running"] {{ color: {acc}; }}
+QLabel#status_dot[state="warning"] {{ color: {warn}; }}
+QLabel#status_dot[state="error"] {{ color: {bad}; }}
+QLabel#status_version {{ color: {dim}; }}
+QLabel#status_tasks {{ color: {acc}; }}
+QLabel#document_info {{ color: {muted}; font-size: 12.5px; }}
+QLabel#drag_hint {{ color: {dim}; font-size: 11.5px; }}
+QLabel#structure_status, QLabel#preview_status, QLabel#rejected_note {{ color: {muted}; }}
 
 QMessageBox {{ background: {bg}; }}
 QMessageBox QLabel {{ color: {ink}; }}

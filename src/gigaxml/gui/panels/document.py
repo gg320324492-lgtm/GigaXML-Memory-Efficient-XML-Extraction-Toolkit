@@ -23,22 +23,24 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QDragEnterEvent, QDragMoveEvent, QDropEvent
+from PySide6.QtGui import QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import (
     QFileDialog,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
 from gigaxml.gui.document_info import DOCUMENT_SUFFIXES, describe, looks_like_document
 from gigaxml.gui.i18n import tr
+from gigaxml.gui.icons import icon_pixmap
 from gigaxml.gui.recent_files import RecentFiles
+from gigaxml.gui.theme import tokens
+from gigaxml.gui.widgets import PageHeader, SectionCard, make_button
 
 #: Where the path is kept on a recent-files row. Stored rather than parsed back out of the
 #: label, because the label carries a marker for a missing file and would then have to be
@@ -70,6 +72,9 @@ class DocumentPanel(QWidget):
     #: listens, so opening a document from anywhere updates everything that shows it.
     document_changed = Signal(str)
 
+    #: Emitted when the header's global "Save config…" action is pressed.
+    save_config_requested = Signal()
+
     def __init__(self, recent: RecentFiles, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._recent = recent
@@ -84,48 +89,91 @@ class DocumentPanel(QWidget):
 
     def _build(self) -> None:
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(20)
 
-        open_row = QHBoxLayout()
-        self._open = QPushButton(tr("Open document…"), self)
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("STEP 01 · OPEN DOCUMENT"),
+            title=tr("Start with a large document."),
+            description=tr(
+                "Open an XML file or drop it here. GigaXML streams it in bounded memory."
+            ),
+            accent=tr("large document"),
+        )
+        self._save_config = make_button(
+            tr("Save config…"), self, kind="secondary", icon_name="save"
+        )
+        self._save_config.clicked.connect(self.save_config_requested.emit)
+        self._header.add_action(self._save_config)
+        layout.addWidget(self._header)
+
+        self._hero = QFrame(self)
+        self._hero.setObjectName("hero_drop")
+        hero_layout = QVBoxLayout(self._hero)
+        hero_layout.setContentsMargins(28, 24, 28, 24)
+        hero_layout.setSpacing(8)
+        hero_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_icon = QLabel(self._hero)
+        hero_icon.setPixmap(icon_pixmap("document", 28, tokens(False)["acc"]))
+        hero_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_layout.addWidget(hero_icon, 0, Qt.AlignmentFlag.AlignHCenter)
+        hero_title = QLabel(tr("Drop an XML document here"), self._hero)
+        hero_title.setObjectName("hero_title")
+        hero_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_layout.addWidget(hero_title)
+        hero_description = QLabel(
+            tr("or choose a file from disk — GigaXML streams it without loading it into memory."),
+            self._hero,
+        )
+        hero_description.setObjectName("hero_description")
+        hero_description.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_description.setWordWrap(True)
+        hero_description.setMaximumWidth(520)
+        hero_layout.addWidget(hero_description, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._open = make_button(tr("Open document…"), self._hero, kind="primary", icon_name="open")
         self._open.clicked.connect(self.choose_document)
-        open_row.addWidget(self._open)
-        open_row.addStretch(1)
-        layout.addLayout(open_row)
+        hero_layout.addWidget(self._open, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._drag_hint = QLabel(tr("or drag an .xml or .xml.gz file onto this window"), self._hero)
+        self._drag_hint.setObjectName("drag_hint")
+        self._drag_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_layout.addWidget(self._drag_hint)
+        layout.addWidget(self._hero)
 
+        self._info_card = SectionCard(self, title=tr("Current document"))
         # Filled by `_show_info`, which owns the wording for both the empty and the
         # populated case -- two places to write "no document open" is one place too many.
-        self._info = QLabel("", self)
+        self._info = QLabel("", self._info_card)
         self._info.setWordWrap(True)
         self._info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self._info.setObjectName("document_info")
-        layout.addWidget(self._info)
+        self._info_card.add_widget(self._info)
+        layout.addWidget(self._info_card)
 
-        recent_box = QGroupBox(tr("Recent documents"), self)
-        recent_layout = QVBoxLayout(recent_box)
-        self._list = QListWidget(self)
+        self._recent_card = SectionCard(self, title=tr("Recent documents"))
+        self._list = QListWidget(self._recent_card)
         self._list.setObjectName("recent_list")
         self._list.itemActivated.connect(self._open_recent_item)
-        recent_layout.addWidget(self._list)
+        self._recent_card.add_widget(self._list, 1)
 
         buttons = QHBoxLayout()
-        self._forget = QPushButton(tr("Remove from list"), self)
+        self._forget = make_button(
+            tr("Remove from list"), self._recent_card, kind="ghost", icon_name="delete"
+        )
         self._forget.clicked.connect(self._remove_selected)
-        self._clear = QPushButton(tr("Clear list"), self)
+        self._clear = make_button(
+            tr("Clear list"), self._recent_card, kind="ghost", icon_name="delete"
+        )
         self._clear.clicked.connect(self._clear_recent)
         buttons.addStretch(1)
         buttons.addWidget(self._forget)
         buttons.addWidget(self._clear)
-        recent_layout.addLayout(buttons)
+        self._recent_card.add_layout(buttons)
 
-        self._recent_note = QLabel("", self)
+        self._recent_note = QLabel("", self._recent_card)
         self._recent_note.setWordWrap(True)
-        recent_layout.addWidget(self._recent_note)
-        layout.addWidget(recent_box)
-        layout.addStretch(1)
-
-        self._drag_hint = QLabel(tr("or drag an .xml or .xml.gz file onto this window"), self)
-        self._drag_hint.setObjectName("drag_hint")
-        layout.addWidget(self._drag_hint)
+        self._recent_card.add_widget(self._recent_note)
+        layout.addWidget(self._recent_card, 1)
 
     # -- opening -----------------------------------------------------------
 
@@ -270,6 +318,11 @@ class DocumentPanel(QWidget):
 
     # -- dropping ----------------------------------------------------------
 
+    def _set_dragging(self, active: bool) -> None:
+        self._hero.setProperty("dragging", active)
+        self._hero.style().unpolish(self._hero)
+        self._hero.style().polish(self._hero)
+
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802 (Qt naming)
         """Accept the drag only if it carries something this panel would open.
 
@@ -278,8 +331,10 @@ class DocumentPanel(QWidget):
         """
         candidate = first_local_file(event.mimeData())
         if candidate is not None and looks_like_document(candidate):
+            self._set_dragging(True)
             event.acceptProposedAction()
             return
+        self._set_dragging(False)
         event.ignore()
 
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:  # noqa: N802 (Qt naming)
@@ -290,6 +345,10 @@ class DocumentPanel(QWidget):
             return
         event.ignore()
 
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:  # noqa: N802 (Qt naming)
+        self._set_dragging(False)
+        super().dragLeaveEvent(event)
+
     def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 (Qt naming)
         """Open the dropped file, and accept only if that worked.
 
@@ -297,6 +356,7 @@ class DocumentPanel(QWidget):
         at the information bar still finds out whether the drop was taken. A refusal here
         is deliberate and is also said in words.
         """
+        self._set_dragging(False)
         candidate = first_local_file(event.mimeData())
         if candidate is None:
             self._info.setText(tr("that drop carried no file"))

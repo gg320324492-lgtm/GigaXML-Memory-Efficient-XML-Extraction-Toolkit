@@ -36,7 +36,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -46,7 +45,7 @@ from PySide6.QtWidgets import (
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.job_history import HistoryEntry, JobHistory
 from gigaxml.gui.panels.results import count_of, format_elapsed
-from gigaxml.gui.widgets import EmptyState
+from gigaxml.gui.widgets import EmptyState, PageHeader, SectionCard, make_button
 
 __all__ = ["HistoryPanel"]
 
@@ -161,18 +160,36 @@ class HistoryPanel(QWidget):
         self._entries: list[HistoryEntry] = []
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(20)
 
-        self._table = QTableWidget(0, len(_COLUMNS), self)
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("ASSETS · HISTORY"),
+            title=tr("Every run leaves a report."),
+            description=tr(
+                "Read past runs from their reports and continue one that stopped partway."
+            ),
+            accent=tr("report"),
+        )
+        self._refresh = make_button(tr("Refresh"), self, kind="secondary", icon_name="refresh")
+        self._refresh.setToolTip(tr("Read the reports again, including ones written since."))
+        self._refresh.clicked.connect(self.refresh)
+        self._header.add_action(self._refresh)
+        layout.addWidget(self._header)
+
+        self._table_card = SectionCard(self, title=tr("Runs"))
+        self._table = QTableWidget(0, len(_COLUMNS), self._table_card)
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self._table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self._table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self._table.verticalHeader().setVisible(False)
         self._table.itemSelectionChanged.connect(self._on_selection)
-        layout.addWidget(self._table, 1)
+        self._table_card.add_widget(self._table, 1)
 
         self._empty = EmptyState(
-            self,
+            self._table_card,
             icon="history",
             title=tr("no runs recorded yet"),
             description=tr(
@@ -183,15 +200,17 @@ class HistoryPanel(QWidget):
             hint=tr("Reports on disk are read again, including ones written since."),
         )
         self._empty.action_clicked.connect(self.refresh)
-        layout.addWidget(self._empty, 1)
+        self._table_card.add_widget(self._empty, 1)
 
-        self._detail = QLabel(self)
+        self._detail = QLabel(self._table_card)
         self._detail.setWordWrap(True)
         self._detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        layout.addWidget(self._detail)
+        self._table_card.add_widget(self._detail)
 
         buttons = QHBoxLayout()
-        self._resume = QPushButton(tr("Resume this job"), self)
+        self._resume = make_button(
+            tr("Resume this job"), self._table_card, kind="primary", icon_name="play"
+        )
         self._resume.setToolTip(
             tr(
                 "Fill the execution panel with this run so it can be continued. Nothing is "
@@ -200,22 +219,21 @@ class HistoryPanel(QWidget):
         )
         self._resume.clicked.connect(self._on_resume)
         buttons.addWidget(self._resume)
-        self._forget = QPushButton(tr("Forget this directory"), self)
+        self._forget = make_button(
+            tr("Forget this directory"), self._table_card, kind="ghost", icon_name="delete"
+        )
         self._forget.setToolTip(
             tr("Stop listing this directory. The reports on disk are left alone.")
         )
         self._forget.clicked.connect(self._on_forget)
         buttons.addWidget(self._forget)
-        self._refresh = QPushButton(tr("Refresh"), self)
-        self._refresh.setToolTip(tr("Read the reports again, including ones written since."))
-        self._refresh.clicked.connect(self.refresh)
-        buttons.addWidget(self._refresh)
         buttons.addStretch(1)
-        layout.addLayout(buttons)
+        self._table_card.add_layout(buttons)
 
-        self._headline = QLabel(self)
+        self._headline = QLabel(self._table_card)
         self._headline.setObjectName("history_headline")
-        layout.addWidget(self._headline)
+        self._table_card.add_widget(self._headline)
+        layout.addWidget(self._table_card, 1)
 
         self.refresh()
 

@@ -36,6 +36,7 @@ from gigaxml.gui.settings import (
     Settings,
     SettingsStore,
 )
+from gigaxml.gui.widgets import PageHeader, SectionCard
 
 __all__ = ["SettingsPanel"]
 
@@ -71,10 +72,23 @@ class SettingsPanel(QWidget):
         self._loading = False
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(20)
+
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("SETTINGS"),
+            title=tr("Make the workbench yours."),
+            description=tr("Preferences are saved as you change them and take effect immediately."),
+            accent=tr("yours"),
+        )
+        layout.addWidget(self._header)
+
+        self._settings_card = SectionCard(self, title=tr("Preferences"))
         form = QFormLayout()
         current = store.read()
 
-        self._batch_size = QSpinBox(self)
+        self._batch_size = QSpinBox(self._settings_card)
         self._batch_size.setRange(MIN_BATCH_SIZE, MAX_BATCH_SIZE)
         self._batch_size.setValue(current.batch_size)
         self._batch_size.setToolTip(
@@ -90,25 +104,25 @@ class SettingsPanel(QWidget):
         # handed to the CLI, so they are data, while the labels are what translation may
         # rewrite. Reading them back through the label would go silently wrong the moment
         # one was translated -- the trap the execution panel's ``currentText`` reads were in.
-        self._format = QComboBox(self)
+        self._format = QComboBox(self._settings_card)
         for value in FORMATS:
             self._format.addItem(tr(value), value)
         self._format.setCurrentIndex(self._format.findData(current.format))
         form.addRow(tr("Default output format"), self._format)
 
-        self._on_error = QComboBox(self)
+        self._on_error = QComboBox(self._settings_card)
         for value in ON_ERROR:
             self._on_error.addItem(tr(value), value)
         self._on_error.setCurrentIndex(self._on_error.findData(current.on_error))
         form.addRow(tr("Default on error"), self._on_error)
 
-        self._theme = QComboBox(self)
+        self._theme = QComboBox(self._settings_card)
         for value in THEMES:
             self._theme.addItem(tr(_THEME_LABELS[value]), value)
         self._theme.setCurrentIndex(self._theme.findData(current.theme))
         form.addRow(tr("Theme"), self._theme)
 
-        self._language = QComboBox(self)
+        self._language = QComboBox(self._settings_card)
         for value in LANGUAGES:
             self._language.addItem(_LANGUAGE_LABELS[value], value)
         self._language.setCurrentIndex(self._language.findData(current.language))
@@ -117,16 +131,17 @@ class SettingsPanel(QWidget):
         # user who sees the rest of the interface stay in the old language is otherwise
         # looking at something that reads as broken. The panels render their strings when
         # they are built, so the new language arrives with the next launch.
-        self._language_note = QLabel(tr("Takes effect after restart"), self)
+        self._language_note = QLabel(tr("Takes effect after restart"), self._settings_card)
         self._language_note.setWordWrap(True)
         form.addRow("", self._language_note)
 
-        layout.addLayout(form)
+        self._settings_card.add_layout(form)
 
-        self._where = QLabel(tr("Kept in {}").format(store.store), self)
+        self._where = QLabel(tr("Kept in {}").format(store.store), self._settings_card)
         self._where.setWordWrap(True)
         self._where.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        layout.addWidget(self._where)
+        self._settings_card.add_widget(self._where)
+        layout.addWidget(self._settings_card)
         layout.addStretch(1)
 
         self._batch_size.valueChanged.connect(self._save)
@@ -140,6 +155,26 @@ class SettingsPanel(QWidget):
     def current(self) -> Settings:
         """The settings as the controls currently describe them."""
         return self._store.read()
+
+    def set_theme(self, value: str) -> None:
+        """Choose a theme as if the user had picked it from the menu."""
+        index = self._theme.findData(value)
+        if index < 0:
+            return
+        if self._theme.currentIndex() == index:
+            self._save()
+        else:
+            self._theme.setCurrentIndex(index)
+
+    def set_language(self, value: str) -> None:
+        """Choose a language as if the user had picked it from the menu."""
+        index = self._language.findData(value)
+        if index < 0:
+            return
+        if self._language.currentIndex() == index:
+            self._save()
+        else:
+            self._language.setCurrentIndex(index)
 
     # -- writing -----------------------------------------------------------
 

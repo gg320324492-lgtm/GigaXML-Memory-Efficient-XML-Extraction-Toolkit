@@ -15,6 +15,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from gigaxml.gui.theme import tokens
 
 __all__ = [
+    "ACTION_ICON_NAMES",
     "EMPTY_STATE_ICONS",
     "TAB_ICON_NAMES",
     "icon",
@@ -34,6 +35,27 @@ TAB_ICON_NAMES: tuple[str, ...] = (
 )
 
 EMPTY_STATE_ICONS: tuple[str, ...] = ("inbox", "check", "alert", "history", "search")
+
+ACTION_ICON_NAMES: tuple[str, ...] = (
+    "open",
+    "save",
+    "quit",
+    "refresh",
+    "play",
+    "stop",
+    "add",
+    "delete",
+    "up",
+    "down",
+    "copy",
+    "sun",
+    "moon",
+    "monitor",
+    "language",
+    "help",
+    "info",
+    "folder",
+)
 
 
 def _document(painter: QPainter) -> None:
@@ -144,6 +166,141 @@ def _search(painter: QPainter) -> None:
     painter.drawLine(QPointF(12.8, 12.8), QPointF(17, 17))
 
 
+def _open(painter: QPainter) -> None:
+    folder = QPainterPath()
+    folder.moveTo(2.5, 6.5)
+    folder.lineTo(8, 6.5)
+    folder.lineTo(9.5, 8.5)
+    folder.lineTo(17.5, 8.5)
+    folder.lineTo(17.5, 16)
+    folder.lineTo(2.5, 16)
+    folder.closeSubpath()
+    painter.drawPath(folder)
+    painter.drawLine(QPointF(10, 12.5), QPointF(14, 12.5))
+    painter.drawLine(QPointF(12.4, 10.9), QPointF(14, 12.5))
+    painter.drawLine(QPointF(12.4, 14.1), QPointF(14, 12.5))
+
+
+def _save(painter: QPainter) -> None:
+    painter.drawRoundedRect(QRectF(3, 3.5, 14, 13), 1.5, 1.5)
+    painter.drawRect(QRectF(6.5, 3.5, 7, 4.5))
+    painter.drawRect(QRectF(6, 11, 8, 5.5))
+
+
+def _quit(painter: QPainter) -> None:
+    painter.drawArc(QRectF(4, 4, 12, 12), 300 * 16, 300 * 16)
+    painter.drawLine(QPointF(10, 3), QPointF(10, 9.5))
+
+
+def _refresh(painter: QPainter) -> None:
+    painter.drawArc(QRectF(3.5, 3.5, 13, 13), 40 * 16, 280 * 16)
+    painter.drawLine(QPointF(14.5, 3.5), QPointF(16.5, 7.5))
+    painter.drawLine(QPointF(16.5, 7.5), QPointF(12.5, 7.5))
+
+
+def _play(painter: QPainter) -> None:
+    triangle = QPainterPath()
+    triangle.moveTo(6.5, 4)
+    triangle.lineTo(16, 10)
+    triangle.lineTo(6.5, 16)
+    triangle.closeSubpath()
+    painter.drawPath(triangle)
+
+
+def _stop(painter: QPainter) -> None:
+    painter.drawRoundedRect(QRectF(5, 5, 10, 10), 1.5, 1.5)
+
+
+def _add(painter: QPainter) -> None:
+    painter.drawLine(QPointF(10, 4), QPointF(10, 16))
+    painter.drawLine(QPointF(4, 10), QPointF(16, 10))
+
+
+def _delete(painter: QPainter) -> None:
+    painter.drawLine(QPointF(4, 6), QPointF(16, 6))
+    painter.drawLine(QPointF(8, 4), QPointF(12, 4))
+    painter.drawRoundedRect(QRectF(5.5, 6, 9, 11), 1, 1)
+    painter.drawLine(QPointF(8.5, 9), QPointF(8.5, 14))
+    painter.drawLine(QPointF(11.5, 9), QPointF(11.5, 14))
+
+
+def _up(painter: QPainter) -> None:
+    painter.drawLine(QPointF(5, 12.5), QPointF(10, 7.5))
+    painter.drawLine(QPointF(10, 7.5), QPointF(15, 12.5))
+
+
+def _down(painter: QPainter) -> None:
+    painter.drawLine(QPointF(5, 7.5), QPointF(10, 12.5))
+    painter.drawLine(QPointF(10, 12.5), QPointF(15, 7.5))
+
+
+def _copy(painter: QPainter) -> None:
+    painter.drawRoundedRect(QRectF(3, 6, 9, 10), 1, 1)
+    painter.drawRoundedRect(QRectF(8, 4, 9, 10), 1, 1)
+
+
+def _sun(painter: QPainter) -> None:
+    painter.drawEllipse(QPointF(10, 10), 3.2, 3.2)
+    for x1, y1, x2, y2 in (
+        (10, 2.5, 10, 4.5),
+        (10, 15.5, 10, 17.5),
+        (2.5, 10, 4.5, 10),
+        (15.5, 10, 17.5, 10),
+        (4.7, 4.7, 6.1, 6.1),
+        (13.9, 13.9, 15.3, 15.3),
+        (4.7, 15.3, 6.1, 13.9),
+        (13.9, 6.1, 15.3, 4.7),
+    ):
+        painter.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+
+
+def _moon(painter: QPainter) -> None:
+    moon = QPainterPath()
+    moon.moveTo(13.5, 3.5)
+    moon.quadTo(6, 5, 6, 11)
+    moon.quadTo(6, 15.5, 11, 16.5)
+    moon.quadTo(8, 13, 9.5, 9)
+    moon.quadTo(10.5, 6, 13.5, 3.5)
+    painter.drawPath(moon)
+
+
+def _monitor(painter: QPainter) -> None:
+    painter.drawRoundedRect(QRectF(2.5, 4, 15, 10), 1.5, 1.5)
+    painter.drawLine(QPointF(10, 14), QPointF(10, 17))
+    painter.drawLine(QPointF(6.5, 17), QPointF(13.5, 17))
+
+
+def _language(painter: QPainter) -> None:
+    painter.drawEllipse(QPointF(10, 10), 7, 7)
+    painter.drawEllipse(QPointF(10, 10), 3, 7)
+    painter.drawLine(QPointF(3, 10), QPointF(17, 10))
+
+
+def _help(painter: QPainter) -> None:
+    painter.drawEllipse(QPointF(10, 10), 7.5, 7.5)
+    painter.drawArc(QRectF(7, 6, 6, 5), 180 * 16, 200 * 16)
+    painter.drawLine(QPointF(10, 11.5), QPointF(10, 13))
+    painter.drawEllipse(QPointF(10, 15.2), 0.7, 0.7)
+
+
+def _info(painter: QPainter) -> None:
+    painter.drawEllipse(QPointF(10, 10), 7.5, 7.5)
+    painter.drawLine(QPointF(10, 9), QPointF(10, 14))
+    painter.drawEllipse(QPointF(10, 6.5), 0.8, 0.8)
+
+
+def _folder(painter: QPainter) -> None:
+    folder = QPainterPath()
+    folder.moveTo(2.5, 6)
+    folder.lineTo(8, 6)
+    folder.lineTo(9.5, 8)
+    folder.lineTo(17.5, 8)
+    folder.lineTo(17.5, 16)
+    folder.lineTo(2.5, 16)
+    folder.closeSubpath()
+    painter.drawPath(folder)
+
+
 _DRAWERS: dict[str, Callable[[QPainter], None]] = {
     "document": _document,
     "structure": _structure,
@@ -157,6 +314,24 @@ _DRAWERS: dict[str, Callable[[QPainter], None]] = {
     "check": _check,
     "alert": _alert,
     "search": _search,
+    "open": _open,
+    "save": _save,
+    "quit": _quit,
+    "refresh": _refresh,
+    "play": _play,
+    "stop": _stop,
+    "add": _add,
+    "delete": _delete,
+    "up": _up,
+    "down": _down,
+    "copy": _copy,
+    "sun": _sun,
+    "moon": _moon,
+    "monitor": _monitor,
+    "language": _language,
+    "help": _help,
+    "info": _info,
+    "folder": _folder,
 }
 
 

@@ -29,7 +29,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
-    QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -41,7 +40,7 @@ from gigaxml.gui.cli_process import CliProcess, RunResult
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.run_state import RunState, state_of
 from gigaxml.gui.settings import FORMATS
-from gigaxml.gui.widgets import EmptyState
+from gigaxml.gui.widgets import EmptyState, PageHeader, SectionCard, make_button
 
 __all__ = ["PUMP_INTERVAL_MS", "BatchPanel"]
 
@@ -81,13 +80,34 @@ class BatchPanel(QWidget):
         self._outcome: RunResult | None = None
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(20)
 
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("SCALE · BATCH"),
+            title=tr("Run the same job over many documents."),
+            description=tr(
+                "Each document gets its own process and output directory, one after another."
+            ),
+            accent=tr("many documents"),
+        )
+        self._start = make_button(tr("Start"), self, kind="primary", icon_name="play")
+        self._start.clicked.connect(self.start)
+        self._cancel = make_button(tr("Cancel"), self, kind="danger", icon_name="stop")
+        self._cancel.clicked.connect(self.cancel)
+        self._cancel.setEnabled(False)
+        self._header.add_action(self._start)
+        self._header.add_action(self._cancel)
+        layout.addWidget(self._header)
+
+        self._queue_card = SectionCard(self, title=tr("Queue"))
         top = QHBoxLayout()
-        self._config = QLineEdit(self)
+        self._config = QLineEdit(self._queue_card)
         self._config.setPlaceholderText(tr("config file"))
-        top.addWidget(QLabel(tr("Config"), self))
+        top.addWidget(QLabel(tr("Config"), self._queue_card))
         top.addWidget(self._config, 2)
-        self._format = QComboBox(self)
+        self._format = QComboBox(self._queue_card)
         # From ``FORMATS`` rather than a literal, so this combo and :data:`_SUFFIXES` cannot
         # drift apart. See the note there. Each item carries its value in its data, and the
         # reads below go through ``currentData``: this selection becomes a ``--format``
@@ -95,34 +115,29 @@ class BatchPanel(QWidget):
         # rewrite.
         for value in FORMATS:
             self._format.addItem(tr(value), value)
-        top.addWidget(QLabel(tr("Format"), self))
+        top.addWidget(QLabel(tr("Format"), self._queue_card))
         top.addWidget(self._format, 1)
-        layout.addLayout(top)
+        self._queue_card.add_layout(top)
 
         buttons = QHBoxLayout()
-        self._add = QPushButton(tr("Add documents…"), self)
+        self._add = make_button(
+            tr("Add documents…"), self._queue_card, kind="secondary", icon_name="add"
+        )
         self._add.clicked.connect(self._choose_documents)
         buttons.addWidget(self._add)
-        self._output = QLineEdit(self)
+        self._output = QLineEdit(self._queue_card)
         self._output.setPlaceholderText(tr("output directory"))
         buttons.addWidget(self._output, 2)
-        self._start = QPushButton(tr("Start"), self)
-        self._start.clicked.connect(self.start)
-        buttons.addWidget(self._start)
-        self._cancel = QPushButton(tr("Cancel"), self)
-        self._cancel.clicked.connect(self.cancel)
-        self._cancel.setEnabled(False)
-        buttons.addWidget(self._cancel)
-        layout.addLayout(buttons)
+        self._queue_card.add_layout(buttons)
 
-        self._table = QTableWidget(0, len(_COLUMNS), self)
+        self._table = QTableWidget(0, len(_COLUMNS), self._queue_card)
         self._table.setHorizontalHeaderLabels([tr(column) for column in _COLUMNS])
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        layout.addWidget(self._table, 1)
+        self._queue_card.add_widget(self._table, 1)
 
         self._empty = EmptyState(
-            self,
+            self._queue_card,
             icon="inbox",
             title=tr("No documents queued."),
             description=tr(
@@ -132,10 +147,11 @@ class BatchPanel(QWidget):
             hint=tr("Each document gets its own output directory."),
         )
         self._empty.action_clicked.connect(self._choose_documents)
-        layout.addWidget(self._empty, 1)
+        self._queue_card.add_widget(self._empty, 1)
 
-        self._summary = QLabel(tr("No documents queued."), self)
-        layout.addWidget(self._summary)
+        self._summary = QLabel(tr("No documents queued."), self._queue_card)
+        self._queue_card.add_widget(self._summary)
+        layout.addWidget(self._queue_card, 1)
 
         # The only timer this panel owns. It exists to look at a flag the reader thread
         # sets, because that thread may not touch a widget.

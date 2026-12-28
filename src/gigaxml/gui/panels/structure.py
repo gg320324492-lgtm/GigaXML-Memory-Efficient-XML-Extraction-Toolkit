@@ -24,12 +24,10 @@ from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QFileDialog,
-    QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
-    QPushButton,
     QSpinBox,
     QSplitter,
     QTableWidget,
@@ -51,6 +49,7 @@ from gigaxml.gui.sampling import (
     sample_args,
     table_from,
 )
+from gigaxml.gui.widgets import PageHeader, SectionCard, make_button
 from gigaxml.inspection.candidate_config import render_config
 
 #: How often the UI thread drains what the reader thread collected. Matches the execution
@@ -159,17 +158,29 @@ class StructurePanel(QWidget):
 
     def _build(self) -> None:
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(20)
 
-        controls = QHBoxLayout()
-        self._analyze = QPushButton(tr("Analyse"), self)
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("STEP 02 · INSPECT"),
+            title=tr("See what the document is made of."),
+            description=tr("Run inspect once and share its report with the rest of the workbench."),
+            accent=tr("made of"),
+        )
+        self._analyze = make_button(tr("Analyse"), self, kind="primary", icon_name="search")
         self._analyze.clicked.connect(self.analyze)
-        self._cancel = QPushButton(tr("Cancel"), self)
+        self._cancel = make_button(tr("Cancel"), self, kind="ghost", icon_name="stop")
         self._cancel.clicked.connect(self.cancel)
         self._cancel.setEnabled(False)
-        controls.addWidget(self._analyze)
-        controls.addWidget(self._cancel)
-        controls.addWidget(QLabel(tr("max paths"), self))
-        self._max_paths = QSpinBox(self)
+        self._header.add_action(self._analyze)
+        self._header.add_action(self._cancel)
+        layout.addWidget(self._header)
+
+        self._controls_card = SectionCard(self, title=tr("Analysis settings"))
+        controls = QHBoxLayout()
+        controls.addWidget(QLabel(tr("max paths"), self._controls_card))
+        self._max_paths = QSpinBox(self._controls_card)
         self._max_paths.setRange(0, 100_000_000)
         self._max_paths.setSpecialValueText(tr("default"))
         self._max_paths.setValue(0)
@@ -180,30 +191,30 @@ class StructurePanel(QWidget):
             )
         )
         controls.addWidget(self._max_paths)
-        self._status = QLabel(tr("no document analysed"), self)
+        self._status = QLabel(tr("no document analysed"), self._controls_card)
         self._status.setObjectName("structure_status")
         self._status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         controls.addWidget(self._status, 1)
-        layout.addLayout(controls)
+        self._controls_card.add_layout(controls)
 
         # Every warning in one place. Showing three of the five would be worse than
         # showing none: the reader would believe the picture was complete.
-        self._warnings = QLabel("", self)
+        self._warnings = QLabel("", self._controls_card)
         self._warnings.setObjectName("structure_warnings")
         self._warnings.setWordWrap(True)
         self._warnings.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        layout.addWidget(self._warnings)
+        self._controls_card.add_widget(self._warnings)
 
-        self._search = QLineEdit(self)
+        self._search = QLineEdit(self._controls_card)
         self._search.setPlaceholderText(tr("filter rows by path…"))
         self._search.textChanged.connect(self._apply_filter)
-        layout.addWidget(self._search)
+        self._controls_card.add_widget(self._search)
+        layout.addWidget(self._controls_card)
 
         splitter = QSplitter(Qt.Orientation.Vertical, self)
 
-        candidates_box = QGroupBox(tr("Record candidates"), self)
-        candidates_layout = QVBoxLayout(candidates_box)
-        self._candidates = QTableWidget(0, len(CANDIDATE_HEADERS), self)
+        self._candidates_card = SectionCard(splitter, title=tr("Record candidates"))
+        self._candidates = QTableWidget(0, len(CANDIDATE_HEADERS), self._candidates_card)
         self._candidates.setObjectName("candidate_table")
         self._candidates.setHorizontalHeaderLabels(_headers(CANDIDATE_HEADERS))
         self._candidates.setSortingEnabled(True)
@@ -211,41 +222,40 @@ class StructurePanel(QWidget):
         self._candidates.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._candidates.itemSelectionChanged.connect(self._show_selected_candidate)
         self._candidates.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        candidates_layout.addWidget(self._candidates)
-        splitter.addWidget(candidates_box)
+        self._candidates_card.add_widget(self._candidates, 1)
+        splitter.addWidget(self._candidates_card)
 
-        detail_box = QGroupBox(tr("Selected candidate"), self)
-        detail_layout = QVBoxLayout(detail_box)
-        self._detail = QTextBrowser(self)
+        self._detail_card = SectionCard(splitter, title=tr("Selected candidate"))
+        self._detail = QTextBrowser(self._detail_card)
         self._detail.setObjectName("candidate_detail")
-        detail_layout.addWidget(self._detail)
-        splitter.addWidget(detail_box)
+        self._detail_card.add_widget(self._detail, 1)
+        splitter.addWidget(self._detail_card)
 
-        namespaces_box = QGroupBox(tr("Namespaces"), self)
-        namespaces_layout = QVBoxLayout(namespaces_box)
-        self._namespaces = QTextBrowser(self)
+        self._namespaces_card = SectionCard(splitter, title=tr("Namespaces"))
+        self._namespaces = QTextBrowser(self._namespaces_card)
         self._namespaces.setObjectName("namespace_panel")
-        namespaces_layout.addWidget(self._namespaces)
-        splitter.addWidget(namespaces_box)
+        self._namespaces_card.add_widget(self._namespaces, 1)
+        splitter.addWidget(self._namespaces_card)
 
-        paths_box = QGroupBox(tr("All paths"), self)
-        paths_layout = QVBoxLayout(paths_box)
-        self._paths = QTableWidget(0, len(PATH_HEADERS), self)
+        self._paths_card = SectionCard(splitter, title=tr("All paths"))
+        self._paths = QTableWidget(0, len(PATH_HEADERS), self._paths_card)
         self._paths.setObjectName("path_table")
         self._paths.setHorizontalHeaderLabels(_headers(PATH_HEADERS))
         self._paths.setSortingEnabled(True)
         self._paths.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._paths.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        paths_layout.addWidget(self._paths)
+        self._paths_card.add_widget(self._paths, 1)
 
         export_row = QHBoxLayout()
-        self._export = QPushButton(tr("Export paths as CSV…"), self)
+        self._export = make_button(
+            tr("Export paths as CSV…"), self._paths_card, kind="secondary", icon_name="save"
+        )
         self._export.clicked.connect(self.choose_export_path)
         self._export.setEnabled(False)
         export_row.addStretch(1)
         export_row.addWidget(self._export)
-        paths_layout.addLayout(export_row)
-        splitter.addWidget(paths_box)
+        self._paths_card.add_layout(export_row)
+        splitter.addWidget(self._paths_card)
 
         layout.addWidget(splitter, 1)
 

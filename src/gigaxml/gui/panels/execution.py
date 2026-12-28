@@ -28,12 +28,10 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QFormLayout,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QProgressBar,
-    QPushButton,
     QSizePolicy,
     QSpinBox,
     QVBoxLayout,
@@ -50,6 +48,7 @@ from gigaxml.gui.progress import Progress, format_eta, fraction_done
 from gigaxml.gui.run_report import report_path_for
 from gigaxml.gui.run_state import RunState, state_of
 from gigaxml.gui.settings import FORMATS, ON_ERROR
+from gigaxml.gui.widgets import PageHeader, SectionCard, make_button
 
 #: How often the UI thread drains what the reader thread collected. 50 ms is under the
 #: threshold where a person notices a stall, and the work it does is a handful of widget
@@ -103,6 +102,9 @@ class ExecutionPanel(QWidget):
     #: exception's class name, which the window dispatches on: nothing else carries it.
     start_failed = Signal(str, str)
 
+    #: Emitted once the child has been started, so the window can show a running status.
+    started = Signal()
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._process: CliProcess | None = None
@@ -144,21 +146,43 @@ class ExecutionPanel(QWidget):
 
     def _build(self) -> None:
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(20)
 
-        source_box = QGroupBox(tr("Source"), self)
-        source_form = QFormLayout(source_box)
-        self._source = QLineEdit(self)
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("STEP 05 · EXECUTE"),
+            title=tr("Run the extraction."),
+            description=tr(
+                "Start the CLI in the background and watch progress without blocking the window."
+            ),
+            accent=tr("extraction"),
+        )
+        self._start = make_button(tr("Start"), self, kind="primary", icon_name="play")
+        self._start.clicked.connect(self.start)
+        self._cancel = make_button(tr("Cancel"), self, kind="danger", icon_name="stop")
+        self._cancel.clicked.connect(self.cancel)
+        self._cancel.setEnabled(False)
+        self._header.add_action(self._start)
+        self._header.add_action(self._cancel)
+        layout.addWidget(self._header)
+
+        self._source_card = SectionCard(self, title=tr("Source"))
+        source_form = QFormLayout()
+        self._source = QLineEdit(self._source_card)
         self._source.setPlaceholderText(tr("an .xml or .xml.gz file"))
-        browse = QPushButton(tr("Browse…"), self)
+        browse = make_button(tr("Browse…"), self._source_card, kind="secondary", icon_name="folder")
         browse.clicked.connect(self.choose_source)
         source_row = QHBoxLayout()
         source_row.addWidget(self._source)
         source_row.addWidget(browse)
         source_form.addRow(tr("Input file"), source_row)
 
-        self._config = QLineEdit(self)
+        self._config = QLineEdit(self._source_card)
         self._config.setPlaceholderText(tr("a YAML or JSON config"))
-        config_browse = QPushButton(tr("Browse…"), self)
+        config_browse = make_button(
+            tr("Browse…"), self._source_card, kind="secondary", icon_name="folder"
+        )
         config_browse.clicked.connect(self._choose_config)
         config_row = QHBoxLayout()
         config_row.addWidget(self._config)
@@ -170,7 +194,7 @@ class ExecutionPanel(QWidget):
         self._config.editingFinished.connect(self._note_user_config)
         self._config.editingFinished.connect(self._sync_on_error_with_config)
 
-        self._record_path = QLineEdit(self)
+        self._record_path = QLineEdit(self._source_card)
         self._record_path.setPlaceholderText("/catalog/products/product")
         self._record_path.setToolTip(
             tr(
@@ -180,13 +204,16 @@ class ExecutionPanel(QWidget):
         )
         self._record_path.textChanged.connect(self._update_total_from_report)
         source_form.addRow(tr("Record path (for the total)"), self._record_path)
-        layout.addWidget(source_box)
+        self._source_card.add_layout(source_form)
+        layout.addWidget(self._source_card)
 
-        output_box = QGroupBox(tr("Output"), self)
-        output_form = QFormLayout(output_box)
-        self._output = QLineEdit(self)
+        self._output_card = SectionCard(self, title=tr("Output"))
+        output_form = QFormLayout()
+        self._output = QLineEdit(self._output_card)
         self._output.setPlaceholderText(tr("where to write the rows"))
-        output_browse = QPushButton(tr("Browse…"), self)
+        output_browse = make_button(
+            tr("Browse…"), self._output_card, kind="secondary", icon_name="folder"
+        )
         output_browse.clicked.connect(self._choose_output)
         output_row = QHBoxLayout()
         output_row.addWidget(self._output)
@@ -199,12 +226,12 @@ class ExecutionPanel(QWidget):
         # display had been translated while the reads still used ``currentText`` would hand
         # the CLI Chinese where it required English -- with every widget on screen looking
         # perfectly normal.
-        self._format = QComboBox(self)
+        self._format = QComboBox(self._output_card)
         for value in FORMATS:
             self._format.addItem(tr(value), value)
         output_form.addRow(tr("Format"), self._format)
 
-        self._on_error = QComboBox(self)
+        self._on_error = QComboBox(self._output_card)
         for value in ON_ERROR:
             self._on_error.addItem(tr(value), value)
         self._on_error.setToolTip(
@@ -217,7 +244,7 @@ class ExecutionPanel(QWidget):
         self._on_error.currentIndexChanged.connect(self._note_the_override)
         output_form.addRow(tr("On error"), self._on_error)
 
-        self._on_error_notice = QLabel("", self)
+        self._on_error_notice = QLabel("", self._output_card)
         self._on_error_notice.setWordWrap(True)
         self._on_error_notice.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self._on_error_notice.setSizePolicy(
@@ -229,7 +256,7 @@ class ExecutionPanel(QWidget):
         self._on_error_notice.setVisible(False)
         output_form.addRow(self._on_error_notice)
 
-        self._checkpoint = QSpinBox(self)
+        self._checkpoint = QSpinBox(self._output_card)
         self._checkpoint.setRange(0, 100_000_000)
         self._checkpoint.setSpecialValueText(tr("off"))
         self._checkpoint.setValue(0)
@@ -241,7 +268,7 @@ class ExecutionPanel(QWidget):
         )
         output_form.addRow(tr("Checkpoint every"), self._checkpoint)
 
-        self._resume = QCheckBox(tr("Resume the run already in that directory"), self)
+        self._resume = QCheckBox(tr("Resume the run already in that directory"), self._output_card)
         self._resume.setToolTip(
             tr(
                 "Continue the run a checkpoint was made from. The tool refuses if the source "
@@ -252,27 +279,27 @@ class ExecutionPanel(QWidget):
         self._resume.setEnabled(False)
         output_form.addRow(self._resume)
 
-        self._resume_notice = QLabel("", self)
+        self._resume_notice = QLabel("", self._output_card)
         self._resume_notice.setWordWrap(True)
         self._resume_notice.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self._resume_notice.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self._resume_notice.setMinimumWidth(1)
         self._resume_notice.setVisible(False)
         output_form.addRow(self._resume_notice)
-        layout.addWidget(output_box)
+        self._output_card.add_layout(output_form)
+        layout.addWidget(self._output_card)
 
         # The two things that decide whether there is anything to resume: which directory,
         # and whether checkpointing is on at all.
         self._output.editingFinished.connect(self._note_resumable)
         self._checkpoint.valueChanged.connect(self._note_resumable)
 
-        progress_box = QGroupBox(tr("Progress"), self)
-        progress_layout = QVBoxLayout(progress_box)
-        self._bar = QProgressBar(self)
+        self._progress_card = SectionCard(self, title=tr("Progress"))
+        self._bar = QProgressBar(self._progress_card)
         self._bar.setRange(0, 100)
         self._bar.setValue(0)
-        progress_layout.addWidget(self._bar)
-        self._counts = QLabel(tr("not started"), self)
+        self._progress_card.add_widget(self._bar)
+        self._counts = QLabel(tr("not started"), self._progress_card)
         self._counts.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         # A failure puts the CLI's own message here, and those are full of Windows paths --
         # no spaces, so wrapping alone does not help and the label's width hint grew until
@@ -280,19 +307,8 @@ class ExecutionPanel(QWidget):
         self._counts.setWordWrap(True)
         self._counts.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self._counts.setMinimumWidth(1)
-        progress_layout.addWidget(self._counts)
-        layout.addWidget(progress_box)
-
-        buttons = QHBoxLayout()
-        self._start = QPushButton(tr("Start"), self)
-        self._start.clicked.connect(self.start)
-        self._cancel = QPushButton(tr("Cancel"), self)
-        self._cancel.clicked.connect(self.cancel)
-        self._cancel.setEnabled(False)
-        buttons.addStretch(1)
-        buttons.addWidget(self._start)
-        buttons.addWidget(self._cancel)
-        layout.addLayout(buttons)
+        self._progress_card.add_widget(self._counts)
+        layout.addWidget(self._progress_card)
         layout.addStretch(1)
 
     def effective_config(self) -> Path:
@@ -558,6 +574,7 @@ class ExecutionPanel(QWidget):
         self._process = process
         process.start()
         self._pump.start()
+        self.started.emit()
 
     def _note_finished(self, run: RunResult) -> None:
         """Runs on the reader thread. Records the outcome and nothing else.
