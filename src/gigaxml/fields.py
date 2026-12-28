@@ -1,13 +1,10 @@
 """Field extraction from one record element.
 
-This module is deliberately built around a single constraint: **a record element
-is only valid inside the loop body it was yielded in.** The reader clears and
-unlinks the record as soon as the consumer asks for the next one, so nothing here
-may keep an ``Element`` past the call it was handed to. That is why
-:func:`extract_record` returns a dict of scalars rather than a tree of elements,
-and why the only element references held anywhere in this file are the ones inside
-:func:`_matches_for`'s memo, which is created and dropped within a single
-``extract_record`` call.
+This module is built around one constraint: **a record element is only valid inside the
+loop body it was yielded in.** The reader clears and unlinks the record when the consumer
+asks for the next one, so nothing here may keep an ``Element`` past the call it was handed
+to. :func:`extract_record` returns a dict of scalars, and the only element references are
+inside :func:`_matches_for`'s memo, created and dropped within one call.
 
 **Field paths are relative to the record element** and Phase 2 implements only
 five forms:
@@ -20,28 +17,23 @@ five forms:
 ``Price/@currency``    step down, then read an attribute
 ===============  ==========================================
 
-Absolute paths (``/`` or ``//``) belong to the *record* path and are rejected
-here. So are ``..``, predicates, wildcards and functions -- Phase 2 is not a
-partial XPath implementation, and silently ignoring a construct a user wrote
-would be worse than refusing it.
+Absolute paths (``/`` or ``//``) belong to the *record* path and are rejected here, as are
+``..``, predicates, wildcards and functions -- Phase 2 is not a partial XPath
+implementation, and silently ignoring a construct a user wrote would be worse than refusing it.
 
-**Text is normalised the same way everywhere:**
-
-    ``"".join(elem.itertext())`` -> collapse whitespace runs -> strip
-
-``itertext()`` includes the indentation of every nested element, so a price
-element written as ``<price>\n  49.90\n</price>`` would otherwise coerce with
-leading and trailing whitespace. The rule is defined once here and pinned by tests.
+**Text is normalised the same way everywhere:** ``"".join(elem.itertext())`` -> collapse
+whitespace runs -> strip. ``itertext()`` includes nested indentation, so a price written as
+``<price>\n  49.90\n</price>`` would otherwise coerce with leading/trailing whitespace.
+The rule is defined once here and pinned by tests.
 
 **Cost.** Descent uses C-level ``findall``, memoized per ``(node, tag)`` for the
 duration of one :func:`extract_record` call, so a config reading several fields out
 of the same wrapper does not rescan the record's children once per field.
 
-The parser-free half of this module -- :class:`FieldType`, :class:`FieldConfig`,
-:class:`FieldPathSpec`, :class:`ExtractionResult`, :func:`parse_field_path` and
-:func:`coerce_value` -- lives in :mod:`gigaxml.field_shape` and is re-exported
-here so existing imports keep working. This module keeps the ``lxml`` dependency
-because :func:`normalize_text` and :func:`extract_record` read elements.
+The parser-free half -- :class:`FieldType`, :class:`FieldConfig`, :class:`FieldPathSpec`,
+:class:`ExtractionResult`, :func:`parse_field_path` and :func:`coerce_value` -- lives in
+:mod:`gigaxml.field_shape` and is re-exported here. This module keeps the ``lxml``
+dependency because :func:`normalize_text` and :func:`extract_record` read elements.
 """
 
 from __future__ import annotations
