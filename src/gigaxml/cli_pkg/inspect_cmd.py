@@ -56,8 +56,7 @@ def handle_inspect(args: argparse.Namespace) -> int:
         target.write_text(text, encoding="utf-8")
         # On stderr so that --json output on stdout stays parseable.
         print(
-            f"wrote a config for candidate {args.candidate} "
-            f"({candidate.path}) to {target}",
+            f"wrote a config for candidate {args.candidate} ({candidate.path}) to {target}",
             file=sys.stderr,
         )
     return 0

@@ -87,9 +87,7 @@ def test_normalize_config_and_parse_config_text_error_branches() -> None:
             {"record": "/x", "namespaces": {1: "urn:x"}, "fields": {"a": {"path": "a"}}}
         )
     with pytest.raises(ConfigValidationError, match="non-empty URI"):
-        normalize_config(
-            {"record": "/x", "namespaces": {"c": ""}, "fields": {"a": {"path": "a"}}}
-        )
+        normalize_config({"record": "/x", "namespaces": {"c": ""}, "fields": {"a": {"path": "a"}}})
     with pytest.raises(ConfigValidationError, match="must define 'fields'"):
         normalize_config({"record": "/x"})
     with pytest.raises(ConfigValidationError, match="field name"):

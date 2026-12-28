@@ -448,9 +448,7 @@ def test_the_transitive_checker_catches_indirect_paths_and_accepts_parser_free_o
     assert "gigaxml.config" in targets("from gigaxml.config import load_config\n")
     assert "gigaxml.config" in targets("import gigaxml.config\n")
     assert "gigaxml.config" in targets("from gigaxml import config\n")
-    assert "gigaxml.config" in targets(
-        "from ... import config\n", "gigaxml.gui.panels.fields"
-    )
+    assert "gigaxml.config" in targets("from ... import config\n", "gigaxml.gui.panels.fields")
     assert "gigaxml.fields" in targets("from gigaxml.fields import FieldType\n")
     assert targets("from gigaxml.gui.field_rows import FieldRow\n") == set()
     assert targets("from gigaxml.config_shape import parse_config\n") == set()

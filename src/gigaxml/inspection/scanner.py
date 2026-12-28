@@ -516,9 +516,7 @@ def inspect_document(
 
     top_path = candidates[0].path if candidates else (frozen[0].path if frozen else None)
     top_count = (
-        accumulators[top_path].count
-        if top_path is not None and top_path in accumulators
-        else 0
+        accumulators[top_path].count if top_path is not None and top_path in accumulators else 0
     )
     if collect_values:
         if value_sample_records is None:

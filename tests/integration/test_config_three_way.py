@@ -66,9 +66,7 @@ def test_cli_web_and_desktop_render_the_same_multi_candidate_config_bytes(
     report = inspect_document(source)
     assert len(report.candidates) > 2
 
-    cli_text = _cli_generated_config(
-        source, tmp_path / "cli.yaml", candidate=2, capsys=capsys
-    )
+    cli_text = _cli_generated_config(source, tmp_path / "cli.yaml", candidate=2, capsys=capsys)
     desktop_text = render_config(parse_report(report.to_dict()), candidate_index=2)
     web_text = render_candidate_config(report.to_dict(), candidate_index=2)
 
@@ -160,9 +158,7 @@ def test_desktop_field_validation_uses_the_cli_message() -> None:
 
     with pytest.raises(FieldPathError) as cli_error:
         parse_config({"record": "/x", "fields": {"a": {"path": "/abs"}}})
-    path_result = validate(
-        [FieldRow(name="a", path="/abs")], record_path="/x", source="<config>"
-    )
+    path_result = validate([FieldRow(name="a", path="/abs")], record_path="/x", source="<config>")
     assert path_result.ok is False
     assert path_result.message == str(cli_error.value)
 

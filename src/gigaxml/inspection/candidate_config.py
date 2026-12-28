@@ -232,8 +232,10 @@ def _evidence(candidate: object) -> str:
         count = _get(candidate, "count", 0)
         shape = _get(candidate, "shape_consistency", 0.0)
         repeat = _get(candidate, "repeat_score", 0.0)
-        if isinstance(count, int) and isinstance(shape, (int, float)) and isinstance(
-            repeat, (int, float)
+        if (
+            isinstance(count, int)
+            and isinstance(shape, (int, float))
+            and isinstance(repeat, (int, float))
         ):
             return (
                 f"{count:,} occurrences; sibling structure consistency "
@@ -529,8 +531,7 @@ def render_config(
             )
         else:
             header.append(
-                "# Types are based on sampled values; adjust them by hand if the "
-                "document differs."
+                "# Types are based on sampled values; adjust them by hand if the document differs."
             )
         header.extend(evidence)
         if any(definition.get("type") == "float" for definition in fields.values()):
