@@ -1,0 +1,135 @@
+{
+  "inspect_s10.xml": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml --json",
+        "elapsed_seconds": 1.08,
+        "peak_tree_rss_mb": 30.39,
+        "exit_code": 0,
+        "stdout_bytes": 9616,
+        "stderr_bytes": 0,
+        "stdout_head": "{\n  \"field_kinds\": {\n    \"path\": \"fact\",\n    \"depth\": \"fact\",\n    \"count\": \"fact\",\n    \"attribute_names\": \"fact\",\n    \"child_tags\": \"fact\",\n    \"namespaces\": \"fact\",\n    \"missing_namespaces\": \"fact\",\n    \"nested_inside\": \"fact\",\n    \"evidence\": \"fact\",\n    \"score\": \"inference\",\n    \"repeat_score\": \"",
+        "stderr_head": ""
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml --json",
+        "elapsed_seconds": 1.018,
+        "peak_tree_rss_mb": 30.52,
+        "exit_code": 0,
+        "stdout_bytes": 9616,
+        "stderr_bytes": 0,
+        "stdout_head": "{\n  \"field_kinds\": {\n    \"path\": \"fact\",\n    \"depth\": \"fact\",\n    \"count\": \"fact\",\n    \"attribute_names\": \"fact\",\n    \"child_tags\": \"fact\",\n    \"namespaces\": \"fact\",\n    \"missing_namespaces\": \"fact\",\n    \"nested_inside\": \"fact\",\n    \"evidence\": \"fact\",\n    \"score\": \"inference\",\n    \"repeat_score\": \"",
+        "stderr_head": ""
+      }
+    ],
+    "median_seconds": 1.049,
+    "median_peak_tree_rss_mb": 30.455,
+    "stdout_bytes": 9616
+  },
+  "sample_s10.xml": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli sample E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml -c C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml -n 20 -o E:\\labcairn-local\\tmp\\gigaxml-audit-ir9r53co\\sample-s10.xml.csv",
+        "elapsed_seconds": 0.343,
+        "peak_tree_rss_mb": 34.84,
+        "exit_code": 0,
+        "stdout_bytes": 535,
+        "stderr_bytes": 0,
+        "stdout_head": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s10.xml\",\n  \"output\": \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-audit-ir9r53co\\\\sample-s10.xml.csv\",\n  \"format\": \"csv\",\n  \"requested\": 20,\n  \"written\": 20,\n  \"document_exhausted\": false,\n  \"short_of_request\": false,\n  \"note\": \"the first 20 reco",
+        "stderr_head": ""
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli sample E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml -c C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml -n 20 -o E:\\labcairn-local\\tmp\\gigaxml-audit-ir9r53co\\sample-s10.xml.csv",
+        "elapsed_seconds": 0.358,
+        "peak_tree_rss_mb": 35.7,
+        "exit_code": 0,
+        "stdout_bytes": 535,
+        "stderr_bytes": 0,
+        "stdout_head": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s10.xml\",\n  \"output\": \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-audit-ir9r53co\\\\sample-s10.xml.csv\",\n  \"format\": \"csv\",\n  \"requested\": 20,\n  \"written\": 20,\n  \"document_exhausted\": false,\n  \"short_of_request\": false,\n  \"note\": \"the first 20 reco",
+        "stderr_head": ""
+      }
+    ],
+    "median_seconds": 0.351,
+    "median_peak_tree_rss_mb": 35.27,
+    "output_bytes": 1250
+  },
+  "inspect_s100.xml": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --json",
+        "elapsed_seconds": 9.191,
+        "peak_tree_rss_mb": 31.04,
+        "exit_code": 0,
+        "stdout_bytes": 9652,
+        "stderr_bytes": 0,
+        "stdout_head": "{\n  \"field_kinds\": {\n    \"path\": \"fact\",\n    \"depth\": \"fact\",\n    \"count\": \"fact\",\n    \"attribute_names\": \"fact\",\n    \"child_tags\": \"fact\",\n    \"namespaces\": \"fact\",\n    \"missing_namespaces\": \"fact\",\n    \"nested_inside\": \"fact\",\n    \"evidence\": \"fact\",\n    \"score\": \"inference\",\n    \"repeat_score\": \"",
+        "stderr_head": ""
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --json",
+        "elapsed_seconds": 9.203,
+        "peak_tree_rss_mb": 31.07,
+        "exit_code": 0,
+        "stdout_bytes": 9652,
+        "stderr_bytes": 0,
+        "stdout_head": "{\n  \"field_kinds\": {\n    \"path\": \"fact\",\n    \"depth\": \"fact\",\n    \"count\": \"fact\",\n    \"attribute_names\": \"fact\",\n    \"child_tags\": \"fact\",\n    \"namespaces\": \"fact\",\n    \"missing_namespaces\": \"fact\",\n    \"nested_inside\": \"fact\",\n    \"evidence\": \"fact\",\n    \"score\": \"inference\",\n    \"repeat_score\": \"",
+        "stderr_head": ""
+      }
+    ],
+    "median_seconds": 9.197,
+    "median_peak_tree_rss_mb": 31.055,
+    "stdout_bytes": 9652
+  },
+  "sample_s100.xml": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli sample E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml -c C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml -n 20 -o E:\\labcairn-local\\tmp\\gigaxml-audit-ir9r53co\\sample-s100.xml.csv",
+        "elapsed_seconds": 0.368,
+        "peak_tree_rss_mb": 34.95,
+        "exit_code": 0,
+        "stdout_bytes": 537,
+        "stderr_bytes": 0,
+        "stdout_head": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n  \"output\": \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-audit-ir9r53co\\\\sample-s100.xml.csv\",\n  \"format\": \"csv\",\n  \"requested\": 20,\n  \"written\": 20,\n  \"document_exhausted\": false,\n  \"short_of_request\": false,\n  \"note\": \"the first 20 re",
+        "stderr_head": ""
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli sample E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml -c C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml -n 20 -o E:\\labcairn-local\\tmp\\gigaxml-audit-ir9r53co\\sample-s100.xml.csv",
+        "elapsed_seconds": 0.39,
+        "peak_tree_rss_mb": 35.62,
+        "exit_code": 0,
+        "stdout_bytes": 537,
+        "stderr_bytes": 0,
+        "stdout_head": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n  \"output\": \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-audit-ir9r53co\\\\sample-s100.xml.csv\",\n  \"format\": \"csv\",\n  \"requested\": 20,\n  \"written\": 20,\n  \"document_exhausted\": false,\n  \"short_of_request\": false,\n  \"note\": \"the first 20 re",
+        "stderr_head": ""
+      }
+    ],
+    "median_seconds": 0.379,
+    "median_peak_tree_rss_mb": 35.285,
+    "output_bytes": 1250
+  },
+  "version": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli --version",
+        "elapsed_seconds": 0.245,
+        "peak_tree_rss_mb": 28.94,
+        "exit_code": 0,
+        "stdout_bytes": 14,
+        "stderr_bytes": 0,
+        "stdout_head": "gigaxml 2.0.0\n",
+        "stderr_head": ""
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli --version",
+        "elapsed_seconds": 0.231,
+        "peak_tree_rss_mb": 28.75,
+        "exit_code": 0,
+        "stdout_bytes": 14,
+        "stderr_bytes": 0,
+        "stdout_head": "gigaxml 2.0.0\n",
+        "stderr_head": ""
+      }
+    ],
+    "median_seconds": 0.238
+  }
+}

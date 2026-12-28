@@ -26,12 +26,15 @@ from PySide6.QtWidgets import (
 
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.run_report import LeftBehind, RunOutcome
+from gigaxml.gui.widgets import EmptyState
 
 __all__ = ["ResultPanel"]
 
-#: The colour the field panel already uses for something the user has to look at. A warning
-#: that looks like ordinary status text is not a warning.
-_WARNING_COLOUR = "color: #c0392b;"
+
+def _set_warning_state(widget: QLabel, warning: bool) -> None:
+    widget.setProperty("state", "warning" if warning else "")
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
 
 
 def _wrapping_label(parent: QWidget) -> QLabel:
@@ -90,6 +93,7 @@ class ResultPanel(QWidget):
         layout = QVBoxLayout(self)
 
         self._headline = _wrapping_label(self)
+        self._headline.setObjectName("result_headline")
         font = self._headline.font()
         font.setBold(True)
         self._headline.setFont(font)
@@ -100,6 +104,15 @@ class ResultPanel(QWidget):
 
         self._path = _wrapping_label(self)
         layout.addWidget(self._path)
+
+        self._empty = EmptyState(
+            self,
+            icon="check",
+            title=tr("finished"),
+            description=tr("the tool wrote no summary for this run"),
+        )
+        self._empty.setVisible(False)
+        layout.addWidget(self._empty)
 
         buttons = QHBoxLayout()
         self._copy = QPushButton(self)
@@ -128,13 +141,23 @@ class ResultPanel(QWidget):
             self._detail.setText(tr("the tool wrote no summary for this run"))
             self._path.setText("")
             self._copy.setVisible(False)
+            self._headline.setVisible(False)
+            self._detail.setVisible(False)
+            self._path.setVisible(False)
+            self._empty.set_title(tr("finished"))
+            self._empty.set_description(tr("the tool wrote no summary for this run"))
+            self._empty.setVisible(True)
         else:
             self._headline.setText(tr("finished — {}").format(count_of(outcome.rows, "row")))
             self._detail.setText("\n".join(self._summary_lines(outcome)))
             self._path.setText(str(outcome.output) if outcome.output else "")
             self._copy.setText(tr("Copy the output path"))
             self._copy.setVisible(outcome.output is not None)
-        self._headline.setStyleSheet("")
+            self._empty.setVisible(False)
+            self._headline.setVisible(True)
+            self._detail.setVisible(True)
+            self._path.setVisible(True)
+        _set_warning_state(self._headline, False)
         self.setVisible(True)
 
     def show_unfinished(self, left: LeftBehind | None, *, interrupted: bool = False) -> None:
@@ -163,7 +186,11 @@ class ResultPanel(QWidget):
             if interrupted
             else tr("this run did not finish")
         )
-        self._headline.setStyleSheet(_WARNING_COLOUR)
+        _set_warning_state(self._headline, True)
+        self._empty.setVisible(False)
+        self._headline.setVisible(True)
+        self._detail.setVisible(True)
+        self._path.setVisible(True)
         if left is None:
             self._detail.setText(
                 tr("It was stopped before it wrote anything, so there is no output to look at.")
@@ -189,10 +216,14 @@ class ResultPanel(QWidget):
         self._unfinished = False
         self._interrupted = False
         self._headline.setText("")
-        self._headline.setStyleSheet("")
+        _set_warning_state(self._headline, False)
         self._detail.setText("")
         self._path.setText("")
         self._copy.setText("")
+        self._empty.setVisible(False)
+        self._headline.setVisible(True)
+        self._detail.setVisible(True)
+        self._path.setVisible(True)
         self.setVisible(False)
 
     # -- reading back ------------------------------------------------------
@@ -230,7 +261,11 @@ class ResultPanel(QWidget):
     def is_warning(self) -> bool:
         """Whether the headline is wearing the warning colour. The visible form of
         "prominent", which is otherwise only a claim about the design."""
-        return self._headline.styleSheet() == _WARNING_COLOUR
+        return self._headline.property("state") == "warning"
+
+    def empty_state(self) -> EmptyState:
+        """The empty-state block shown when a finished run wrote no summary."""
+        return self._empty
 
     # -- internals ---------------------------------------------------------
 

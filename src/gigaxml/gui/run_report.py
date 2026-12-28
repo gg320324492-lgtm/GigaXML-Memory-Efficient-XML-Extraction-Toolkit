@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from gigaxml.checkpoint import CHECKPOINT_FILENAME, CheckpointError, read_checkpoint
-from gigaxml.run import DEFAULT_RUN_REPORT_FILENAME
+from gigaxml.run_shape import DEFAULT_RUN_REPORT_FILENAME
 from gigaxml.writers import PARTIAL_SUFFIX
 
 __all__ = [

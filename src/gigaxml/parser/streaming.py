@@ -69,14 +69,17 @@ from __future__ import annotations
 import gzip
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import ExitStack, closing
-from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Final
 
 from lxml import etree
 
 from gigaxml.errors import RecordPathError
-from gigaxml.paths import ANY_ANCESTOR_PREFIX, resolve_segments, split_segments
+from gigaxml.record_path import (
+    RecordPathSpec,
+    parse_record_path,
+    resolve_record_tags,
+)
 
 __all__ = [
     "RecordPathError",
@@ -88,115 +91,6 @@ __all__ = [
 
 #: Suffixes treated as gzip-compressed input.
 _GZIP_SUFFIXES: Final = (".gz", ".gzip")
-
-
-@dataclass(frozen=True, slots=True)
-class RecordPathSpec:
-    """A parsed record path: the resolved chain plus how it should be matched.
-
-    Attributes:
-        chain: one qualified ``{uri}local`` tag per path segment, outermost first.
-        anchored: ``True`` for ``/a/b/c`` -- the open-element stack must equal
-            ``chain`` exactly, i.e. the path names the document root. ``False``
-            for ``//a/b/c`` -- only the trailing ``len(chain)`` stack entries are
-            compared, so any ancestors are accepted.
-    """
-
-    chain: tuple[str, ...]
-    anchored: bool
-
-    @property
-    def leaf_tag(self) -> str:
-        """The qualified tag of the record element itself (the final segment)."""
-        return self.chain[-1]
-
-
-def _split_segments(record_path: str) -> list[str]:
-    """Split an absolute element path into its non-empty segments.
-
-    The leading ``//`` marker is not a segment, so it disappears here; the
-    anchoring decision is made by :func:`parse_record_path`.
-    """
-    if not record_path.startswith("/"):
-        raise RecordPathError(
-            f"record_path must be an absolute element path starting with '/': {record_path!r}"
-        )
-    segments = split_segments(record_path)
-    if not segments:
-        raise RecordPathError(f"record_path contains no element segments: {record_path!r}")
-    return segments
-
-
-def parse_record_path(
-    record_path: str,
-    namespaces: Mapping[str, str] | None = None,
-) -> RecordPathSpec:
-    """Parse ``record_path`` into a resolved chain plus its matching mode.
-
-    Each segment is resolved independently, so a path may mix prefixed and bare
-    segments, and the default namespace (the ``""`` key) applies to every bare
-    segment. Resolution rules per segment:
-
-    * ``ns:local`` with ``namespaces={"ns": "urn:x"}`` -> ``{urn:x}local``
-    * ``local`` with ``namespaces={"": "urn:x"}``     -> ``{urn:x}local``
-    * ``local`` with no default namespace             -> ``local``
-
-    Matching mode:
-
-    * a single leading ``/`` -> ``anchored=True``: the open-element stack must
-      equal the chain exactly, so the path has to name the document root
-    * a leading ``//``       -> ``anchored=False``: only the trailing segments are
-      compared, so any ancestors are accepted (XPath-flavoured)
-
-    Args:
-        record_path: element path, e.g. ``"/catalog/products/product"`` or
-            ``"//products/product"``.
-        namespaces: prefix-to-URI map; the empty string is the default namespace.
-
-    Returns:
-        The resolved chain and whether it is anchored at the root.
-
-    Raises:
-        RecordPathError: the path is relative, has no segments (``"/"``, ``"//"``),
-            contains an invalid XML name, or uses a prefix that is not present in
-            ``namespaces``.
-    """
-    anchored = not record_path.startswith(ANY_ANCESTOR_PREFIX)
-    return RecordPathSpec(
-        chain=tuple(resolve_record_tags(record_path, namespaces)),
-        anchored=anchored,
-    )
-
-
-def resolve_record_tags(
-    record_path: str,
-    namespaces: Mapping[str, str] | None = None,
-) -> list[str]:
-    """Resolve every segment of ``record_path`` into a qualified tag.
-
-    The anchoring marker is not part of the chain, so ``"/a/b"`` and ``"//a/b"``
-    resolve to the same list. Use :func:`parse_record_path` when you also need to
-    know which matching mode the path asks for -- that is what it calls.
-
-    The per-segment work is shared with field paths; see :mod:`gigaxml.paths`.
-
-    Args:
-        record_path: element path, with or without the ``//`` prefix.
-        namespaces: prefix-to-URI map; the empty string is the default namespace.
-
-    Returns:
-        One qualified tag per segment, outermost first.
-
-    Raises:
-        RecordPathError: the path is malformed, a segment is not a valid XML
-            name, or a prefix used by the path is not present in ``namespaces``.
-    """
-    return resolve_segments(
-        _split_segments(record_path),
-        namespaces or {},
-        error_cls=RecordPathError,
-        source="record_path",
-    )
 
 
 def _parser_options() -> dict[str, bool]:
@@ -359,6 +253,18 @@ class StreamingRecordReader:
             return False
         return tuple(stack[depth - len(chain) :]) == chain
 
+    def _no_match_error(self) -> RecordPathError:
+        """The error raised when the walk finishes without yielding a record."""
+        mode = "root-anchored" if self._spec.anchored else "any-ancestor"
+        return RecordPathError(
+            f"record_path {self._record_path!r} matched 0 elements in {self._source} "
+            f"(resolved chain: {list(self._spec.chain)!r}, mode: {mode}). The full "
+            f"ancestor chain must match, not just the final segment; a path starting "
+            f"with '/' must match from the document root, and '//' means any "
+            f"ancestors. If the document uses a namespace, pass `namespaces=` "
+            f"(use '' as the key for a default namespace)."
+        )
+
     def __iter__(self) -> Iterator[etree._Element]:
         """Walk the document, yielding one record at a time.
 
@@ -392,12 +298,6 @@ class StreamingRecordReader:
         within the iteration and never keep the element. See the module docstring.
         """
         matched = 0
-        record_depth = 0
-        # Qualified tags of the elements currently open, outermost first. lxml's
-        # iterparse emits no events for comments or processing instructions, so
-        # every event we see corresponds to exactly one element and the stack
-        # stays aligned with the document structure. Memory: O(document depth).
-        stack: list[str] = []
 
         # Only a stream this reader opened is closed here. A caller's stream -- standard
         # input, a socket, a file kept open across two documents -- belongs to the
@@ -422,39 +322,76 @@ class StreamingRecordReader:
                 **_parser_options(),
             )
 
-            for event, elem in context:
-                if event == "start":
-                    stack.append(elem.tag)
-                    if record_depth == 0 and self._matches(stack):
-                        record_depth = len(stack)
-                    continue
+            if self._spec.anchored:
+                # An anchored path is an exact prefix of the open-element stack, so
+                # a depth counter and one mismatch marker replace the stack and the
+                # per-start tuple comparison. A mismatch at depth d stays set until
+                # that element ends, which is what makes siblings at depth d match
+                # again after a wrong branch.
+                chain = self._spec.chain
+                chain_len = len(chain)
+                record_depth = 0
+                mismatch_depth = 0
+                depth = 0
+                for event, elem in context:
+                    if event == "start":
+                        depth += 1
+                        if record_depth == 0 and depth <= chain_len:
+                            if elem.tag != chain[depth - 1] and mismatch_depth == 0:
+                                mismatch_depth = depth
+                            if depth == chain_len and mismatch_depth == 0:
+                                record_depth = depth
+                        continue
 
-                # The element that is ending was pushed at its own start, and
-                # every descendant has already ended and popped, so the stack
-                # height *is* this element's depth.
-                depth = len(stack)
-                if record_depth == 0:
-                    # Nothing open: safe to release immediately.
-                    self._release(elem)
-                elif depth == record_depth:
-                    # The record itself. Yield first, release after the consumer
-                    # has moved on.
-                    record_depth = 0
-                    matched += 1
-                    yield elem
-                    self._release(elem)
-                # depth > record_depth means we are inside the open record;
-                # releasing a descendant now would hand back an empty record.
+                    if record_depth == 0:
+                        # Nothing open: safe to release immediately.
+                        self._release(elem)
+                    elif depth == record_depth:
+                        # The record itself. Yield first, release after the consumer
+                        # has moved on.
+                        record_depth = 0
+                        matched += 1
+                        yield elem
+                        self._release(elem)
+                    # depth > record_depth means we are inside the open record;
+                    # releasing a descendant now would hand back an empty record.
 
-                stack.pop()
+                    if mismatch_depth == depth:
+                        mismatch_depth = 0
+                    depth -= 1
+            else:
+                record_depth = 0
+                # Qualified tags of the elements currently open, outermost first.
+                # lxml's iterparse emits no events for comments or processing
+                # instructions, so every event we see corresponds to exactly one
+                # element and the stack stays aligned with the document structure.
+                # Memory: O(document depth).
+                stack: list[str] = []
+                for event, elem in context:
+                    if event == "start":
+                        stack.append(elem.tag)
+                        if record_depth == 0 and self._matches(stack):
+                            record_depth = len(stack)
+                        continue
+
+                    # The element that is ending was pushed at its own start, and
+                    # every descendant has already ended and popped, so the stack
+                    # height *is* this element's depth.
+                    depth = len(stack)
+                    if record_depth == 0:
+                        # Nothing open: safe to release immediately.
+                        self._release(elem)
+                    elif depth == record_depth:
+                        # The record itself. Yield first, release after the consumer
+                        # has moved on.
+                        record_depth = 0
+                        matched += 1
+                        yield elem
+                        self._release(elem)
+                    # depth > record_depth means we are inside the open record;
+                    # releasing a descendant now would hand back an empty record.
+
+                    stack.pop()
 
         if matched == 0:
-            mode = "root-anchored" if self._spec.anchored else "any-ancestor"
-            raise RecordPathError(
-                f"record_path {self._record_path!r} matched 0 elements in {self._source} "
-                f"(resolved chain: {list(self._spec.chain)!r}, mode: {mode}). The full "
-                f"ancestor chain must match, not just the final segment; a path starting "
-                f"with '/' must match from the document root, and '//' means any "
-                f"ancestors. If the document uses a namespace, pass `namespaces=` "
-                f"(use '' as the key for a default namespace)."
-            )
+            raise self._no_match_error()

@@ -36,15 +36,15 @@ from lxml import etree
 from gigaxml.fields import normalize_text
 from gigaxml.inspection.candidates import score_candidates
 from gigaxml.inspection.inference import _namespaces_for, _ValueCollector
-from gigaxml.inspection.models import InspectionReport, PathEntry
+from gigaxml.inspection.models import (
+    DEFAULT_MAX_DEPTH,
+    DEFAULT_MAX_PATHS,
+    DEFAULT_VALUE_SAMPLE_RECORDS,
+    InspectionReport,
+    PathEntry,
+)
 
 __all__ = ["DEFAULT_MAX_DEPTH", "DEFAULT_MAX_PATHS", "inspect_document"]
-
-#: Distinct paths tracked before the table stops growing. See the module docstring.
-DEFAULT_MAX_PATHS: Final = 10_000
-
-#: Nesting depth beyond which paths are counted but not tracked.
-DEFAULT_MAX_DEPTH: Final = 32
 
 #: Candidates reported. Enough to cover a document with several record kinds.
 _MAX_CANDIDATES: Final = 10
@@ -211,6 +211,46 @@ def _open_binary(source: str | Path | IO[bytes]) -> IO[bytes]:
     return path.open("rb")
 
 
+class _CountingReader:
+    """Count bytes read from a binary stream and optionally stop at a byte limit.
+
+    Returning ``b""`` at the limit makes the parser see EOF; a truncated document then
+    raises ``XMLSyntaxError``, which :func:`inspect_document` treats as the sample
+    boundary when ``hit_limit`` is set. The wrapper only reads one extra byte to tell
+    "the file ended exactly at the limit" from "there is more data".
+    """
+
+    def __init__(self, stream: IO[bytes], limit: int | None = None) -> None:
+        self._stream = stream
+        self._limit = limit
+        self._remaining = limit
+        self.bytes_read = 0
+        self.hit_limit = False
+        self.exhausted = False
+
+    def read(self, size: int = -1) -> bytes:
+        if self._limit is not None and self._remaining <= 0:
+            extra = self._stream.read(1)
+            if extra:
+                self.hit_limit = True
+            else:
+                self.exhausted = True
+            return b""
+        if self._limit is not None and (size is None or size < 0 or size > self._remaining):
+            size = self._remaining
+        data = self._stream.read(size)
+        if not data:
+            self.exhausted = True
+            return b""
+        self.bytes_read += len(data)
+        if self._limit is not None:
+            self._remaining -= len(data)
+        return data
+
+    def close(self) -> None:
+        self._stream.close()
+
+
 def _release(elem: etree._Element) -> None:
     """Drop a finished element and unlink its consumed siblings.
 
@@ -261,6 +301,9 @@ def inspect_document(
     max_paths: int = DEFAULT_MAX_PATHS,
     max_depth: int = DEFAULT_MAX_DEPTH,
     collect_values: bool = False,
+    value_sample_records: int | None = DEFAULT_VALUE_SAMPLE_RECORDS,
+    sample_bytes: int | None = None,
+    sample_records: int | None = None,
     max_candidates: int = _MAX_CANDIDATES,
 ) -> InspectionReport:
     """Walk ``source`` once and report its structure.
@@ -274,6 +317,16 @@ def inspect_document(
         max_depth: nesting depth beyond which paths are counted but not tracked.
         collect_values: sample field values, for ``--infer-types``. Off by default:
             it costs a text read per leaf, and nothing else needs it.
+        value_sample_records: when ``collect_values`` is on, sample only the first
+            N occurrences of each path (default 2,000). ``None`` samples the whole
+            document (``--infer-types-all``). Per-slot and per-document value caps
+            still apply.
+        sample_bytes: optional opt-in preliminary scan: stop after reading this many
+            bytes from the stream. The report is marked ``preliminary`` and
+            ``complete=False`` when the boundary was reached.
+        sample_records: optional opt-in preliminary scan: stop after this many
+            occurrences of the first repeating structured path. The report is marked
+            ``preliminary`` and ``complete=False`` when the boundary was reached.
         max_candidates: how many ranked candidates to keep.
 
     Returns:
@@ -281,8 +334,17 @@ def inspect_document(
 
     Raises:
         OSError: the file cannot be read.
-        lxml.etree.XMLSyntaxError: the document is not well-formed XML.
+        lxml.etree.XMLSyntaxError: the document is not well-formed XML (unless the
+            error is the expected EOF of a byte-limited preliminary scan).
+        ValueError: a sample limit is not positive.
     """
+    if sample_bytes is not None and sample_bytes < 1:
+        raise ValueError(f"sample_bytes must be at least 1, got {sample_bytes}")
+    if sample_records is not None and sample_records < 1:
+        raise ValueError(f"sample_records must be at least 1, got {sample_records}")
+    if value_sample_records is not None and value_sample_records < 1:
+        raise ValueError(f"value_sample_records must be at least 1, got {value_sample_records}")
+
     is_stream = hasattr(source, "read")
     location = Path("<stream>") if is_stream else Path(source)
     # A stream has no length to stat, and the walk is streaming precisely so that it
@@ -300,6 +362,9 @@ def inspect_document(
     depth_truncated = False
     unmapped: set[str] = set()
     collector = _ValueCollector()
+    record_guess: str | None = None
+    stopped_early = False
+    limited: _CountingReader | None = None
 
     stack_tags: list[str] = []
     stack_paths: list[str] = []
@@ -314,6 +379,9 @@ def inspect_document(
         stream = _open_binary(source)
         if not is_stream:
             owned.enter_context(closing(stream))
+        if sample_bytes is not None or sample_records is not None:
+            limited = _CountingReader(stream, sample_bytes)
+            stream = limited
         context = etree.iterparse(
             stream,
             events=("start", "end", "start-ns"),
@@ -326,88 +394,118 @@ def inspect_document(
             huge_tree=False,
         )
 
-        for event, payload in context:
-            if event == "start-ns":
-                prefix, uri = payload
-                pending_ns.append((str(prefix), str(uri)))
-                continue
-
-            if event == "start":
-                elements_seen += 1
-                mark = scope.mark()
-                for prefix, uri in pending_ns:
-                    scope.declare(prefix, uri)
-                pending_ns.clear()
-                scope_marks.append(mark)
-
-                tag = payload.tag
-                segment, prefix, uri = _segment(tag, scope)
-                if prefix is None and uri is not None:
-                    unmapped.add(uri)
-                parent_path = stack_paths[-1] if stack_paths else ""
-                full_path = f"{parent_path}/{segment}"
-
-                stack_tags.append(tag)
-                stack_paths.append(full_path)
-                stack_segments.append(segment)
-                open_children.append(set())
-                if len(open_children) >= 2:
-                    open_children[-2].add(segment)
-                    # The parent's generated fields include this child, so the
-                    # parent must know which namespace the child's segment used.
-                    parent_accumulator = accumulators.get(parent_path)
-                    if parent_accumulator is not None:
-                        parent_accumulator.note_namespace(prefix, uri)
-
-                depth = len(stack_tags)
-                max_depth_seen = max(max_depth_seen, depth)
-                if depth > max_depth:
-                    depth_truncated = True
+        try:
+            for event, payload in context:
+                if event == "start-ns":
+                    prefix, uri = payload
+                    pending_ns.append((str(prefix), str(uri)))
                     continue
 
-                accumulator = accumulators.get(full_path)
-                if accumulator is None:
-                    if len(accumulators) >= max_paths:
-                        untracked_occurrences += 1
-                        if len(untracked_examples) < _MAX_UNTRACKED_EXAMPLES:
-                            untracked_examples.append(full_path)
+                if event == "start":
+                    elements_seen += 1
+                    mark = scope.mark()
+                    for prefix, uri in pending_ns:
+                        scope.declare(prefix, uri)
+                    pending_ns.clear()
+                    scope_marks.append(mark)
+
+                    tag = payload.tag
+                    segment, prefix, uri = _segment(tag, scope)
+                    if prefix is None and uri is not None:
+                        unmapped.add(uri)
+                    parent_path = stack_paths[-1] if stack_paths else ""
+                    full_path = f"{parent_path}/{segment}"
+
+                    stack_tags.append(tag)
+                    stack_paths.append(full_path)
+                    stack_segments.append(segment)
+                    open_children.append(set())
+                    if len(open_children) >= 2:
+                        open_children[-2].add(segment)
+                        # The parent's generated fields include this child, so the
+                        # parent must know which namespace the child's segment used.
+                        parent_accumulator = accumulators.get(parent_path)
+                        if parent_accumulator is not None:
+                            parent_accumulator.note_namespace(prefix, uri)
+
+                    depth = len(stack_tags)
+                    max_depth_seen = max(max_depth_seen, depth)
+                    if depth > max_depth:
+                        depth_truncated = True
                         continue
-                    accumulator = _PathAccumulator(full_path, depth)
-                    accumulators[full_path] = accumulator
-                accumulator.count += 1
-                accumulator.note_namespace(prefix, uri)
-                for raw_name in payload.attrib:
-                    name, attribute_prefix, attribute_uri = _segment(raw_name, scope)
-                    accumulator.attributes.add(f"@{name}")
-                    # An attribute's own prefix has to be registered exactly as an
-                    # element's does. `@dc:creator` is only usable in a generated
-                    # config if `dc` reaches the namespaces block, and the attribute
-                    # is the only place that prefix ever appears.
-                    accumulator.note_namespace(attribute_prefix, attribute_uri)
-                continue
 
-            # --- end ---
-            children = open_children.pop()
-            full_path = stack_paths.pop()
-            segment = stack_segments.pop()
-            stack_tags.pop()
-            mark = scope_marks.pop()
+                    accumulator = accumulators.get(full_path)
+                    if accumulator is None:
+                        if len(accumulators) >= max_paths:
+                            untracked_occurrences += 1
+                            if len(untracked_examples) < _MAX_UNTRACKED_EXAMPLES:
+                                untracked_examples.append(full_path)
+                            continue
+                        accumulator = _PathAccumulator(full_path, depth)
+                        accumulators[full_path] = accumulator
+                    accumulator.count += 1
+                    accumulator.note_namespace(prefix, uri)
+                    for raw_name in payload.attrib:
+                        name, attribute_prefix, attribute_uri = _segment(raw_name, scope)
+                        accumulator.attributes.add(f"@{name}")
+                        # An attribute's own prefix has to be registered exactly as an
+                        # element's does. `@dc:creator` is only usable in a generated
+                        # config if `dc` reaches the namespaces block, and the attribute
+                        # is the only place that prefix ever appears.
+                        accumulator.note_namespace(attribute_prefix, attribute_uri)
+                    continue
 
-            accumulator = accumulators.get(full_path)
-            if accumulator is not None:
-                accumulator.add_shape(frozenset(children))
-                accumulator.children.update(children)
-                if collect_values:
-                    if not children and stack_paths:
-                        collector.add(stack_paths[-1], segment, normalize_text(payload))
-                    for raw_name, value in payload.attrib.items():
-                        name, _, _ = _segment(raw_name, scope)
-                        collector.add(full_path, f"@{name}", " ".join(value.split()))
+                # --- end ---
+                children = open_children.pop()
+                full_path = stack_paths.pop()
+                segment = stack_segments.pop()
+                stack_tags.pop()
+                mark = scope_marks.pop()
 
-            # The element's own namespace declarations are in scope for its own
-            # attributes, so the scope is released only once they have been read.
-            scope.release(mark)
-            _release(payload)
+                accumulator = accumulators.get(full_path)
+                if accumulator is not None:
+                    accumulator.add_shape(frozenset(children))
+                    accumulator.children.update(children)
+                    if collect_values:
+                        sample_this = (
+                            value_sample_records is None
+                            or accumulator.count <= value_sample_records
+                        )
+                        if sample_this:
+                            if not children and stack_paths:
+                                collector.add(stack_paths[-1], segment, normalize_text(payload))
+                            for raw_name, value in payload.attrib.items():
+                                name, _, _ = _segment(raw_name, scope)
+                                collector.add(full_path, f"@{name}", " ".join(value.split()))
+                    if (
+                        sample_records is not None
+                        and record_guess is None
+                        and accumulator.children
+                        and (
+                            accumulator.count >= 2
+                            or (sample_records == 1 and accumulator.depth > 1)
+                        )
+                    ):
+                        record_guess = full_path
+                    if (
+                        sample_records is not None
+                        and record_guess == full_path
+                        and accumulator.count >= sample_records
+                    ):
+                        stopped_early = True
+                        scope.release(mark)
+                        _release(payload)
+                        break
+
+                # The element's own namespace declarations are in scope for its own
+                # attributes, so the scope is released only once they have been read.
+                scope.release(mark)
+                _release(payload)
+        except etree.XMLSyntaxError:
+            if limited is not None and limited.hit_limit:
+                stopped_early = True
+            else:
+                raise
 
     entries = tuple(sorted(accumulators.values(), key=lambda acc: (-acc.count, acc.path)))
     frozen = tuple(entry.freeze() for entry in entries)
@@ -415,6 +513,29 @@ def inspect_document(
     # judgement. One named call, so that "the scanner does no scoring" is something a
     # test can read off this file rather than something this file's docstring claims.
     candidates = score_candidates(frozen, limit=max_candidates, accumulators=accumulators)
+
+    top_path = candidates[0].path if candidates else (frozen[0].path if frozen else None)
+    top_count = (
+        accumulators[top_path].count if top_path is not None and top_path in accumulators else 0
+    )
+    if collect_values:
+        if value_sample_records is None:
+            sampled_value_records = top_count
+            any_cut = False
+        else:
+            sampled_value_records = min(top_count, value_sample_records)
+            any_cut = any(acc.count > value_sample_records for acc in accumulators.values())
+        value_sampling: dict[str, object] = {
+            "bounded": value_sample_records is not None,
+            "sampled_records": sampled_value_records,
+            "sample_limit": value_sample_records,
+            "complete": (not any_cut) and (not collector.truncated) and (not stopped_early),
+        }
+    else:
+        value_sampling = {}
+    sampling_requested = sample_bytes is not None or sample_records is not None
+    report_sampled_records = top_count if sampling_requested else None
+    report_sampled_bytes = limited.bytes_read if limited is not None else None
 
     return InspectionReport(
         source=str(source),
@@ -434,4 +555,9 @@ def inspect_document(
         candidates=candidates,
         value_samples=collector.freeze() if collect_values else {},
         values_truncated=collector.truncated,
+        value_sampling=value_sampling,
+        preliminary=stopped_early,
+        complete=not stopped_early,
+        sampled_bytes=report_sampled_bytes,
+        sampled_records=report_sampled_records,
     )

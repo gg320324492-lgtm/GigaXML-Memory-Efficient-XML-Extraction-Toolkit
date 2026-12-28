@@ -8,11 +8,11 @@ callbacks do nothing but append to a list and set a flag, and a timer on the UI 
 drains them. The same applies to quitting: calling ``app.quit()`` from the reader thread
 leaves the window on screen forever.
 
-**Where the total comes from.** ``inspect --json`` reports an exact record count per
-candidate. When there is one, the bar has a denominator. When there is not -- the user
-typed a record path by hand, or the probe has not finished -- the panel shows counts and
-no percentage. A guessed denominator produces a bar that fills at the wrong speed, which
-is worse than a bar that only counts.
+**Where the total comes from.** The shared analysis report carries an exact record count
+per candidate. When the record path matches one, the bar has a denominator. When there is
+no report, or the path is not in it -- the user typed a path by hand -- the panel shows
+counts and no percentage. A guessed denominator produces a bar that fills at the wrong
+speed, which is worse than a bar that only counts.
 """
 
 from __future__ import annotations
@@ -41,8 +41,8 @@ from PySide6.QtWidgets import (
 )
 
 from gigaxml.checkpoint import CHECKPOINT_FILENAME, Checkpoint, CheckpointError, read_checkpoint
-from gigaxml.config import ConfigError, load_config, parse_config
-from gigaxml.errors import GigaXMLError
+from gigaxml.config_shape import load_config, parse_config
+from gigaxml.errors import ConfigError, GigaXMLError
 from gigaxml.gui.cli_process import CliProcess, RunResult
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.job_history import HistoryEntry
@@ -115,6 +115,11 @@ class ExecutionPanel(QWidget):
         self._total: int | None = None
         self._batch_size: int | None = None
         self._probe: CliProcess | None = None
+        #: The shared analysis report; the total is read from it, never probed.
+        self._report: object | None = None
+        #: Whether the user chose the config themselves, so a fields-panel update must not
+        #: overwrite it.
+        self._config_user_set = False
         #: What the user last chose for ``on_error``, or ``None`` if they have not chosen.
         #: Distinct from the dropdown's current value on purpose -- see `_note_the_override`.
         self._user_on_error: str | None = None
@@ -162,16 +167,18 @@ class ExecutionPanel(QWidget):
         # Typing a path and leaving the field is the other way a config is chosen, and it has
         # to sync the policy too. ``editingFinished`` rather than ``textChanged``: the latter
         # fires per keystroke, so every prefix of the path would be a load attempt.
+        self._config.editingFinished.connect(self._note_user_config)
         self._config.editingFinished.connect(self._sync_on_error_with_config)
 
         self._record_path = QLineEdit(self)
         self._record_path.setPlaceholderText("/catalog/products/product")
         self._record_path.setToolTip(
             tr(
-                "Used only to find the total for the progress bar, by asking `inspect`. "
+                "Used only to find the total for the progress bar, from the analysis report. "
                 "The extraction itself takes the record path from the config."
             )
         )
+        self._record_path.textChanged.connect(self._update_total_from_report)
         source_form.addRow(tr("Record path (for the total)"), self._record_path)
         layout.addWidget(source_box)
 
@@ -382,8 +389,7 @@ class ExecutionPanel(QWidget):
             self, tr("Choose a document"), "", tr("XML documents (*.xml *.xml.gz);;All files (*)")
         )
         if chosen:
-            self._source.setText(chosen)
-            self._probe_total()
+            self.set_source(chosen)
 
     def _choose_config(self) -> None:
         chosen, _ = QFileDialog.getOpenFileName(
@@ -401,35 +407,49 @@ class ExecutionPanel(QWidget):
 
     # -- the total ---------------------------------------------------------
 
-    def _probe_total(self) -> None:
-        """Ask ``inspect`` for the exact record count, in the background.
+    def set_source(self, path: str | Path | None) -> None:
+        """Point the panel at a document, clearing a report that belonged to another one."""
+        text = "" if path is None else str(path)
+        self._source.setText(text)
+        report = self._report
+        if report is not None and str(getattr(report, "source", "")) != text:
+            self._report = None
+        self._update_total_from_report()
 
-        Nothing here guesses. If the probe cannot run, or does not find the path the
-        user named, the total stays unknown and the bar shows counts only.
-        """
-        source = self._source.text().strip()
+    def set_report(self, report: object | None) -> None:
+        """Take the shared analysis report; the total is read from it, never probed."""
+        self._report = report
+        if report is not None and not self._record_path.text().strip():
+            candidates = getattr(report, "candidates", ())
+            if candidates:
+                self._record_path.setText(candidates[0].path)
+        self._update_total_from_report()
+
+    def set_record_path(self, path: str | None) -> None:
+        """Set the record path whose count drives the bar."""
+        self._record_path.setText(path or "")
+
+    def _update_total_from_report(self) -> None:
+        """Recompute the denominator from the shared report, or leave it unknown."""
+        report = self._report
         record_path = self._record_path.text().strip()
-        if not source or not record_path:
-            return
-        self._total = None
+        total: int | None = None
+        if report is not None and record_path:
+            for candidate in getattr(report, "candidates", ()):
+                if getattr(candidate, "path", None) == record_path:
+                    count = getattr(candidate, "count", None)
+                    if isinstance(count, int) and not isinstance(count, bool):
+                        total = count
+                    break
+        self._total = total
 
-        def finished(run: RunResult) -> None:
-            # Reader thread. Parse here -- it is pure -- but touch no widgets.
-            if run.summary is None:
-                return
-            for candidate in run.summary.get("candidates", []):
-                if isinstance(candidate, dict) and candidate.get("path") == record_path:
-                    count = candidate.get("count")
-                    if isinstance(count, int):
-                        self._total = count
-                    return
+    def _probe_total(self) -> None:
+        """Recompute the total from the shared report.
 
-        probe = CliProcess(
-            ["inspect", source, "--json"],
-            on_finished=finished,
-        )
-        self._probe = probe
-        probe.start()
+        Kept as the method the window and older tests call; it no longer starts an
+        ``inspect`` child. Without a report the total stays unknown (indeterminate).
+        """
+        self._update_total_from_report()
 
     def total(self) -> int | None:
         """The denominator for the bar, or ``None`` when it is not known."""
@@ -748,6 +768,7 @@ class ExecutionPanel(QWidget):
             return tr("That report does not say where its parts are.")
 
         self._source.setText(str(entry.source))
+        self._config_user_set = True
         self._config.setText(str(config))
         self._output.setText(str(output))
         if entry.checkpoint_every is not None:
@@ -835,6 +856,18 @@ class ExecutionPanel(QWidget):
 
     # -- following the config's policy -------------------------------------
 
+    def _note_user_config(self) -> None:
+        if self._config.text().strip():
+            self._config_user_set = True
+
+    def follow_config(self, path: str | Path | None) -> None:
+        """Follow the config generated by the fields panel unless the user chose one."""
+        if path is None:
+            return
+        if self._config_user_set and self._config.text().strip():
+            return
+        self._config.setText(str(path))
+
     def set_config(self, path: str | Path) -> None:
         """Choose a config file, and follow the ``on_error`` it asks for.
 
@@ -845,6 +878,7 @@ class ExecutionPanel(QWidget):
         someone changing the dropdown afterwards -- which is deliberate, and which the line
         under it then states with both values.
         """
+        self._config_user_set = True
         self._config.setText(str(path))
         self._sync_on_error_with_config()
 

@@ -1,0 +1,82 @@
+{
+  "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+  "size_bytes": 423048772,
+  "full_end_no_cleanup": {
+    "experiment": "full_end_no_cleanup",
+    "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+    "elapsed_seconds": 13.055,
+    "events": 14558756,
+    "records": 0,
+    "records_per_s": 0.0,
+    "sha256": null,
+    "baseline_mb": 27.27,
+    "peak_mb": 5084.59,
+    "delta_mb": 5057.32,
+    "output_bytes": null
+  },
+  "tag_filtered_clear": {
+    "experiment": "tag_filtered_clear",
+    "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+    "elapsed_seconds": 6.231,
+    "events": 1164800,
+    "records": 1164800,
+    "records_per_s": 186950.2,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "baseline_mb": 27.22,
+    "peak_mb": 401.62,
+    "delta_mb": 374.41,
+    "output_bytes": null
+  },
+  "tag_filtered_direct": {
+    "experiment": "tag_filtered_direct",
+    "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+    "elapsed_seconds": 15.23,
+    "events": 1164800,
+    "records": 1164800,
+    "records_per_s": 76480.1,
+    "sha256": "d8dcdcde356fbfbf951462f1017767b2299cfa9ad29b8d9414ae8cc62d591f8a",
+    "baseline_mb": 27.25,
+    "peak_mb": 401.71,
+    "delta_mb": 374.46,
+    "output_bytes": null
+  },
+  "tag_filtered_direct_csv": {
+    "experiment": "tag_filtered_direct_csv",
+    "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+    "elapsed_seconds": 16.15,
+    "events": 1164800,
+    "records": 1164800,
+    "records_per_s": 72125.9,
+    "sha256": "d8dcdcde356fbfbf951462f1017767b2299cfa9ad29b8d9414ae8cc62d591f8a",
+    "baseline_mb": 27.18,
+    "peak_mb": 401.56,
+    "delta_mb": 374.38,
+    "output_bytes": 76331907
+  },
+  "current_reader_direct": {
+    "experiment": "current_reader_direct",
+    "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+    "elapsed_seconds": 20.611,
+    "events": 0,
+    "records": 1164800,
+    "records_per_s": 56513.2,
+    "sha256": "d8dcdcde356fbfbf951462f1017767b2299cfa9ad29b8d9414ae8cc62d591f8a",
+    "baseline_mb": 27.06,
+    "peak_mb": 29.4,
+    "delta_mb": 2.34,
+    "output_bytes": null
+  },
+  "current_reader_direct_csv": {
+    "experiment": "current_reader_direct_csv",
+    "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+    "elapsed_seconds": 23.084,
+    "events": 0,
+    "records": 1164800,
+    "records_per_s": 50459.5,
+    "sha256": "d8dcdcde356fbfbf951462f1017767b2299cfa9ad29b8d9414ae8cc62d591f8a",
+    "baseline_mb": 27.19,
+    "peak_mb": 29.54,
+    "delta_mb": 2.35,
+    "output_bytes": 76331907
+  }
+}

@@ -43,7 +43,7 @@ from gigaxml.checkpoint import (
     CheckpointError,
     read_checkpoint,
 )
-from gigaxml.run import DEFAULT_RUN_REPORT_FILENAME
+from gigaxml.run_shape import DEFAULT_RUN_REPORT_FILENAME
 
 __all__ = [
     "DEFAULT_HISTORY_LIMIT",

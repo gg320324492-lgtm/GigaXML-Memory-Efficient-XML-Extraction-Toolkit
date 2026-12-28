@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib
 import os
 import signal
 import sys
@@ -28,31 +29,41 @@ import traceback
 from collections.abc import Callable, Sequence
 from typing import Final
 
-from lxml import etree
-
 from gigaxml import __version__
-from gigaxml.checkpoint import config_identity as _config_identity
-from gigaxml.checkpoint import source_identity as _source_identity
-from gigaxml.cli_pkg import common, extract_cmd, generate_cmd, inspect_cmd, sample_cmd
 from gigaxml.errors import GigaXMLError, RunInterruptedError
-from gigaxml.inspect import DEFAULT_MAX_DEPTH, DEFAULT_MAX_PATHS
-from gigaxml.run import PROGRESS_EVERY_DEFAULT
-from gigaxml.run import peak_rss_mb as _peak_rss_mb
-from gigaxml.writers import BATCH_SIZE_WARN_THRESHOLD, DEFAULT_BATCH_SIZE, WriterFormat
+from gigaxml.run_shape import PROGRESS_EVERY_DEFAULT
+from gigaxml.run_shape import status_for as _status_for  # noqa: F401
 
-#: Re-exported so the M6 exit-code suite keeps patching the name it patches. The
-#: handler itself is looked up on the module at parse time (see the import note),
-#: so this alias is what a reader finds, not what dispatch uses.
-_status_for = common.status_for
-_environment_fields = common.environment_fields
-_identity_or_reason = common.identity_or_reason
-_schema_report_identity = common.schema_report_identity
-_run_report_payload = common.run_report_payload
-_write_run_report = common.write_run_report
-_write_report_safely = common.write_report_safely
-source_identity = _source_identity
-peak_rss_mb = _peak_rss_mb
-config_identity = _config_identity
+#: Compatibility aliases that used to be imported at module scope. They are resolved
+#: lazily so importing ``gigaxml.cli`` does not import the command handlers, the
+#: checkpoint layer or the run-report helpers (and their parser/config dependencies)
+#: until a command or a caller actually asks for one.
+_LAZY_ALIASES: Final = {
+    "_environment_fields": ("gigaxml.cli_pkg.common", "environment_fields"),
+    "_identity_or_reason": ("gigaxml.cli_pkg.common", "identity_or_reason"),
+    "_schema_report_identity": ("gigaxml.cli_pkg.common", "schema_report_identity"),
+    "_run_report_payload": ("gigaxml.cli_pkg.common", "run_report_payload"),
+    "_write_run_report": ("gigaxml.cli_pkg.common", "write_run_report"),
+    "_write_report_safely": ("gigaxml.cli_pkg.common", "write_report_safely"),
+    "source_identity": ("gigaxml.checkpoint", "source_identity"),
+    "config_identity": ("gigaxml.checkpoint", "config_identity"),
+    "peak_rss_mb": ("gigaxml.run_metrics", "peak_rss_mb"),
+    "_source_identity": ("gigaxml.checkpoint", "source_identity"),
+    "_config_identity": ("gigaxml.checkpoint", "config_identity"),
+    "_peak_rss_mb": ("gigaxml.run_metrics", "peak_rss_mb"),
+}
+
+
+def __getattr__(name: str) -> object:
+    """Resolve the compatibility aliases on first access."""
+    target = _LAZY_ALIASES.get(name)
+    if target is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module_name, attribute = target
+    value = getattr(importlib.import_module(module_name), attribute)
+    globals()[name] = value
+    return value
+
 
 __all__ = [
     "DEBUG_ENV_VAR",
@@ -68,6 +79,13 @@ __all__ = [
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the top-level argument parser."""
+    from gigaxml.inspection.models import (
+        DEFAULT_MAX_DEPTH,
+        DEFAULT_MAX_PATHS,
+        DEFAULT_VALUE_SAMPLE_RECORDS,
+    )
+    from gigaxml.writers import BATCH_SIZE_WARN_THRESHOLD, DEFAULT_BATCH_SIZE, WriterFormat
+
     parser = argparse.ArgumentParser(
         prog="gigaxml",
         description="Memory-efficient XML extraction toolkit.",
@@ -274,9 +292,52 @@ def build_parser() -> argparse.ArgumentParser:
         "--infer-types",
         action="store_true",
         help=(
-            "With --generate-config, narrow int/float/bool/date from sampled values. "
-            "Off by default: the default product is all string, which is lossless. "
-            "`decimal` is never inferred."
+            "With --generate-config or --json, narrow int/float/bool/date from the "
+            f"first {DEFAULT_VALUE_SAMPLE_RECORDS:,} sampled records per path (bounded; "
+            "adjust the generated types by hand if the tail differs). Off by default: "
+            "the default product is all string, which is lossless. `decimal` is never "
+            "inferred. Use --infer-types-all for the whole document."
+        ),
+    )
+    inspect.add_argument(
+        "--infer-types-all",
+        action="store_true",
+        help=(
+            "Like --infer-types, but sample every record instead of the first bounded "
+            "sample. Slower on large documents; the generated config says the types "
+            "come from the whole document."
+        ),
+    )
+    inspect.add_argument(
+        "--infer-types-sample",
+        type=_positive_int,
+        metavar="N",
+        default=DEFAULT_VALUE_SAMPLE_RECORDS,
+        help=(
+            f"Records per path sampled by --infer-types (default "
+            f"{DEFAULT_VALUE_SAMPLE_RECORDS:,}). Ignored by --infer-types-all."
+        ),
+    )
+    inspect.add_argument(
+        "--sample-bytes",
+        type=_positive_bytes,
+        metavar="M",
+        default=None,
+        help=(
+            "Preliminary scan: stop after reading M bytes (accepts suffixes such as "
+            "10MB or 10MiB). The report is marked preliminary and complete: false; "
+            "counts and candidates are not a census of the document."
+        ),
+    )
+    inspect.add_argument(
+        "--sample-records",
+        type=_positive_int,
+        metavar="N",
+        default=None,
+        help=(
+            "Preliminary scan: stop after N occurrences of the first repeating "
+            "structured path. The report is marked preliminary and complete: false; "
+            "counts and candidates are not a census of the document."
         ),
     )
     inspect.set_defaults(handler=_handle_inspect)
@@ -362,19 +423,19 @@ def _handle_extract(args: argparse.Namespace) -> int:
     the run would report success while the test believed it had forced a failure.
     Measured, not assumed: patching the module attribute reached nothing here.
     """
-    return extract_cmd._handle_extract(args)
+    return importlib.import_module("gigaxml.cli_pkg.extract_cmd")._handle_extract(args)
 
 
 def _handle_generate(args: argparse.Namespace) -> int:
-    return generate_cmd.handle_generate(args)
+    return importlib.import_module("gigaxml.cli_pkg.generate_cmd").handle_generate(args)
 
 
 def _handle_inspect(args: argparse.Namespace) -> int:
-    return inspect_cmd.handle_inspect(args)
+    return importlib.import_module("gigaxml.cli_pkg.inspect_cmd").handle_inspect(args)
 
 
 def _handle_sample(args: argparse.Namespace) -> int:
-    return sample_cmd.handle_sample(args)
+    return importlib.import_module("gigaxml.cli_pkg.sample_cmd").handle_sample(args)
 
 
 def _positive_int(text: str) -> int:
@@ -386,6 +447,34 @@ def _positive_int(text: str) -> int:
     if value < 1:
         raise argparse.ArgumentTypeError(f"must be at least 1, got {value}")
     return value
+
+
+def _positive_bytes(text: str) -> int:
+    """An ``argparse`` type for a positive byte count with an optional suffix."""
+    raw = text.strip().lower()
+    multipliers = (
+        ("gib", 1024**3),
+        ("gb", 1000**3),
+        ("mib", 1024**2),
+        ("mb", 1000**2),
+        ("kib", 1024),
+        ("kb", 1000),
+        ("b", 1),
+    )
+    number = raw
+    multiplier = 1
+    for suffix, factor in multipliers:
+        if raw.endswith(suffix):
+            number = raw[: -len(suffix)].strip()
+            multiplier = factor
+            break
+    try:
+        value = int(number)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a byte count") from exc
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1 byte, got {value}")
+    return value * multiplier
 
 
 def _install_interrupt_handlers() -> Callable[[], None]:
@@ -526,6 +615,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     this dispatches to, and every byte of output, every file written and every report
     field comes from there.
     """
+    if (
+        argv == ["--version"]
+        or argv == ("--version",)
+        or (argv is None and sys.argv[1:] == ["--version"])
+    ):
+        print(f"gigaxml {__version__}")
+        return EXIT_OK
     args = build_parser().parse_args(argv)
     handler: Callable[[argparse.Namespace], int] = args.handler
     restore_signals = _install_interrupt_handlers()
@@ -553,9 +649,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             # tool should still say what went wrong on one line.
             print(f"error: {exc}", file=sys.stderr)
             return EXIT_ERROR
-        except etree.XMLSyntaxError as exc:
+        except SyntaxError as exc:
             # Malformed XML. Neither a GigaXMLError nor an OSError, but it is the most
             # likely thing to go wrong with an unknown file, and a traceback helps nobody.
+            # lxml's XMLSyntaxError is a SyntaxError subclass; check its module rather
+            # than importing lxml here so importing the CLI stays parser-free.
+            if not exc.__class__.__module__.startswith("lxml"):
+                return _report_unexpected(exc)
             print(f"error: {exc}", file=sys.stderr)
             return EXIT_ERROR
         except Exception as exc:

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from gigaxml.checkpoint import CheckpointError
 from gigaxml.errors import FieldPathError, RunInterruptedError, WriterError
 from gigaxml.gui.i18n import tr
-from gigaxml.run import QUARANTINABLE
+from gigaxml.run_shape import QUARANTINABLE
 
 __all__ = [
     "KIND_CHECKPOINT",

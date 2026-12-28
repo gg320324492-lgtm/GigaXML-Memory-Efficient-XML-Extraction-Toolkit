@@ -1,0 +1,29 @@
+{
+  "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+  "reader_write": {
+    "mode": "reader",
+    "stage": "write",
+    "elapsed_seconds": 6.46,
+    "records": 291200,
+    "rows": 291200,
+    "records_per_s": 45074.8,
+    "baseline_mb": 27.2,
+    "peak_mb": 32.32,
+    "delta_mb": 5.12,
+    "output_bytes": 18928233,
+    "output_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d"
+  },
+  "normalize_write": {
+    "mode": "normalize",
+    "stage": "write",
+    "elapsed_seconds": 5.752,
+    "records": 291200,
+    "rows": 291200,
+    "records_per_s": 50622.5,
+    "baseline_mb": 27.14,
+    "peak_mb": 32.29,
+    "delta_mb": 5.15,
+    "output_bytes": 18928233,
+    "output_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d"
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+  "size_bytes": 105544518,
+  "full_csv": {
+    "runs": [
+      {
+        "stage": "write",
+        "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "format": "csv",
+        "batch_size": 5000,
+        "elapsed_seconds": 6.932,
+        "records": 291200,
+        "rows": 291200,
+        "checksum": 0,
+        "records_per_s": 42005.1,
+        "baseline_mb": 27.21,
+        "peak_mb": 32.18,
+        "delta_mb": 4.97,
+        "output_bytes": 18928233
+      },
+      {
+        "stage": "write",
+        "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "format": "csv",
+        "batch_size": 5000,
+        "elapsed_seconds": 7.114,
+        "records": 291200,
+        "rows": 291200,
+        "checksum": 0,
+        "records_per_s": 40932.3,
+        "baseline_mb": 27.41,
+        "peak_mb": 32.13,
+        "delta_mb": 4.71,
+        "output_bytes": 18928233
+      }
+    ],
+    "median_seconds": 7.023,
+    "median_records_per_s": 41468.7,
+    "median_peak_mb": 32.155,
+    "median_delta_mb": 4.84,
+    "output_bytes": 18928233
+  },
+  "full_jsonl": {
+    "runs": [
+      {
+        "stage": "write",
+        "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "format": "jsonl",
+        "batch_size": 5000,
+        "elapsed_seconds": 6.966,
+        "records": 291200,
+        "rows": 291200,
+        "checksum": 0,
+        "records_per_s": 41805.7,
+        "baseline_mb": 27.2,
+        "peak_mb": 32.21,
+        "delta_mb": 5.01,
+        "output_bytes": 40768191
+      },
+      {
+        "stage": "write",
+        "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "format": "jsonl",
+        "batch_size": 5000,
+        "elapsed_seconds": 6.812,
+        "records": 291200,
+        "rows": 291200,
+        "checksum": 0,
+        "records_per_s": 42748.3,
+        "baseline_mb": 27.43,
+        "peak_mb": 32.28,
+        "delta_mb": 4.84,
+        "output_bytes": 40768191
+      }
+    ],
+    "median_seconds": 6.889,
+    "median_records_per_s": 42277.0,
+    "median_peak_mb": 32.245,
+    "median_delta_mb": 4.925,
+    "output_bytes": 40768191
+  },
+  "full_parquet": {
+    "runs": [
+      {
+        "stage": "write",
+        "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "format": "parquet",
+        "batch_size": 5000,
+        "elapsed_seconds": 6.461,
+        "records": 291200,
+        "rows": 291200,
+        "checksum": 0,
+        "records_per_s": 45067.1,
+        "baseline_mb": 27.21,
+        "peak_mb": 47.99,
+        "delta_mb": 20.77,
+        "output_bytes": 5023301
+      },
+      {
+        "stage": "write",
+        "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MAV0WG8E4WDE8DGJEP01C2AX\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "format": "parquet",
+        "batch_size": 5000,
+        "elapsed_seconds": 6.272,
+        "records": 291200,
+        "rows": 291200,
+        "checksum": 0,
+        "records_per_s": 46428.8,
+        "baseline_mb": 27.35,
+        "peak_mb": 48.16,
+        "delta_mb": 20.82,
+        "output_bytes": 5023301
+      }
+    ],
+    "median_seconds": 6.367,
+    "median_records_per_s": 45747.95,
+    "median_peak_mb": 48.075,
+    "median_delta_mb": 20.795,
+    "output_bytes": 5023301
+  },
+  "writer_only_csv": {
+    "stage": "writer-only",
+    "format": "csv",
+    "rows": 291200,
+    "batch_size": 5000,
+    "elapsed_seconds": 0.608,
+    "rows_per_s": 478818.5,
+    "baseline_mb": 195.51,
+    "peak_mb": 196.67,
+    "delta_mb": 1.16,
+    "output_bytes": 18928233
+  },
+  "writer_only_jsonl": {
+    "stage": "writer-only",
+    "format": "jsonl",
+    "rows": 291200,
+    "batch_size": 5000,
+    "elapsed_seconds": 0.769,
+    "rows_per_s": 378613.3,
+    "baseline_mb": 196.19,
+    "peak_mb": 196.98,
+    "delta_mb": 0.79,
+    "output_bytes": 40768191
+  },
+  "writer_only_parquet": {
+    "stage": "writer-only",
+    "format": "parquet",
+    "rows": 291200,
+    "batch_size": 5000,
+    "elapsed_seconds": 0.583,
+    "rows_per_s": 499594.9,
+    "baseline_mb": 196.21,
+    "peak_mb": 211.54,
+    "delta_mb": 15.32,
+    "output_bytes": 5023301
+  }
+}

@@ -19,6 +19,7 @@ open a document.
 
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -44,7 +45,9 @@ from gigaxml.gui.error_advice import (
     KIND_QUARANTINE,
 )
 from gigaxml.gui.i18n import set_language, tr
+from gigaxml.gui.icons import TAB_ICON_NAMES, tab_icon
 from gigaxml.gui.job_history import HistoryEntry, JobHistory
+from gigaxml.gui.logo import logo_icon, logo_pixmap
 from gigaxml.gui.panels.batch import BatchPanel
 from gigaxml.gui.panels.document import DocumentPanel
 from gigaxml.gui.panels.errors import ErrorPanel
@@ -65,6 +68,8 @@ from gigaxml.gui.run_report import (
 from gigaxml.gui.run_state import RunState
 from gigaxml.gui.saved_configs import ConfigLibrary
 from gigaxml.gui.settings import Settings, SettingsStore
+from gigaxml.gui.theme import stylesheet as theme_stylesheet
+from gigaxml.gui.widgets import EmptyState
 
 #: The file the recent-documents list lives in, under the state directory.
 RECENT_FILES_NAME = "recent_files.json"
@@ -169,18 +174,32 @@ class MainWindow(QMainWindow):
         execute_layout.addWidget(self._execution, 1)
         execute_layout.addWidget(self._results)
         execute_layout.addWidget(self._errors)
-        for panel, title in (
-            (self._documents, tr("Document")),
-            (self._structure, tr("Structure")),
-            (self._fields, tr("Fields")),
-            (self._preview, tr("Preview")),
-            (self._execute_tab, tr("Execute")),
-            (self._batch, tr("Batch")),
-            (self._history, tr("History")),
-            (self._settings, tr("Settings")),
+        self._tab_icon_names = TAB_ICON_NAMES
+        for index, (panel, title) in enumerate(
+            (
+                (self._documents, tr("Document")),
+                (self._structure, tr("Structure")),
+                (self._fields, tr("Fields")),
+                (self._preview, tr("Preview")),
+                (self._execute_tab, tr("Execute")),
+                (self._batch, tr("Batch")),
+                (self._history, tr("History")),
+                (self._settings, tr("Settings")),
+            )
         ):
-            self._tabs.addTab(panel, title)
+            self._tabs.addTab(panel, tab_icon(self._tab_icon_names[index]), title)
+        # The window title already names the product, so the mark is the only in-app
+        # brand element: it sits at the left edge of the tab strip instead of a duplicate
+        # header row above it.
+        mark = QLabel(self)
+        mark.setObjectName("brand_mark")
+        mark.setPixmap(logo_pixmap(24))
+        mark.setFixedSize(24, 24)
+        mark.setScaledContents(True)
+        self._tabs.setCornerWidget(mark, Qt.Corner.TopLeftCorner)
         self.setCentralWidget(self._tabs)
+        self.setWindowIcon(logo_icon())
+        self._tab_actions: list[QAction] = []
 
         self._connect_panels()
         # ⑨ 设置要「真的生效」:窗口一开就把存下来的偏好应用到该应用的地方.
@@ -439,9 +458,12 @@ class MainWindow(QMainWindow):
     def _on_document_changed(self, path: str) -> None:
         self._structure.set_document(path)
         self._preview.set_source(path)
-        # The field panel needs it too: the CLI cannot write a config for a candidate
-        # without the document that candidate came from.
         self._fields.set_source(path)
+        self._fields.set_report(None)
+        self._fields.set_candidate(None, None)
+        self._fields.clear_generated_config()
+        self._execution.set_source(path)
+        self._execution.set_report(None)
         self.statusBar().showMessage(tr("opened {}").format(path), 5000)
 
     def _on_candidate_changed(self, candidate: object) -> None:
@@ -449,31 +471,37 @@ class MainWindow(QMainWindow):
 
         The number is not the row the user clicked. The candidate table sorts itself, so
         the view row and the report index are different numbers -- and it is the report
-        index, 1-based, that ``inspect --generate-config`` takes.
+        index, 1-based, that the renderer takes.
         """
         self._fields.set_candidate(candidate, self._structure.selected_candidate_index())
+        if candidate is not None:
+            self._execution.set_record_path(getattr(candidate, "path", None))
 
     def _on_report_changed(self) -> None:
-        """Give the field panel what the analysis found: namespaces and the path list.
+        """Give the panels what the analysis found: namespaces, paths and the report.
 
         The namespaces matter because a field path is resolved against them, and the path
-        list is what the path boxes complete against. Both come from the report rather
-        than from the user retyping them.
+        list is what the path boxes complete against. The execution panel reads its total
+        from the same report instead of starting another ``inspect`` child.
         """
         report = self._structure.report()
         if report is None:
             return
+        self._fields.set_report(report)
         self._fields.set_namespaces(report.namespaces)
         self._fields.set_path_choices(tuple(entry.path for entry in report.paths))
+        self._execution.set_report(report)
 
     def _on_fields_changed(self) -> None:
-        """Hand the preview a config, but only one the project has accepted.
+        """Hand the preview and execution panels the config the project accepted.
 
         A mapping the CLI would reject is not passed on: the preview would then fail with
         a message the user has already been shown, which reads as the preview being broken
-        rather than the config being wrong.
+        rather than the config being wrong. The execution panel follows the generated
+        config file until the user explicitly chooses one of their own.
         """
         self._preview.set_config(self._fields.valid_config_dict())
+        self._execution.follow_config(self._fields.generated_config_path())
 
     def _build_menus(self) -> None:
         file_menu = self.menuBar().addMenu(tr("&File"))
@@ -492,6 +520,18 @@ class MainWindow(QMainWindow):
         quit_action.setShortcut(QKeySequence.StandardKey.Quit)
         quit_action.triggered.connect(self.close)
         file_menu.addAction(quit_action)
+
+        view_menu = self.menuBar().addMenu(tr("&View"))
+        self._tab_actions = []
+        for index, name in enumerate(self._tab_icon_names):
+            action = QAction(self._tabs.tabText(index), self)
+            action.setShortcut(QKeySequence(f"Ctrl+{index + 1}"))
+            action.setIcon(tab_icon(name))
+            action.triggered.connect(
+                lambda _checked=False, page=index: self._tabs.setCurrentIndex(page)
+            )
+            view_menu.addAction(action)
+            self._tab_actions.append(action)
 
         help_menu = self.menuBar().addMenu(tr("&Help"))
         about = QAction(tr("&About"), self)
@@ -545,28 +585,46 @@ class MainWindow(QMainWindow):
         )
         self._apply_theme(settings.theme)
 
-    @staticmethod
-    def _apply_theme(theme: str) -> None:
-        """Switch the palette, or ask the platform what the platform is doing.
+    def _apply_theme(self, theme: str) -> None:
+        """Apply the GigaXML style sheet in the chosen light or dark palette.
 
-        ``system`` is the default and means "leave it alone": a window that ignores the
-        rest of the desktop is a window people turn off.
+        ``system`` is the default: it asks the platform which colour scheme it is in and
+        paints the matching GigaXML palette. The application style sheet is what carries
+        the C1/C4 look (cool canvas, hairline cards, teal accent), so it is applied for
+        every choice rather than only the explicit ones.
         """
-        if theme == "system":
-            return
         app = QApplication.instance()
         if app is None:
             return
-        if not hasattr(app, "setStyle") or not hasattr(app, "styleHints"):
-            return
-        try:
-            app.styleHints().setColorScheme(
-                Qt.ColorScheme.Dark if theme == "dark" else Qt.ColorScheme.Light
-            )
-        except (AttributeError, RuntimeError):
-            # An older Qt without ColorScheme, or one that will not let us switch. Either
-            # way the answer is to carry on, not to stop the window opening.
-            return
+        dark = theme == "dark"
+        if theme == "system":
+            try:
+                scheme = app.styleHints().colorScheme()
+                if scheme == Qt.ColorScheme.Dark:
+                    dark = True
+                elif scheme == Qt.ColorScheme.Light:
+                    dark = False
+                else:
+                    dark = app.palette().window().color().lightness() < 128
+            except (AttributeError, RuntimeError):
+                dark = False
+        elif hasattr(app, "setStyle") and hasattr(app, "styleHints"):
+            with contextlib.suppress(AttributeError, RuntimeError):
+                # An older Qt without ColorScheme, or one that will not let us switch.
+                # The style sheet below still carries the palette, so carry on.
+                app.styleHints().setColorScheme(
+                    Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light
+                )
+        if hasattr(app, "setStyleSheet"):
+            app.setStyleSheet(theme_stylesheet(dark))
+        self._apply_tab_icons(dark)
+        for empty in self.findChildren(EmptyState):
+            empty.set_dark(dark)
+
+    def _apply_tab_icons(self, dark: bool) -> None:
+        for index, name in enumerate(self._tab_icon_names):
+            if index < self._tabs.count():
+                self._tabs.setTabIcon(index, tab_icon(name, dark=dark))
 
     def settings_store(self) -> SettingsStore:
         """Where the preferences live. Exposed so a test can point them somewhere else."""

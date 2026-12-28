@@ -306,3 +306,109 @@ def test_record_chain_exposes_every_resolved_segment(two_branches: Path) -> None
     assert suffix.record_chain == ("a", "item")
     assert suffix.record_tag == "item"
     assert suffix.anchored is False
+
+
+# --- same-name nesting: the reader yields the outermost match ----------------
+#
+# A record path whose final segment repeats inside itself is ambiguous if the
+# reader starts a new record while one is already open. It does not: a record is
+# only started at ``record_depth == 0``, so ``/root/catalog/products/product``
+# yields the outer product (with the inner one still inside it), and the inner
+# product is reachable only by naming the deeper chain. These tests pin that
+# behaviour for both the anchored fast path and the any-ancestor path.
+
+SAME_NAME_NESTING = """<?xml version="1.0" encoding="UTF-8"?>
+<root>
+  <catalog>
+    <products>
+      <product id="outer1"><name>Outer 1</name></product>
+      <product id="outer2"><name>Outer 2</name>
+        <product id="inner1"><name>Inner 1</name></product>
+      </product>
+      <product id="outer3"><name>Outer 3</name></product>
+    </products>
+  </catalog>
+</root>
+"""
+
+
+@pytest.fixture
+def nested_same_name(tmp_path: Path) -> Path:
+    path = tmp_path / "nested_same_name.xml"
+    path.write_text(SAME_NAME_NESTING, encoding="utf-8")
+    return path
+
+
+def test_anchored_path_yields_the_outer_record_when_the_tag_repeats_inside(
+    nested_same_name: Path,
+) -> None:
+    assert _ids(nested_same_name, "/root/catalog/products/product") == [
+        "outer1",
+        "outer2",
+        "outer3",
+    ]
+
+
+def test_any_ancestor_path_yields_the_outer_record_when_the_tag_repeats_inside(
+    nested_same_name: Path,
+) -> None:
+    assert _ids(nested_same_name, "//products/product") == ["outer1", "outer2", "outer3"]
+    assert _ids(nested_same_name, "//product") == ["outer1", "outer2", "outer3"]
+
+
+def test_the_inner_record_is_reachable_only_by_naming_the_deeper_chain(
+    nested_same_name: Path,
+) -> None:
+    assert _ids(nested_same_name, "/root/catalog/products/product/product") == ["inner1"]
+
+
+def test_the_outer_record_still_contains_the_inner_element_when_yielded(
+    nested_same_name: Path,
+) -> None:
+    reader = StreamingRecordReader(nested_same_name, "/root/catalog/products/product")
+    shapes = [(record.get("id"), len(record)) for record in reader]
+    assert shapes == [("outer1", 1), ("outer2", 2), ("outer3", 1)]
+
+
+def test_zero_match_error_message_is_exact_for_both_modes(two_branches: Path) -> None:
+    anchored = StreamingRecordReader(two_branches, "/root/nope/item")
+    with pytest.raises(RecordPathError) as anchored_error:
+        list(anchored)
+    assert str(anchored_error.value) == (
+        f"record_path '/root/nope/item' matched 0 elements in {two_branches} "
+        "(resolved chain: ['root', 'nope', 'item'], mode: root-anchored). The full "
+        "ancestor chain must match, not just the final segment; a path starting "
+        "with '/' must match from the document root, and '//' means any "
+        "ancestors. If the document uses a namespace, pass `namespaces=` "
+        "(use '' as the key for a default namespace)."
+    )
+
+    suffix = StreamingRecordReader(two_branches, "//nope/item")
+    with pytest.raises(RecordPathError) as suffix_error:
+        list(suffix)
+    assert str(suffix_error.value) == (
+        f"record_path '//nope/item' matched 0 elements in {two_branches} "
+        "(resolved chain: ['nope', 'item'], mode: any-ancestor). The full "
+        "ancestor chain must match, not just the final segment; a path starting "
+        "with '/' must match from the document root, and '//' means any "
+        "ancestors. If the document uses a namespace, pass `namespaces=` "
+        "(use '' as the key for a default namespace)."
+    )
+
+
+def test_anchored_reader_releases_every_element_outside_an_open_record(
+    two_branches: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The fast path must keep the cleanup discipline of the stack path."""
+    released: list[str] = []
+    original = StreamingRecordReader._release
+
+    def recording(self: StreamingRecordReader, elem) -> None:  # noqa: ANN001
+        released.append(elem.tag)
+        original(self, elem)
+
+    monkeypatch.setattr(StreamingRecordReader, "_release", recording)
+    assert _ids(two_branches, "/root/a/item") == ["a1", "a2", "a3"]
+    assert released.count("item") == 7
+    for tag in ("root", "a", "b", "other"):
+        assert tag in released, f"{tag} was never released"

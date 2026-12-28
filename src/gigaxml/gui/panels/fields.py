@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import json
 import pathlib
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from gigaxml.errors import InspectionError
 from gigaxml.gui.cli_process import CliProcess, RunResult
 from gigaxml.gui.field_rows import (
     FIELD_TYPE_NAMES,
@@ -56,14 +57,37 @@ from gigaxml.gui.i18n import tr
 from gigaxml.gui.inspect_report import Candidate
 from gigaxml.gui.sampling import (
     discard_run_directory,
-    generate_config_args,
     make_run_directory,
+    read_table,
+    sample_args,
 )
 from gigaxml.gui.saved_configs import ConfigLibrary, SavedConfig
+from gigaxml.inspection.candidate_config import infer_type_from_values, render_config
 
 #: How often the UI thread drains what the reader thread collected. Matches the other
 #: panels; the reasoning is in :mod:`gigaxml.gui.panels.execution`.
 PUMP_INTERVAL_MS = 50
+
+#: How many records the bounded sample reads when inferring field types. Bounded so
+#: "From candidate" never turns into a full-document scan.
+TYPE_SAMPLE_ROWS = 200
+
+
+@dataclass(frozen=True)
+class _SingleCandidateReport:
+    """The minimal report shape used when a candidate is set without a shared report."""
+
+    source: str
+    candidates: tuple[Candidate, ...]
+    shadowed_prefixes: tuple[str, ...] = ()
+    values_truncated: bool = False
+
+
+def _set_error_state(widget: QWidget, error: bool) -> None:
+    widget.setProperty("state", "error" if error else "")
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
+
 
 #: The columns, in order.
 HEADERS = ["field name", "path", "type", "required"]
@@ -105,10 +129,14 @@ class FieldConfigPanel(QWidget):
         self._candidate: Candidate | None = None
         self._candidate_index: int | None = None
         self._source: Path | None = None
-        #: The config request: a child process, its own directory, its own timer.
+        #: The shared analysis report, set by the window when the structure panel finishes.
+        self._report: object | None = None
+        #: The type-inference sample: a child process, its own directory, its own timer.
         self._regenerate_process: CliProcess | None = None
         self._regenerate_directory: Path | None = None
         self._generated_config: Path | None = None
+        self._sample_output: Path | None = None
+        self._type_sample_note = ""
         self._generate_result: RunResult | None = None
         self._generate_done = False
         #: Which request the child in flight belongs to, so an abandoned one cannot report
@@ -315,21 +343,17 @@ class FieldConfigPanel(QWidget):
         self._table.setCurrentCell(target, _COLUMN_NAME)
 
     def regenerate_from_candidate(self) -> None:
-        """Ask the CLI to write a config for the candidate, then show it as rows.
+        """Fill the table from the candidate, using the shared report and a bounded sample.
 
-        **Through the CLI, not by rebuilding the list here.** ``inspect --generate-config``
-        decides what a candidate's fields are -- including that its attributes count as
-        fields -- and that decision belongs in one place. Assembling ``child_tags`` and
-        ``attribute_names`` here would be a second implementation of it, and one that stops
-        agreeing the first time the CLI's rule changes. The panel already has the machinery
-        to run a child; this is the call the structure panel makes for its example values.
-
-        Asynchronous, because it is a child process. :meth:`is_regenerating` says when it
-        has landed.
+        The config comes from the parser-free renderer -- the same bytes
+        ``inspect --generate-config`` writes -- so no ``inspect`` child is started. When
+        type inference is ticked, one bounded ``sample`` child reads at most
+        :data:`TYPE_SAMPLE_ROWS` records and the types are inferred from that sample; the
+        message says how many records were sampled.
         """
         source = self._source
         index = self._candidate_index
-        if source is None or index is None:
+        if source is None or index is None or self._candidate is None:
             self._message.setText(tr("select a candidate in the structure panel first"))
             return
         # Clicking again means "the one selected now", so the request in flight is
@@ -344,20 +368,38 @@ class FieldConfigPanel(QWidget):
         discard_run_directory(self._regenerate_directory)
         self._regenerate_directory = make_run_directory("gigaxml-generate-")
         self._generated_config = self._regenerate_directory / "config.yaml"
-        self._message.setText(tr("asking the CLI for a config…"))
+        self._sample_output = self._regenerate_directory / "sample.csv"
+        self._type_sample_note = ""
+        report, candidate_index = self._report_for_candidate(source, index)
+        try:
+            text = render_config(report, candidate_index=candidate_index)
+        except InspectionError as exc:
+            self._message.setText(str(exc))
+            return
+        self._generated_config.write_text(text, encoding="utf-8")
+        payload = yaml.safe_load(text)
+        record, rows = rows_from_config(payload if isinstance(payload, dict) else {})
+        if record:
+            self._record.setText(record)
+        self.set_rows(list(rows))
+        if not self._infer_types.isChecked():
+            return
+        self._message.setText(tr("inferring types from a sample…"))
         process = CliProcess(
-            # 1-based, matching what `inspect` prints and what the candidate table shows.
-            generate_config_args(
-                source,
-                self._generated_config,
-                index + 1,
-                infer_types=self._infer_types.isChecked(),
-            ),
+            sample_args(source, self._generated_config, TYPE_SAMPLE_ROWS, self._sample_output),
             on_finished=lambda run, gen=generation: self._note_generated_config(run, gen),
         )
         self._regenerate_process = process
         process.start()
         self._regenerate_pump.start()
+
+    def _report_for_candidate(self, source: Path, index: int) -> tuple[object, int]:
+        """The report to render from, and the 1-based candidate index inside it."""
+        if self._report is not None:
+            return self._report, index + 1
+        candidate = self._candidate
+        assert candidate is not None
+        return _SingleCandidateReport(source=str(source), candidates=(candidate,)), 1
 
     def shutdown(self) -> None:
         """Give up what the window cannot clean up when it closes.
@@ -376,7 +418,7 @@ class FieldConfigPanel(QWidget):
         self._cancel_regenerate()
 
     def _cancel_regenerate(self) -> None:
-        """Stop the request in flight, if there is one, and forget it."""
+        """Stop the sample in flight, if there is one, and forget it."""
         process = self._regenerate_process
         self._regenerate_process = None
         if process is not None:
@@ -388,7 +430,7 @@ class FieldConfigPanel(QWidget):
         self._regenerate_pump.stop()
 
     def _note_generated_config(self, run: RunResult, generation: int) -> None:
-        """Reader thread. Records the outcome and touches no widget.
+        """Reader thread. Records the sample outcome and touches no widget.
 
         No filtering by generation here. It used to filter -- a superseded request's answer
         was dropped before it could reach the slot -- because ``CliProcess.kill`` returned
@@ -403,7 +445,7 @@ class FieldConfigPanel(QWidget):
         self._generate_done = True
 
     def _drain_regenerate(self) -> None:
-        """UI thread. Reads the config the CLI wrote, once it has finished writing it."""
+        """UI thread. Reads the bounded sample and infers the table's types from it."""
         if not self._generate_done:
             return
         self._generate_done = False
@@ -415,36 +457,58 @@ class FieldConfigPanel(QWidget):
         run = self._generate_result
         self._regenerate_process = None
         self._regenerate_pump.stop()
-        if run is None or not run.ok or self._generated_config is None:
+        if run is None or not run.ok:
             warnings = run.warnings if run is not None else []
             first = next((line for line in warnings if line.strip()), None)
-            self._message.setText(
-                first or tr("the CLI could not write a config for this candidate")
+            self._type_sample_note = first or tr(
+                "the sample for type inference failed; every type is string"
             )
+            self.validate_now()
             return
-        if not self._generated_config.is_file():
-            self._message.setText(tr("the CLI reported success but wrote no config"))
+        sample_output = self._sample_output
+        if sample_output is None or not sample_output.is_file():
+            self._type_sample_note = tr(
+                "the sample for type inference wrote no rows; every type is string"
+            )
+            self.validate_now()
             return
-        payload = yaml.safe_load(self._generated_config.read_text(encoding="utf-8"))
-        record, rows = rows_from_config(payload if isinstance(payload, dict) else {})
-        if record:
-            self._record.setText(record)
-        self.set_rows(list(rows))
+        headers, sample_rows = read_table(sample_output)
+        by_column: dict[str, list[str]] = {}
+        for column, header in enumerate(headers):
+            by_column[header] = [row[column] for row in sample_rows if column < len(row)]
+        updated = [
+            replace(row, type_name=infer_type_from_values(by_column[row.name])[0])
+            if row.name in by_column
+            else row
+            for row in self._rows
+        ]
+        if sample_rows:
+            self._type_sample_note = tr("types inferred from {} sampled records").format(
+                len(sample_rows)
+            )
+        else:
+            self._type_sample_note = tr("no records were sampled; every type is string")
+        self.set_rows(updated)
 
     def is_regenerating(self) -> bool:
-        """Whether a request for a config is in flight."""
+        """Whether a type-inference sample is in flight."""
         return self._regenerate_process is not None
 
     def generated_config_path(self) -> Path | None:
-        """Where the config the CLI wrote is, for a caller that wants to look at it."""
+        """Where the generated config is, for a caller that wants to look at it."""
         return self._generated_config
 
-    def set_source(self, path: Path | str | None) -> None:
-        """The document the candidate was found in.
+    def set_report(self, report: object | None) -> None:
+        """The shared analysis report the candidate came from."""
+        self._report = report
 
-        The CLI needs it: a config for a candidate cannot be written without the document
-        that candidate came from.
-        """
+    def clear_generated_config(self) -> None:
+        """Forget the previous document's generated config path."""
+        self._generated_config = None
+        self._type_sample_note = ""
+
+    def set_source(self, path: Path | str | None) -> None:
+        """The document the candidate was found in."""
         self._source = Path(path) if path is not None else None
         self._refresh_regenerate()
 
@@ -512,17 +576,18 @@ class FieldConfigPanel(QWidget):
 
     def _show(self, result: ValidationResult) -> None:
         if result.ok:
-            self._message.setText(
-                tr("this is a config the CLI accepts — {} fields").format(len(self._rows))
-            )
-            self._message.setStyleSheet("")
+            text = tr("this is a config the CLI accepts — {} fields").format(len(self._rows))
+            if self._type_sample_note:
+                text = f"{text} · {self._type_sample_note}"
+            self._message.setText(text)
+            _set_error_state(self._message, False)
         else:
             # The library's own sentence, unedited. Rewording it here would be the first
             # step towards a second implementation of the rules behind it -- and it is a
             # contract string from the CLI layer, the same class of text as CLI output,
             # which is why it stays in English in every language.
             self._message.setText(result.message)
-            self._message.setStyleSheet("color: #c0392b;")
+            _set_error_state(self._message, True)
         self._export.setEnabled(result.ok)
         self._mark_rows(self.invalid_rows())
 
@@ -532,14 +597,25 @@ class FieldConfigPanel(QWidget):
             for column in range(self._table.columnCount()):
                 widget = self._table.cellWidget(row, column)
                 if widget is not None:
-                    widget.setStyleSheet("background-color: #ffd6d6;" if bad else "")
+                    _set_error_state(widget, bad)
 
     def _on_edited(self) -> None:
         """Re-validate after any change, unless we are the ones making the change."""
         if self._suspend:
             return
-        self.validate_now()
+        result = self.validate_now()
+        if result.ok:
+            self._write_generated_config()
         self.config_changed.emit()
+
+    def _write_generated_config(self) -> None:
+        """Keep the generated config file in step with the table the user sees."""
+        if self._generated_config is None:
+            return
+        payload = self.as_config_dict()
+        self._generated_config.write_text(
+            yaml.safe_dump(payload, sort_keys=False, allow_unicode=True), encoding="utf-8"
+        )
 
     # -- rendering ---------------------------------------------------------
 

@@ -1,0 +1,25 @@
+{
+  "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+  "checkpoint_every": 100000,
+  "partial": {
+    "killed": true,
+    "seconds": 2.912,
+    "exit_code": 15,
+    "parts": 1,
+    "records_consumed": 100000
+  },
+  "resume": {
+    "seconds": 8.189,
+    "exit_code": 0,
+    "stdout": "{\n  \"output\": \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-checkpoint-audit-gdb16ftu\\\\parts\",\n  \"format\": \"csv\",\n  \"parts\": 3,\n  \"rows_this_run\": 191200,\n  \"records_consumed\": 291200,\n  \"rejected\": 0,\n  \"resumed_from\": 100000,\n  \"complete\": true\n}\n",
+    "stderr": "",
+    "parts": 3,
+    "records_consumed": 291200,
+    "complete": true,
+    "rows": [
+      100000,
+      100000,
+      91200
+    ]
+  }
+}

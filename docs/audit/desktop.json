@@ -1,0 +1,21 @@
+{
+  "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+  "execution_probe": {
+    "seconds": 7.513,
+    "total": 291200
+  },
+  "structure_analyze": {
+    "seconds": 7.416,
+    "candidates": 5
+  },
+  "structure_example_chain": {
+    "seconds": 8.028,
+    "has_values": true,
+    "failure": ""
+  },
+  "fields_regenerate_infer_types": {
+    "seconds": 12.211,
+    "message": "this is a config the CLI accepts — 7 fields"
+  },
+  "desktop_workflow_sum_seconds": 35.168
+}

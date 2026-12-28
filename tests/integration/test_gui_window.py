@@ -285,18 +285,21 @@ def test_a_real_run_reports_the_same_rows_as_the_report(
     assert result.summary["rows"] == report_rows
 
 
-def test_the_total_comes_from_inspect_and_the_bar_uses_it(
+def test_the_total_comes_from_the_shared_report_and_the_bar_uses_it(
     window: MainWindow, tmp_path: pathlib.Path, qtbot: QtBot
 ) -> None:
-    """The denominator is an exact count from `inspect`, not an estimate."""
+    """The denominator is an exact count from the shared analysis report, not an estimate."""
     source = small_dataset(tmp_path, 2500)
     config = write_config(tmp_path)
     panel = window.execution_panel()
     fill(panel, source, config, tmp_path / "out.csv")
-
-    panel._probe_total()
-    assert wait_until(qtbot, lambda: panel.total() is not None), "the probe found no count"
+    window.document_panel().open_document(source)
+    structure = window.structure_panel()
+    structure.analyze()
+    assert wait_until(qtbot, lambda: structure.report() is not None), "inspect found no report"
+    assert wait_until(qtbot, lambda: panel.total() is not None), "the report gave no count"
     assert panel.total() == 2500
+    assert panel._probe is None, "the total must not come from a second inspect child"
 
 
 def test_without_a_total_the_bar_shows_no_percentage(
@@ -308,9 +311,13 @@ def test_without_a_total_the_bar_shows_no_percentage(
     panel = window.execution_panel()
     fill(panel, source, config, tmp_path / "out.csv")
     panel._record_path.setText("/not/in/this/document")
+    window.document_panel().open_document(source)
+    structure = window.structure_panel()
+    structure.analyze()
+    assert wait_until(qtbot, lambda: structure.report() is not None), "inspect found no report"
 
     panel._probe_total()
-    qtbot.wait(1500)
+    qtbot.wait(200)
 
     assert panel.total() is None, "a path that is not in the document must not yield a count"
 

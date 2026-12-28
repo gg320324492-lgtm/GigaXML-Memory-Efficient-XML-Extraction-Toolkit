@@ -209,6 +209,7 @@ TEST_DIRECTORIES = (
     "tests/golden",
     "tests/security",
     "tests/property",
+    "tests/web",
 )
 
 
