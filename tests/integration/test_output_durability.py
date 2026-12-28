@@ -584,7 +584,7 @@ _PINNED_ELSEWHERE = {
         "points at --checkpoint/--resume for an interrupted run, which the project does "
         "promise, and whose layer-3 boundary OUTPUT-DURABILITY.md states. Frozen by M11."
     ),
-    "src/gigaxml/config.py": "a byte-order mark surviving as a character, in memory.",
+    "src/gigaxml/config_shape.py": "a byte-order mark surviving as a character, in memory.",
     "src/gigaxml/fields.py": "a DOM element reference surviving, in memory.",
     "src/gigaxml/parser/streaming.py": "a parsed tree staying well-formed; frozen by M11.",
     "src/gigaxml/inspection/scanner.py": "as above; frozen by M11.",

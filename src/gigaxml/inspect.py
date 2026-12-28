@@ -33,12 +33,21 @@ times" is a fact about the document, measured by counting. "This is probably the
 path, score 0.98" is a heuristic over that fact, and can be wrong about a document it has
 never seen. :data:`gigaxml.inspection.models.FIELD_KINDS` says which is which in the JSON,
 and the weights a reader might argue with live next to the formula that applies them.
+
+**Sampling is opt-in and labelled.** ``--infer-types`` samples the first 2,000
+occurrences of each path by default (``--infer-types-all`` samples the whole
+document), keeps the per-slot and per-document value caps, and writes the sample
+range into the generated config so the types are a starting point rather than a
+census. ``--sample-bytes`` and ``--sample-records`` stop the walk at a requested
+boundary and mark the report ``preliminary: true`` / ``complete: false``; the
+default ``inspect`` remains a full pass with the same JSON schema.
 """
 
 from __future__ import annotations
 
 from typing import Final
 
+from gigaxml.inspection.candidate_config import nested_warning, render_config
 from gigaxml.inspection.candidates import (
     _CONSISTENCY_WEIGHT,
     _MIN_CANDIDATE_COUNT,
@@ -47,6 +56,7 @@ from gigaxml.inspection.candidates import (
 from gigaxml.inspection.config_generator import generate_config
 from gigaxml.inspection.inference import infer_field_type
 from gigaxml.inspection.models import (
+    DEFAULT_VALUE_SAMPLE_RECORDS,
     FIELD_KINDS,
     Candidate,
     InspectionReport,
@@ -58,6 +68,7 @@ from gigaxml.inspection.scanner import DEFAULT_MAX_DEPTH, DEFAULT_MAX_PATHS, ins
 __all__ = [
     "DEFAULT_MAX_DEPTH",
     "DEFAULT_MAX_PATHS",
+    "DEFAULT_VALUE_SAMPLE_RECORDS",
     "FIELD_KINDS",
     "Candidate",
     "InspectionReport",
@@ -66,6 +77,8 @@ __all__ = [
     "generate_config",
     "infer_field_type",
     "inspect_document",
+    "nested_warning",
+    "render_config",
 ]
 
 #: The two scoring weights, and the minimum repeat count. **Re-exported rather than

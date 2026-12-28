@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from gigaxml.config import ExtractionConfig
+from gigaxml.config_shape import ExtractionConfig
 from gigaxml.errors import CheckpointError
 from gigaxml.writers import PARTIAL_SUFFIX, _import_pyarrow
 

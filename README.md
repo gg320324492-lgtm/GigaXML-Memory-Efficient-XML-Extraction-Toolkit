@@ -118,6 +118,21 @@ found, and ranks them. On the 100 MB and 403 MB fixtures that pass took 9.2 s an
 respectively, with peak memory flat at about 31 MiB. The config that step two writes is
 explicitly a **starting point**, not a conclusion; read the comments in it.
 
+`inspect` is a full scan by default. Two opt-in sampling modes make the first look
+cheaper: `--sample-bytes M` / `--sample-records N` stop at a boundary and mark the report
+`preliminary: true` / `complete: false` (the text and generated config say so), and
+`--infer-types` samples the first 2,000 occurrences of each path by default
+(`--infer-types-all` samples the whole document). The generated config records the sample
+range and says the types are a starting point to adjust by hand. `--infer-types --json`
+now includes `value_samples` and the `value_sampling` metadata.
+
+Measured on the 100 MB `s100.xml` fixture with
+`python docs/audit/measure_infer_types.py --data-dir <data> --source s100.xml --repeat 3`
+(development machine under load): plain `inspect --json` median 14.08 s, `--infer-types`
+median 12.97 s; the audit baseline on an idle machine was 9.35 s vs 15.31 s. The bounded
+sample removes the full-document value read; the JSON payload grows from 10,035 to 17,928
+bytes because it now carries the samples and metadata.
+
 For a quick look at the data before committing to a full run:
 
 ```bash
@@ -429,19 +444,24 @@ large sizes; for analysis of documents that fit, it is.**
   all land within 8 MB of each other), so it is Arrow's workspace rather than a buffer
   this project controls. It is stated here rather than left to be discovered: CSV and
   JSONL remain the formats to reach for when a hard memory ceiling matters.
-- **`inspect` is a full scan, comparable in cost to `extract`.** Measured on the 100 MB
-  fixture it took 9.2 s (10.9 MiB/s) against 8.4 s (12.0 MiB/s) for a CLI extract; on the
-  403 MB fixture it took 33.1 s (12.2 MiB/s) against 40.4 s (10.0 MiB/s). It maintains
-  several parallel bookkeeping stacks per element. It is also the command you run once on
-  a document, not in a loop.
+- **`inspect` is a full scan by default, comparable in cost to `extract`.** Measured on
+  the 100 MB fixture it took 9.2 s (10.9 MiB/s) against 8.4 s (12.0 MiB/s) for a CLI
+  extract; on the 403 MB fixture it took 33.1 s (12.2 MiB/s) against 40.4 s (10.0 MiB/s).
+  It maintains several parallel bookkeeping stacks per element. It is also the command you
+  run once on a document, not in a loop. `--sample-bytes` / `--sample-records` are opt-in
+  preliminary scans; `--infer-types` samples the first 2,000 occurrences per path by
+  default, with `--infer-types-all` for the whole document.
 - **An inferred config treats containers as leaves.** `--generate-config` proposes direct
   children and attributes; a field whose element has children of its own is read as
   concatenated text, so `<tags><tag>a</tag><tag>b</tag></tags>` becomes `ab`. Nested
   paths (`manufacturer/name`) have to be written by hand, as the generated comments say.
-- **Types are inferred from a sample**, and `decimal` is never inferred. If a field is
-  money, set `type: decimal` yourself — `float` cannot represent 49.90 exactly. An XSD
-  will do it for you if the document has one, and it can declare `xs:decimal` where a
-  sample cannot tell 49.90 from 49.9.
+- **Types are inferred from a bounded sample by default**, and `decimal` is never
+  inferred. `--infer-types` samples the first 2,000 occurrences of each path and writes
+  that range into the generated config; `--infer-types-all` samples the whole document.
+  Either way the types are a starting point to adjust by hand. If a field is money, set
+  `type: decimal` yourself — `float` cannot represent 49.90 exactly. An XSD will do it for
+  you if the document has one, and it can declare `xs:decimal` where a sample cannot tell
+  49.90 from 49.9.
 - **`date` is a date, not a date-time.** It is `datetime.date.fromisoformat`, so
   `2026-05-18` converts and `2026-05-18T12:42:53Z` does not — there is no type that spans
   both, and a field carrying a timestamp is carried across as text. A document that stores

@@ -29,9 +29,15 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from gigaxml import __version__
+from gigaxml.config_shape import (
+    ConfigValidationError,
+    normalize_config,
+    parse_config_text,
+    render_config_yaml,
+)
+from gigaxml.errors import InspectionError
+from gigaxml.field_shape import FieldType
 from gigaxml.gui.document_info import describe, looks_like_document
 from gigaxml.gui.job_history import HistoryEntry, JobHistory
 from gigaxml.gui.recent_files import RecentFiles, default_state_dir
@@ -44,6 +50,8 @@ from gigaxml.gui.settings import (
     THEMES,
     SettingsStore,
 )
+from gigaxml.inspection import candidate_config
+from gigaxml.run_shape import DEFAULT_RUN_REPORT_FILENAME
 
 __all__ = [
     "FIELD_TYPES",
@@ -58,6 +66,7 @@ __all__ = [
     "make_temp_dir",
     "remove_temp_dir",
     "remove_temp_file",
+    "render_candidate_config",
 ]
 
 #: The state file names the desktop window uses (``gigaxml.gui.main_window``). Written out
@@ -71,18 +80,11 @@ HISTORY_FILE_NAME = "job_history.json"
 #: cleanup helpers refuse anything else, so a bad argument cannot delete a user's file.
 TEMP_PREFIX = "gigaxml-webui-"
 
-#: The CLI's default run-report name (``gigaxml.run.DEFAULT_RUN_REPORT_FILENAME``). Written
-#: out rather than imported because ``gigaxml.run`` imports lxml at module scope.
-RUN_REPORT_NAME = "run-report.json"
+#: The CLI's default run-report name, shared with the parser-free run-shape module.
+RUN_REPORT_NAME = DEFAULT_RUN_REPORT_FILENAME
 
-#: The field types ``CONFIG-FORMAT.md`` accepts (``gigaxml.fields.FieldType``).
-FIELD_TYPES = ("string", "int", "float", "decimal", "bool", "date")
-
-#: The top-level keys a config may carry.
-_TOP_LEVEL_KEYS = frozenset({"version", "record", "namespaces", "fields", "on_error", "schema"})
-
-#: The keys one field definition may carry.
-_FIELD_KEYS = frozenset({"path", "type", "required"})
+#: The field types ``CONFIG-FORMAT.md`` accepts, derived from the shared enum.
+FIELD_TYPES = tuple(member.value for member in FieldType)
 
 #: The largest batch size the CLI accepts (``gigaxml.gui.settings.MAX_BATCH_SIZE``).
 _MAX_BATCH_SIZE = 10_000_000
@@ -95,10 +97,6 @@ class ApiError(Exception):
         super().__init__(message)
         self.status = status
         self.message = message
-
-
-class ConfigValidationError(ValueError):
-    """A config mapping or YAML document the web workbench will not hand to the CLI."""
 
 
 # -- temporary files ---------------------------------------------------------
@@ -154,182 +152,27 @@ def remove_temp_dir(path: Path | str | None) -> bool:
 # -- config validation -------------------------------------------------------
 
 
-def _require_mapping(value: object, what: str) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        raise ConfigValidationError(f"{what} must be a mapping")
-    return value
-
-
-def _require_text(value: object, what: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ConfigValidationError(f"{what} must be a non-empty string")
-    return value.strip()
-
-
-def normalize_config(payload: object) -> dict[str, object]:
-    """Validate a config mapping and return it in the order the YAML is written.
-
-    Mirrors the rules in ``CONFIG-FORMAT.md`` for the keys the fields page edits. Unknown
-    keys are refused rather than ignored, because a typo that falls back to a default
-    produces a plausible-looking output file with wrong contents.
-    """
-    data = _require_mapping(payload, "config")
-    unknown = sorted(set(data) - _TOP_LEVEL_KEYS)
-    if unknown:
-        raise ConfigValidationError(
-            f"unknown config key(s): {', '.join(unknown)}; allowed keys are "
-            f"{', '.join(sorted(_TOP_LEVEL_KEYS))}"
-        )
-
-    if "version" in data:
-        version = data["version"]
-        if type(version) is not int or version != 1:
-            raise ConfigValidationError("version must be the integer 1")
-
-    record = _require_text(data.get("record"), "record")
-
-    normalized: dict[str, object] = {"version": 1, "record": record}
-
-    namespaces = data.get("namespaces")
-    if namespaces is not None:
-        mapping = _require_mapping(namespaces, "namespaces")
-        cleaned: dict[str, str] = {}
-        for prefix, uri in mapping.items():
-            if not isinstance(prefix, str):
-                raise ConfigValidationError("namespace prefixes must be strings")
-            if not isinstance(uri, str) or not uri.strip():
-                raise ConfigValidationError(f"namespace {prefix!r} must map to a non-empty URI")
-            cleaned[prefix] = uri
-        if cleaned:
-            normalized["namespaces"] = cleaned
-
-    on_error = data.get("on_error")
-    if on_error is not None:
-        if on_error not in ON_ERROR:
-            raise ConfigValidationError(f"on_error must be one of {', '.join(ON_ERROR)}")
-        normalized["on_error"] = on_error
-
-    fields = data.get("fields")
-    if fields is None:
-        raise ConfigValidationError("fields is required")
-    field_map = _require_mapping(fields, "fields")
-    if not field_map:
-        raise ConfigValidationError("fields must not be empty")
-    cleaned_fields: dict[str, dict[str, object]] = {}
-    for name, definition in field_map.items():
-        if not isinstance(name, str) or not name.strip():
-            raise ConfigValidationError("field names must be non-empty strings")
-        entry = _require_mapping(definition, f"field {name!r}")
-        unknown_field = sorted(set(entry) - _FIELD_KEYS)
-        if unknown_field:
-            raise ConfigValidationError(
-                f"field {name!r} has unknown key(s): {', '.join(unknown_field)}; "
-                f"allowed keys are {', '.join(sorted(_FIELD_KEYS))}"
-            )
-        path = _require_text(entry.get("path"), f"field {name!r} path")
-        cleaned: dict[str, object] = {"path": path}
-        if "type" in entry and entry["type"] is not None:
-            field_type = entry["type"]
-            if field_type not in FIELD_TYPES:
-                raise ConfigValidationError(
-                    f"field {name!r} type must be one of {', '.join(FIELD_TYPES)}"
-                )
-            cleaned["type"] = field_type
-        if "required" in entry and entry["required"] is not None:
-            required = entry["required"]
-            if not isinstance(required, bool):
-                raise ConfigValidationError(f"field {name!r} required must be true or false")
-            cleaned["required"] = required
-        cleaned_fields[name.strip()] = cleaned
-    normalized["fields"] = cleaned_fields
-
-    schema = data.get("schema")
-    if schema is not None:
-        normalized["schema"] = _require_text(schema, "schema")
-
-    return normalized
-
-
-def render_config_yaml(config: object) -> str:
-    """The YAML text for a validated config mapping."""
-    normalized = normalize_config(config)
-    return yaml.safe_dump(normalized, sort_keys=False, allow_unicode=True, default_flow_style=False)
-
-
-def parse_config_text(text: str) -> dict[str, object]:
-    """Parse YAML config text into a validated mapping."""
-    if not isinstance(text, str) or not text.strip():
-        raise ConfigValidationError("config is empty")
-    try:
-        payload = yaml.safe_load(text)
-    except yaml.YAMLError as exc:
-        raise ConfigValidationError(f"invalid YAML: {exc}") from exc
-    if payload is None:
-        raise ConfigValidationError("config is empty")
-    return normalize_config(payload)
-
-
-def _field_name(slot: str) -> str:
-    """A usable field name for a path slot, as ``inspect --generate-config`` names it."""
-    name = slot.removeprefix("@")
-    _, _, local = name.partition(":")
-    return local or name
-
-
 def config_from_candidate(candidate: object) -> tuple[dict[str, object], list[str]]:
     """A runnable config for one candidate from an ``inspect --json`` report.
 
-    The same rule ``gigaxml.inspect.generate_config`` applies without ``--infer-types``:
-    every attribute and direct child tag becomes a field, all typed ``string`` (the
-    lossless default), with colliding names suffixed ``_2``, ``_3``. Built from the report
-    the browser already holds rather than by walking the document a second time.
+    Delegates the field naming, ordering and validation to the shared parser-free
+    :func:`gigaxml.inspection.candidate_config.config_from_candidate` and
+    :func:`gigaxml.config_shape.normalize_config`, so the web workbench, the CLI and
+    the desktop produce the same config and the same error messages.
     """
-    data = _require_mapping(candidate, "candidate")
-    path = _require_text(data.get("path"), "candidate path")
-    missing = data.get("missing_namespaces") or []
-    if isinstance(missing, list) and missing:
-        raise ConfigValidationError(
-            f"candidate {path!r} uses namespace prefix(es) {', '.join(map(str, missing))} "
-            "that are bound to more than one URI along its own path; a single config "
-            "cannot express that, so the record path has to be chosen by hand"
-        )
+    try:
+        payload, warnings = candidate_config.config_from_candidate(candidate)
+        return normalize_config(payload), warnings
+    except InspectionError as exc:
+        raise ConfigValidationError(str(exc)) from exc
 
-    attributes = data.get("attribute_names") or []
-    children = data.get("child_tags") or []
-    if not isinstance(attributes, list) or not isinstance(children, list):
-        raise ConfigValidationError("candidate attribute_names and child_tags must be lists")
 
-    fields: dict[str, dict[str, object]] = {}
-    taken: set[str] = set()
-    for slot in (*attributes, *children):
-        if not isinstance(slot, str) or not slot.strip():
-            continue
-        base = _field_name(slot)
-        name = base
-        suffix = 2
-        while name in taken:
-            name = f"{base}_{suffix}"
-            suffix += 1
-        taken.add(name)
-        fields[name] = {"path": slot}
-
-    payload: dict[str, object] = {"version": 1, "record": path}
-    namespaces = data.get("namespaces")
-    if isinstance(namespaces, Mapping) and namespaces:
-        payload["namespaces"] = {
-            str(prefix): str(uri) for prefix, uri in namespaces.items() if isinstance(uri, str)
-        }
-    payload["fields"] = fields
-    normalized = normalize_config(payload)
-
-    warnings: list[str] = []
-    nested = data.get("nested_inside")
-    if isinstance(nested, str) and nested:
-        warnings.append(
-            f"this candidate is a repeating structure inside {nested}; if you meant the "
-            "record that contains it, choose that candidate instead"
-        )
-    return normalized, warnings
+def render_candidate_config(candidate: object, *, candidate_index: int = 1) -> str:
+    """The CLI-equivalent YAML for one candidate, including its header comments."""
+    try:
+        return candidate_config.render_config(candidate, candidate_index=candidate_index)
+    except InspectionError as exc:
+        raise ConfigValidationError(str(exc)) from exc
 
 
 # -- workspace ---------------------------------------------------------------

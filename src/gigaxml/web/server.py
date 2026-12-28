@@ -51,6 +51,7 @@ from gigaxml.web.workspace import (
     parse_config_text,
     remove_temp_dir,
     remove_temp_file,
+    render_candidate_config,
     render_config_yaml,
 )
 
@@ -211,11 +212,13 @@ class Workbench:
         return {"job_id": job.id, "kind": "inspect", "source": str(path)}
 
     def generate_config(self, body: dict[str, Any]) -> dict[str, Any]:
+        candidate = body.get("candidate")
         try:
-            config, warnings = config_from_candidate(body.get("candidate"))
+            config, warnings = config_from_candidate(candidate)
+            yaml_text = render_candidate_config(candidate)
         except ConfigValidationError as exc:
             raise ApiError(400, str(exc)) from exc
-        return {"config": config, "yaml": render_config_yaml(config), "warnings": warnings}
+        return {"config": config, "yaml": yaml_text, "warnings": warnings}
 
     def validate_config(self, body: dict[str, Any]) -> dict[str, Any]:
         try:

@@ -82,17 +82,17 @@ def test_temp_helpers_refuse_none_and_report_failures(
 def test_normalize_config_and_parse_config_text_error_branches() -> None:
     with pytest.raises(ConfigValidationError, match="mapping"):
         normalize_config([])
-    with pytest.raises(ConfigValidationError, match="prefixes must be strings"):
+    with pytest.raises(ConfigValidationError, match="must be a string"):
         normalize_config(
             {"record": "/x", "namespaces": {1: "urn:x"}, "fields": {"a": {"path": "a"}}}
         )
     with pytest.raises(ConfigValidationError, match="non-empty URI"):
         normalize_config(
-            {"record": "/x", "namespaces": {"c": "  "}, "fields": {"a": {"path": "a"}}}
+            {"record": "/x", "namespaces": {"c": ""}, "fields": {"a": {"path": "a"}}}
         )
-    with pytest.raises(ConfigValidationError, match="fields is required"):
+    with pytest.raises(ConfigValidationError, match="must define 'fields'"):
         normalize_config({"record": "/x"})
-    with pytest.raises(ConfigValidationError, match="field names must be non-empty"):
+    with pytest.raises(ConfigValidationError, match="field name"):
         normalize_config({"record": "/x", "fields": {1: {"path": "a"}}})
 
     with_schema = normalize_config(

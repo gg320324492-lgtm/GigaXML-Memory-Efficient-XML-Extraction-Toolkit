@@ -41,8 +41,8 @@ from PySide6.QtWidgets import (
 )
 
 from gigaxml.checkpoint import CHECKPOINT_FILENAME, Checkpoint, CheckpointError, read_checkpoint
-from gigaxml.config import ConfigError, load_config, parse_config
-from gigaxml.errors import GigaXMLError
+from gigaxml.config_shape import load_config, parse_config
+from gigaxml.errors import ConfigError, GigaXMLError
 from gigaxml.gui.cli_process import CliProcess, RunResult
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.job_history import HistoryEntry

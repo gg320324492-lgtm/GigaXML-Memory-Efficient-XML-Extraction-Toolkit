@@ -35,6 +35,7 @@ from typing import Any
 from gigaxml.gui.cli_process import CliProcess, RunResult
 from gigaxml.gui.progress import Progress, format_eta
 from gigaxml.gui.run_state import RunState
+from gigaxml.inspection.report import parse_report
 
 __all__ = [
     "Job",
@@ -547,7 +548,8 @@ class JobManager:
         job.state = process.state if process is not None else RunState.FAILED
         job.summary = run.summary if isinstance(run.summary, dict) else None
         if report_from_stdout:
-            job.report = job.summary
+            parsed = parse_report(job.summary)
+            job.report = parsed.to_dict() if parsed is not None else job.summary
         elif job.report_path is not None and job.report_path.is_file():
             job.report = _read_json(job.report_path)
         if run.ok or job.state is RunState.CANCELLED:

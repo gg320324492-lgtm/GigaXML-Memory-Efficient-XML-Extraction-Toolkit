@@ -487,10 +487,12 @@ def test_the_parser_checker_accepts_the_imports_the_gui_actually_makes() -> None
     boundary a decision rather than an accident.
     """
     from gigaxml.checkpoint import CHECKPOINT_FILENAME, Checkpoint, CheckpointError, read_checkpoint
-    from gigaxml.config import ExtractionConfig, load_config, parse_config
+    from gigaxml.config_shape import ExtractionConfig, load_config, parse_config
     from gigaxml.errors import GigaXMLError
-    from gigaxml.fields import FieldType
-    from gigaxml.run import DEFAULT_RUN_REPORT_FILENAME, QUARANTINABLE
+    from gigaxml.field_shape import FieldType
+    from gigaxml.inspection.candidate_config import render_config
+    from gigaxml.inspection.report import InspectReport, parse_report
+    from gigaxml.run_shape import DEFAULT_RUN_REPORT_FILENAME, QUARANTINABLE
     from gigaxml.writers import PARTIAL_SUFFIX
 
     del (
@@ -503,6 +505,9 @@ def test_the_parser_checker_accepts_the_imports_the_gui_actually_makes() -> None
         parse_config,
         GigaXMLError,
         FieldType,
+        render_config,
+        InspectReport,
+        parse_report,
         DEFAULT_RUN_REPORT_FILENAME,
         QUARANTINABLE,
         PARTIAL_SUFFIX,
