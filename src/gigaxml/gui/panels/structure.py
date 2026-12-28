@@ -28,7 +28,6 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
-    QSpinBox,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
@@ -49,7 +48,13 @@ from gigaxml.gui.sampling import (
     sample_args,
     table_from,
 )
-from gigaxml.gui.widgets import PageHeader, SectionCard, make_button
+from gigaxml.gui.widgets import (
+    PageHeader,
+    SectionCard,
+    SpinBox,
+    make_button,
+    scrollable_content,
+)
 from gigaxml.inspection.candidate_config import render_config
 
 #: How often the UI thread drains what the reader thread collected. Matches the execution
@@ -157,7 +162,8 @@ class StructurePanel(QWidget):
     # -- construction ------------------------------------------------------
 
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "structure")
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(20)
 
@@ -180,7 +186,7 @@ class StructurePanel(QWidget):
         self._controls_card = SectionCard(self, title=tr("Analysis settings"))
         controls = QHBoxLayout()
         controls.addWidget(QLabel(tr("max paths"), self._controls_card))
-        self._max_paths = QSpinBox(self._controls_card)
+        self._max_paths = SpinBox(self._controls_card)
         self._max_paths.setRange(0, 100_000_000)
         self._max_paths.setSpecialValueText(tr("default"))
         self._max_paths.setValue(0)

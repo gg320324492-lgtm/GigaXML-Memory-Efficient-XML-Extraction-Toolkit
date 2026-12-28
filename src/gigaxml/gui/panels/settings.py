@@ -17,10 +17,8 @@ import pathlib
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QComboBox,
     QFormLayout,
     QLabel,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -36,7 +34,7 @@ from gigaxml.gui.settings import (
     Settings,
     SettingsStore,
 )
-from gigaxml.gui.widgets import PageHeader, SectionCard
+from gigaxml.gui.widgets import ComboBox, PageHeader, SectionCard, SpinBox, scrollable_content
 
 __all__ = ["SettingsPanel"]
 
@@ -71,7 +69,8 @@ class SettingsPanel(QWidget):
         self._store = store
         self._loading = False
 
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "settings")
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(20)
 
@@ -82,13 +81,44 @@ class SettingsPanel(QWidget):
             description=tr("Preferences are saved as you change them and take effect immediately."),
             accent=tr("yours"),
         )
+        self._saved_note = QLabel("", self)
+        self._saved_note.setObjectName("settings_saved_note")
+        self._saved_note.setVisible(False)
+        self._header.add_action(self._saved_note)
         layout.addWidget(self._header)
 
-        self._settings_card = SectionCard(self, title=tr("Preferences"))
-        form = QFormLayout()
         current = store.read()
 
-        self._batch_size = QSpinBox(self._settings_card)
+        self._appearance_card = SectionCard(self, title=tr("Appearance"))
+        appearance_form = QFormLayout()
+        self._theme = ComboBox(self._appearance_card)
+        for value in THEMES:
+            self._theme.addItem(tr(_THEME_LABELS[value]), value)
+        self._theme.setCurrentIndex(self._theme.findData(current.theme))
+        appearance_form.addRow(tr("Theme"), self._theme)
+        self._appearance_card.add_layout(appearance_form)
+        layout.addWidget(self._appearance_card)
+
+        self._language_card = SectionCard(self, title=tr("Language"))
+        language_form = QFormLayout()
+        self._language = ComboBox(self._language_card)
+        for value in LANGUAGES:
+            self._language.addItem(_LANGUAGE_LABELS[value], value)
+        self._language.setCurrentIndex(self._language.findData(current.language))
+        language_form.addRow(tr("Language"), self._language)
+        # Said where the choice is made, because this panel writes on every change and a
+        # user who sees the rest of the interface stay in the old language is otherwise
+        # looking at something that reads as broken. The panels render their strings when
+        # they are built, so the new language arrives with the next launch.
+        self._language_note = QLabel(tr("Takes effect after restart"), self._language_card)
+        self._language_note.setWordWrap(True)
+        language_form.addRow("", self._language_note)
+        self._language_card.add_layout(language_form)
+        layout.addWidget(self._language_card)
+
+        self._defaults_card = SectionCard(self, title=tr("Defaults"))
+        defaults_form = QFormLayout()
+        self._batch_size = SpinBox(self._defaults_card)
         self._batch_size.setRange(MIN_BATCH_SIZE, MAX_BATCH_SIZE)
         self._batch_size.setValue(current.batch_size)
         self._batch_size.setToolTip(
@@ -97,51 +127,31 @@ class SettingsPanel(QWidget):
                 "memory; the tool warns above the point where that matters."
             )
         )
-        form.addRow(tr("Default batch size"), self._batch_size)
+        defaults_form.addRow(tr("Default batch size"), self._batch_size)
 
         # Every combo below carries its value in the item's data and every read goes
         # through ``currentData``: these values are written into the settings file and
         # handed to the CLI, so they are data, while the labels are what translation may
         # rewrite. Reading them back through the label would go silently wrong the moment
         # one was translated -- the trap the execution panel's ``currentText`` reads were in.
-        self._format = QComboBox(self._settings_card)
+        self._format = ComboBox(self._defaults_card)
         for value in FORMATS:
             self._format.addItem(tr(value), value)
         self._format.setCurrentIndex(self._format.findData(current.format))
-        form.addRow(tr("Default output format"), self._format)
+        defaults_form.addRow(tr("Default output format"), self._format)
 
-        self._on_error = QComboBox(self._settings_card)
+        self._on_error = ComboBox(self._defaults_card)
         for value in ON_ERROR:
             self._on_error.addItem(tr(value), value)
         self._on_error.setCurrentIndex(self._on_error.findData(current.on_error))
-        form.addRow(tr("Default on error"), self._on_error)
+        defaults_form.addRow(tr("Default on error"), self._on_error)
+        self._defaults_card.add_layout(defaults_form)
 
-        self._theme = QComboBox(self._settings_card)
-        for value in THEMES:
-            self._theme.addItem(tr(_THEME_LABELS[value]), value)
-        self._theme.setCurrentIndex(self._theme.findData(current.theme))
-        form.addRow(tr("Theme"), self._theme)
-
-        self._language = QComboBox(self._settings_card)
-        for value in LANGUAGES:
-            self._language.addItem(_LANGUAGE_LABELS[value], value)
-        self._language.setCurrentIndex(self._language.findData(current.language))
-        form.addRow(tr("Language"), self._language)
-        # Said where the choice is made, because this panel writes on every change and a
-        # user who sees the rest of the interface stay in the old language is otherwise
-        # looking at something that reads as broken. The panels render their strings when
-        # they are built, so the new language arrives with the next launch.
-        self._language_note = QLabel(tr("Takes effect after restart"), self._settings_card)
-        self._language_note.setWordWrap(True)
-        form.addRow("", self._language_note)
-
-        self._settings_card.add_layout(form)
-
-        self._where = QLabel(tr("Kept in {}").format(store.store), self._settings_card)
+        self._where = QLabel(tr("Kept in {}").format(store.store), self._defaults_card)
         self._where.setWordWrap(True)
         self._where.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self._settings_card.add_widget(self._where)
-        layout.addWidget(self._settings_card)
+        self._defaults_card.add_widget(self._where)
+        layout.addWidget(self._defaults_card)
         layout.addStretch(1)
 
         self._batch_size.valueChanged.connect(self._save)
@@ -202,6 +212,8 @@ class SettingsPanel(QWidget):
             )
         finally:
             self._loading = False
+        self._saved_note.setText(tr("Saved"))
+        self._saved_note.setVisible(True)
         self.settings_changed.emit(updated)
 
     # -- the panel contract ------------------------------------------------

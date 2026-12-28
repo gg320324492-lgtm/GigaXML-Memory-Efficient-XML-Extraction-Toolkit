@@ -44,7 +44,7 @@ class GroupedTabBar(QTabBar):
         self.currentChanged.connect(self._animate_to_current)
         self.setDrawBase(False)
         self.setExpanding(False)
-        self.setUsesScrollButtons(False)
+        self.setUsesScrollButtons(True)
 
     def set_dark(self, dark: bool) -> None:
         if dark != self._dark:

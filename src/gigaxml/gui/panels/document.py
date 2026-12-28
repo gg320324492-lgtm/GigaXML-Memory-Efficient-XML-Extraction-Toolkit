@@ -39,8 +39,15 @@ from gigaxml.gui.document_info import DOCUMENT_SUFFIXES, describe, looks_like_do
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.icons import icon_pixmap
 from gigaxml.gui.recent_files import RecentFiles
+from gigaxml.gui.saved_configs import ConfigLibrary
 from gigaxml.gui.theme import tokens
-from gigaxml.gui.widgets import PageHeader, SectionCard, make_button
+from gigaxml.gui.widgets import (
+    EmptyState,
+    PageHeader,
+    SectionCard,
+    make_button,
+    scrollable_content,
+)
 
 #: Where the path is kept on a recent-files row. Stored rather than parsed back out of the
 #: label, because the label carries a marker for a missing file and would then have to be
@@ -75,20 +82,32 @@ class DocumentPanel(QWidget):
     #: Emitted when the header's global "Save config…" action is pressed.
     save_config_requested = Signal()
 
-    def __init__(self, recent: RecentFiles, parent: QWidget | None = None) -> None:
+    #: Emitted with the path of a config the user picked from the recent-configs card.
+    config_chosen = Signal(str)
+
+    def __init__(
+        self,
+        recent: RecentFiles,
+        parent: QWidget | None = None,
+        *,
+        library: ConfigLibrary | None = None,
+    ) -> None:
         super().__init__(parent)
         self._recent = recent
+        self._library = library
         self._path: Path | None = None
 
         self.setAcceptDrops(True)
         self._build()
         self._show_info()
         self._refresh_recent()
+        self._refresh_configs()
 
     # -- construction ------------------------------------------------------
 
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "document")
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(20)
 
@@ -150,11 +169,23 @@ class DocumentPanel(QWidget):
         self._info_card.add_widget(self._info)
         layout.addWidget(self._info_card)
 
+        recent_row = QHBoxLayout()
+        recent_row.setSpacing(20)
+
         self._recent_card = SectionCard(self, title=tr("Recent documents"))
         self._list = QListWidget(self._recent_card)
         self._list.setObjectName("recent_list")
         self._list.itemActivated.connect(self._open_recent_item)
         self._recent_card.add_widget(self._list, 1)
+        self._recent_empty = EmptyState(
+            self._recent_card,
+            icon="document",
+            title=tr("No recent documents yet"),
+            description=tr("Open a document and it will be listed here for next time."),
+            action_text=tr("Open document…"),
+        )
+        self._recent_empty.action_clicked.connect(self.choose_document)
+        self._recent_card.add_widget(self._recent_empty, 1)
 
         buttons = QHBoxLayout()
         self._forget = make_button(
@@ -173,7 +204,25 @@ class DocumentPanel(QWidget):
         self._recent_note = QLabel("", self._recent_card)
         self._recent_note.setWordWrap(True)
         self._recent_card.add_widget(self._recent_note)
-        layout.addWidget(self._recent_card, 1)
+        recent_row.addWidget(self._recent_card, 1)
+
+        self._configs_card = SectionCard(self, title=tr("Recent configs"))
+        self._config_list = QListWidget(self._configs_card)
+        self._config_list.setObjectName("recent_config_list")
+        self._config_list.itemActivated.connect(self._open_config_item)
+        self._configs_card.add_widget(self._config_list, 1)
+        self._config_empty = EmptyState(
+            self._configs_card,
+            icon="fields",
+            title=tr("No saved configs yet"),
+            description=tr("Save a config from the Fields tab and it will appear here."),
+        )
+        self._configs_card.add_widget(self._config_empty, 1)
+        self._config_note = QLabel("", self._configs_card)
+        self._config_note.setWordWrap(True)
+        self._configs_card.add_widget(self._config_note)
+        recent_row.addWidget(self._configs_card, 1)
+        layout.addLayout(recent_row, 1)
 
     # -- opening -----------------------------------------------------------
 
@@ -236,6 +285,10 @@ class DocumentPanel(QWidget):
         """Re-read the store. What makes a document that vanished show as missing."""
         self._refresh_recent()
 
+    def refresh_configs(self) -> None:
+        """Re-read the recent-config list after a config was saved or opened."""
+        self._refresh_configs()
+
     # -- what the widgets are showing, for callers that need to check ---------
 
     def information_text(self) -> str:
@@ -249,6 +302,15 @@ class DocumentPanel(QWidget):
 
     def recent_note_text(self) -> str:
         return self._recent_note.text()
+
+    def config_list_text(self) -> str:
+        return "\n".join(
+            self._config_list.item(row).text()  # type: ignore[union-attr]
+            for row in range(self._config_list.count())
+        )
+
+    def config_note_text(self) -> str:
+        return self._config_note.text()
 
     # -- the recent list ---------------------------------------------------
 
@@ -266,6 +328,9 @@ class DocumentPanel(QWidget):
                 missing += 1
                 item.setForeground(Qt.GlobalColor.gray)
             self._list.addItem(item)
+        has_entries = self._list.count() > 0
+        self._list.setVisible(has_entries)
+        self._recent_empty.setVisible(not has_entries)
         if missing:
             # Said in words as well as in grey, because colour alone is not a message and
             # a user whose drive is unplugged deserves to be told what happened.
@@ -277,6 +342,53 @@ class DocumentPanel(QWidget):
             )
         else:
             self._recent_note.setText("")
+
+    def _refresh_configs(self) -> None:
+        """Rebuild the recent-config list from the library, if one was injected."""
+        self._config_list.clear()
+        missing = 0
+        seen: set[str] = set()
+        library = self._library
+        if library is not None:
+            for entry in library.recent_entries():
+                key = str(entry.path)
+                seen.add(key)
+                label = (
+                    entry.path.name if entry.exists else tr("{}  (missing)").format(entry.path.name)
+                )
+                item = QListWidgetItem(label)
+                item.setData(_PATH_ROLE, key)
+                item.setToolTip(key)
+                if not entry.exists:
+                    missing += 1
+                    item.setForeground(Qt.GlobalColor.gray)
+                self._config_list.addItem(item)
+            for name in library.names():
+                path = library.load(name).path
+                key = str(path)
+                if key in seen:
+                    continue
+                item = QListWidgetItem(name)
+                item.setData(_PATH_ROLE, key)
+                item.setToolTip(key)
+                self._config_list.addItem(item)
+        has_entries = self._config_list.count() > 0
+        self._config_list.setVisible(has_entries)
+        self._config_empty.setVisible(not has_entries)
+        if missing:
+            self._config_note.setText(
+                tr(
+                    "{} of these files are not there at the moment. They are kept so you "
+                    "can see what you had; opening one will say so rather than fail silently."
+                ).format(missing)
+            )
+        else:
+            self._config_note.setText("")
+
+    def _open_config_item(self, item: QListWidgetItem) -> None:
+        stored = item.data(_PATH_ROLE)
+        if isinstance(stored, str):
+            self.config_chosen.emit(stored)
 
     def _selected_path(self) -> Path | None:
         item = self._list.currentItem()

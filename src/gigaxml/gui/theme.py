@@ -286,6 +286,9 @@ QTextEdit, QPlainTextEdit, QTextBrowser {{
     selection-background-color: {sel};
     selection-color: #ffffff;
 }}
+QSpinBox {{ padding-right: 26px; }}
+QComboBox {{ padding-right: 26px; }}
+QComboBox::drop-down {{ border: 0; width: 0px; }}
 QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover,
 QDateEdit:hover, QTimeEdit:hover {{
     border-color: {line2};
@@ -303,7 +306,6 @@ QLineEdit[state="error"], QComboBox[state="error"], QCheckBox[state="error"] {{
     background-color: {bad_soft};
     border-color: {bad};
 }}
-QComboBox::drop-down {{ border: 0; width: 22px; }}
 QComboBox QAbstractItemView {{
     background: {card};
     border: 1px solid {line};
@@ -340,16 +342,16 @@ QTableCornerButton::section {{ background: {card2}; border: 0; border-bottom: 1p
 
 QProgressBar {{
     border: 1px solid {line};
-    border-radius: 8px;
+    border-radius: 6px;
     background: {card2};
     color: {muted};
     text-align: center;
-    height: 14px;
+    height: 10px;
 }}
 QProgressBar::chunk {{
     background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
         stop:0 {acc}, stop:0.55 {acc2}, stop:1 {blue});
-    border-radius: 7px;
+    border-radius: 5px;
 }}
 
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
@@ -481,6 +483,8 @@ QLabel#status_pill {{
     background: {acc_soft};
     color: {acc};
 }}
+QLabel#status_pill[state="success"] {{ background: {acc_soft}; color: {acc}; }}
+QLabel#status_pill[state="running"] {{ background: {acc_soft}; color: {acc}; }}
 QLabel#status_pill[state="warning"] {{ background: {warn_soft}; color: {warn}; }}
 QLabel#status_pill[state="error"] {{ background: {bad_soft}; color: {bad}; }}
 QLabel#status_pill[state="idle"] {{ background: {card2}; color: {muted}; }}
@@ -495,6 +499,9 @@ QPlainTextEdit#execution_log {{
     background: {card2};
 }}
 QWidget#progress_curve {{ background: transparent; }}
+QScrollArea {{ background: transparent; border: 0; }}
+QScrollArea > QWidget > QWidget {{ background: transparent; }}
+QLabel#settings_saved_note {{ color: {acc}; font-size: 11.5px; }}
 QLabel#status_dot {{ color: {dim}; font-size: 10px; }}
 QLabel#status_dot[state="running"] {{ color: {acc}; }}
 QLabel#status_dot[state="warning"] {{ color: {warn}; }}

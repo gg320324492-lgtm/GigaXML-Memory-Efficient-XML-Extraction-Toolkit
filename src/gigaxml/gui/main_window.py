@@ -71,10 +71,12 @@ from gigaxml.gui.saved_configs import ConfigLibrary
 from gigaxml.gui.settings import Settings, SettingsStore
 from gigaxml.gui.theme import stylesheet as theme_stylesheet
 from gigaxml.gui.widgets import (
+    ComboBox,
     EmptyState,
     GroupedTabBar,
     PageHeader,
     ProgressCurve,
+    SpinBox,
     ToastHost,
 )
 
@@ -172,7 +174,7 @@ class MainWindow(QMainWindow):
         self._fade_page: QWidget | None = None
         self._fade_effect: QGraphicsOpacityEffect | None = None
         self._fade_animation: QPropertyAnimation | None = None
-        self._documents = DocumentPanel(self._recent, self)
+        self._documents = DocumentPanel(self._recent, self, library=self._config_library)
         self._structure = StructurePanel(self)
         self._fields = FieldConfigPanel(self, library=self._config_library)
         self._preview = PreviewPanel(self)
@@ -239,6 +241,8 @@ class MainWindow(QMainWindow):
         """
         self._documents.document_changed.connect(self._on_document_changed)
         self._documents.save_config_requested.connect(self._fields.choose_save_path)
+        self._documents.config_chosen.connect(self._on_config_chosen)
+        self._fields.config_saved.connect(self._documents.refresh_configs)
         self._structure.report_changed.connect(self._on_report_changed)
         self._structure.candidate_changed.connect(self._on_candidate_changed)
         self._fields.config_changed.connect(self._on_fields_changed)
@@ -249,6 +253,7 @@ class MainWindow(QMainWindow):
         self._errors.action_requested.connect(self._on_error_action)
         self._results.path_copy_requested.connect(self._on_path_copy_requested)
         self._history.resume_requested.connect(self._on_history_resume)
+        self._history.path_copy_requested.connect(self._on_path_copy_requested)
 
     def _on_run_start_failed(self, message: str, error_type: str) -> None:
         """A run that never started, because the config would not load.
@@ -499,6 +504,12 @@ class MainWindow(QMainWindow):
                 "info",
             )
 
+    def _on_config_chosen(self, path: str) -> None:
+        """Load a config picked from the document page and go to Execute."""
+        self._execution.set_config(path)
+        self._tabs.setCurrentWidget(self._execute_tab)
+        self._notify(tr("config loaded: {}").format(path), 5000, "info")
+
     def _on_document_changed(self, path: str) -> None:
         self._structure.set_document(path)
         self._preview.set_source(path)
@@ -561,7 +572,7 @@ class MainWindow(QMainWindow):
         file_menu.addAction(save_action)
 
         quit_action = QAction(icon("quit"), tr("&Quit"), self)
-        quit_action.setShortcut(QKeySequence.StandardKey.Quit)
+        quit_action.setShortcut(QKeySequence("Ctrl+Q"))
         quit_action.triggered.connect(self.close)
         file_menu.addAction(quit_action)
 
@@ -774,7 +785,9 @@ class MainWindow(QMainWindow):
                     Qt.ColorScheme.Dark if dark else Qt.ColorScheme.Light
                 )
         if hasattr(app, "setStyleSheet"):
-            app.setStyleSheet(theme_stylesheet(dark))
+            sheet = theme_stylesheet(dark)
+            if app.styleSheet() != sheet:
+                app.setStyleSheet(sheet)
         self._apply_tab_icons(dark)
         self._tab_bar.set_dark(dark)
         for header in self.findChildren(PageHeader):
@@ -783,6 +796,12 @@ class MainWindow(QMainWindow):
             curve.set_dark(dark)
         for empty in self.findChildren(EmptyState):
             empty.set_dark(dark)
+        for panel in self.findChildren(HistoryPanel):
+            panel.set_dark(dark)
+        for spin in self.findChildren(SpinBox):
+            spin.set_dark(dark)
+        for combo in self.findChildren(ComboBox):
+            combo.set_dark(dark)
 
     def _apply_tab_icons(self, dark: bool) -> None:
         for index, name in enumerate(self._tab_icon_names):

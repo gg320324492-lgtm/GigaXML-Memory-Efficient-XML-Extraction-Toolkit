@@ -51,6 +51,12 @@ class ProgressCurve(QWidget):
             pen = QPen(QColor(palette["line2"]), 1, Qt.PenStyle.DashLine)
             painter.setPen(pen)
             painter.drawLine(rect.left(), rect.bottom(), rect.right(), rect.bottom())
+            if self._points:
+                fraction = min(max(self._points[0], 0.0), 100.0) / 100.0
+                y = rect.bottom() - fraction * rect.height()
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QBrush(QColor(palette["acc"])))
+                painter.drawEllipse(QRectF(rect.right() - 4, y - 4, 8, 8))
             return
         low = min(self._points)
         high = max(self._points)

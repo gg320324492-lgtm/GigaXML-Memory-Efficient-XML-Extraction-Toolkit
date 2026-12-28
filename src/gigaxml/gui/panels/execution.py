@@ -21,19 +21,20 @@ import json
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QCheckBox,
-    QComboBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPlainTextEdit,
     QProgressBar,
+    QScrollArea,
     QSizePolicy,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -48,7 +49,15 @@ from gigaxml.gui.progress import Progress, format_eta, fraction_done
 from gigaxml.gui.run_report import report_path_for
 from gigaxml.gui.run_state import RunState, state_of
 from gigaxml.gui.settings import FORMATS, ON_ERROR
-from gigaxml.gui.widgets import PageHeader, SectionCard, make_button
+from gigaxml.gui.widgets import (
+    ComboBox,
+    PageHeader,
+    ProgressCurve,
+    SectionCard,
+    SpinBox,
+    StatCard,
+    make_button,
+)
 
 #: How often the UI thread drains what the reader thread collected. 50 ms is under the
 #: threshold where a person notices a stall, and the work it does is a handful of widget
@@ -135,6 +144,7 @@ class ExecutionPanel(QWidget):
         self._progress_updates = 0
         #: How many of those updates happened with the child still alive.
         self._progress_while_running = 0
+        self._bar_animation: QPropertyAnimation | None = None
 
         self._build()
 
@@ -145,7 +155,17 @@ class ExecutionPanel(QWidget):
     # -- construction ------------------------------------------------------
 
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self._scroll = QScrollArea(self)
+        self._scroll.setObjectName("execution_scroll")
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        content = QWidget(self._scroll)
+        content.setObjectName("execution_content")
+        self._scroll.setWidget(content)
+        outer.addWidget(self._scroll)
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(20)
 
@@ -205,7 +225,6 @@ class ExecutionPanel(QWidget):
         self._record_path.textChanged.connect(self._update_total_from_report)
         source_form.addRow(tr("Record path (for the total)"), self._record_path)
         self._source_card.add_layout(source_form)
-        layout.addWidget(self._source_card)
 
         self._output_card = SectionCard(self, title=tr("Output"))
         output_form = QFormLayout()
@@ -226,12 +245,12 @@ class ExecutionPanel(QWidget):
         # display had been translated while the reads still used ``currentText`` would hand
         # the CLI Chinese where it required English -- with every widget on screen looking
         # perfectly normal.
-        self._format = QComboBox(self._output_card)
+        self._format = ComboBox(self._output_card)
         for value in FORMATS:
             self._format.addItem(tr(value), value)
         output_form.addRow(tr("Format"), self._format)
 
-        self._on_error = QComboBox(self._output_card)
+        self._on_error = ComboBox(self._output_card)
         for value in ON_ERROR:
             self._on_error.addItem(tr(value), value)
         self._on_error.setToolTip(
@@ -256,7 +275,7 @@ class ExecutionPanel(QWidget):
         self._on_error_notice.setVisible(False)
         output_form.addRow(self._on_error_notice)
 
-        self._checkpoint = QSpinBox(self._output_card)
+        self._checkpoint = SpinBox(self._output_card)
         self._checkpoint.setRange(0, 100_000_000)
         self._checkpoint.setSpecialValueText(tr("off"))
         self._checkpoint.setValue(0)
@@ -287,7 +306,13 @@ class ExecutionPanel(QWidget):
         self._resume_notice.setVisible(False)
         output_form.addRow(self._resume_notice)
         self._output_card.add_layout(output_form)
-        layout.addWidget(self._output_card)
+
+        settings_row = QHBoxLayout()
+        settings_row.setSpacing(20)
+        settings_row.setAlignment(Qt.AlignmentFlag.AlignTop)
+        settings_row.addWidget(self._source_card, 1)
+        settings_row.addWidget(self._output_card, 1)
+        layout.addLayout(settings_row)
 
         # The two things that decide whether there is anything to resume: which directory,
         # and whether checkpointing is on at all.
@@ -295,10 +320,22 @@ class ExecutionPanel(QWidget):
         self._checkpoint.valueChanged.connect(self._note_resumable)
 
         self._progress_card = SectionCard(self, title=tr("Progress"))
+        top_row = QHBoxLayout()
+        self._percent = QLabel("—", self._progress_card)
+        self._percent.setObjectName("progress_percent")
+        top_row.addWidget(self._percent)
+        top_row.addStretch(1)
+        self._status_pill = QLabel(tr("not started"), self._progress_card)
+        self._status_pill.setObjectName("status_pill")
+        self._status_pill.setProperty("state", "idle")
+        top_row.addWidget(self._status_pill, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._progress_card.add_layout(top_row)
+
         self._bar = QProgressBar(self._progress_card)
         self._bar.setRange(0, 100)
         self._bar.setValue(0)
         self._progress_card.add_widget(self._bar)
+
         self._counts = QLabel(tr("not started"), self._progress_card)
         self._counts.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         # A failure puts the CLI's own message here, and those are full of Windows paths --
@@ -308,6 +345,42 @@ class ExecutionPanel(QWidget):
         self._counts.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self._counts.setMinimumWidth(1)
         self._progress_card.add_widget(self._counts)
+
+        stats_row = QHBoxLayout()
+        stats_row.setSpacing(12)
+        self._stat_records = StatCard(
+            self._progress_card, label=tr("Records"), value="0", description=tr("read")
+        )
+        self._stat_rows = StatCard(
+            self._progress_card, label=tr("Rows"), value="0", description=tr("written")
+        )
+        self._stat_rejected = StatCard(
+            self._progress_card, label=tr("Rejected"), value="0", description=tr("quarantined")
+        )
+        self._stat_elapsed = StatCard(
+            self._progress_card, label=tr("Elapsed"), value="0.0s", description=tr("elapsed")
+        )
+        for card in (
+            self._stat_records,
+            self._stat_rows,
+            self._stat_rejected,
+            self._stat_elapsed,
+        ):
+            stats_row.addWidget(card, 1)
+        self._progress_card.add_layout(stats_row)
+
+        self._curve = ProgressCurve(self._progress_card)
+        self._progress_card.add_widget(self._curve)
+
+        self._log = QPlainTextEdit(self._progress_card)
+        self._log.setObjectName("execution_log")
+        self._log.setReadOnly(True)
+        self._log.setMaximumBlockCount(200)
+        self._log.setMinimumHeight(80)
+        self._log.setMaximumHeight(140)
+        self._log.setPlaceholderText(tr("Progress log"))
+        self._progress_card.add_widget(self._log)
+
         layout.addWidget(self._progress_card)
         layout.addStretch(1)
 
@@ -390,6 +463,9 @@ class ExecutionPanel(QWidget):
         if probe is not None:
             probe.kill()
         self._pump.stop()
+        if self._bar_animation is not None:
+            self._bar_animation.stop()
+            self._bar_animation = None
         _discard_effective_config(self._effective_config)
         self._effective_config = None
 
@@ -560,9 +636,10 @@ class ExecutionPanel(QWidget):
         # Taken here, after the early returns, because a run that never started has no
         # report to attribute. See `report_was_rewritten` for what this is for.
         self._report_stamp = self._report_identity()
-        self._bar.setValue(0)
+        self._reset_progress()
         self._bar.setRange(0, 100)
         self._counts.setText(tr("starting…"))
+        self._set_status_pill(tr("starting…"), "running")
         self._start.setEnabled(False)
         self._cancel.setEnabled(True)
 
@@ -1047,6 +1124,43 @@ class ExecutionPanel(QWidget):
             # to duplicate that decision.
             self.finished.emit()
 
+    def _set_status_pill(self, text: str, state: str) -> None:
+        self._status_pill.setText(text)
+        self._status_pill.setProperty("state", state)
+        self._status_pill.style().unpolish(self._status_pill)
+        self._status_pill.style().polish(self._status_pill)
+
+    def _animate_bar(self, target: int) -> None:
+        if self._bar.maximum() == 0:
+            return
+        if self._bar_animation is not None:
+            self._bar_animation.stop()
+        if self._bar.value() == target:
+            self._bar.setValue(target)
+            return
+        animation = QPropertyAnimation(self._bar, b"value", self)
+        animation.setDuration(300)
+        animation.setStartValue(self._bar.value())
+        animation.setEndValue(target)
+        animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._bar_animation = animation
+        animation.start()
+
+    def _reset_progress(self) -> None:
+        if self._bar_animation is not None:
+            self._bar_animation.stop()
+            self._bar_animation = None
+        self._bar.setValue(0)
+        self._percent.setText("—")
+        self._set_status_pill(tr("not started"), "idle")
+        self._stat_records.set_value("0")
+        self._stat_records.set_description(tr("read"))
+        self._stat_rows.set_value("0")
+        self._stat_rejected.set_value("0")
+        self._stat_elapsed.set_value("0.0s")
+        self._curve.clear()
+        self._log.clear()
+
     def _show(self, progress: Progress) -> None:
         # **Recorded here, inside the call that draws the bar, and not by anything outside.**
         # "The bar moved" and "the run was still going" are one statement only at this point;
@@ -1058,14 +1172,28 @@ class ExecutionPanel(QWidget):
             self._progress_while_running += 1
         self._last_progress = progress
         self._progress_updates += 1
+        if self._progress_updates == 1:
+            self._scroll.ensureWidgetVisible(self._progress_card)
         fraction = fraction_done(progress.records, self._total)
         if fraction is None:
             # No denominator, so no bar. A bar that fills at a guessed speed is a lie
             # told with a widget, and the counts beside it are honest on their own.
             self._bar.setRange(0, 0)
+            self._percent.setText("—")
+            self._curve.add_value(float(progress.records))
         else:
             self._bar.setRange(0, 100)
-            self._bar.setValue(int(fraction * 100))
+            self._animate_bar(int(fraction * 100))
+            self._percent.setText(f"{int(fraction * 100)}%")
+            self._curve.add_value(fraction)
+        self._set_status_pill(tr("running"), "running")
+        self._stat_records.set_value(f"{progress.records:,}")
+        self._stat_records.set_description(
+            tr("of {}").format(f"{self._total:,}") if self._total is not None else tr("read")
+        )
+        self._stat_rows.set_value(f"{progress.rows:,}")
+        self._stat_rejected.set_value(f"{progress.rejected:,}")
+        self._stat_elapsed.set_value(f"{progress.elapsed_seconds:.1f}s")
 
         parts = [tr("{} records").format(f"{progress.records:,}")]
         if self._total is not None:
@@ -1080,6 +1208,9 @@ class ExecutionPanel(QWidget):
         if eta:
             parts.append(eta)
         self._counts.setText("  ·  ".join(parts))
+        self._log.appendPlainText(self._counts.text())
+        scrollbar = self._log.verticalScrollBar()
+        scrollbar.setValue(scrollbar.maximum())
 
     def _finish(self) -> None:
         """Settle the widgets, and say which of the four endings this was.
@@ -1107,25 +1238,36 @@ class ExecutionPanel(QWidget):
             return
         if state is RunState.CANCELLED:
             self._counts.setText(tr("cancelled"))
+            self._set_status_pill(tr("cancelled"), "warning")
+            self._log.appendPlainText(tr("cancelled"))
             return
         if state is RunState.FINISHED:
             rows = (run.summary or {}).get("rows")
             self._bar.setRange(0, 100)
-            self._bar.setValue(100)
+            self._animate_bar(100)
+            self._percent.setText("100%")
+            self._set_status_pill(tr("finished"), "success")
+            if isinstance(rows, int):
+                self._stat_rows.set_value(f"{rows:,}")
             self._counts.setText(
                 tr("finished — {} rows").format(f"{rows:,}")
                 if isinstance(rows, int)
                 else tr("finished")
             )
+            self._log.appendPlainText(self._counts.text())
             return
         if state is RunState.INTERRUPTED:
             self._counts.setText(tr("interrupted — a signal ended this run"))
+            self._set_status_pill(tr("interrupted"), "warning")
+            self._log.appendPlainText(self._counts.text())
             return
         # The CLI's own messages are written to be read, so the first one is what the
         # user sees; the rest are kept for the detail view that comes with the error
         # panel, and are never discarded.
         first = next((line for line in run.warnings if line.strip()), None)
         self._counts.setText(first or tr("failed with exit code {}").format(run.exit_code))
+        self._set_status_pill(tr("failed"), "error")
+        self._log.appendPlainText(self._counts.text())
 
 
 def read_report_rows(report_path: Path) -> int | None:

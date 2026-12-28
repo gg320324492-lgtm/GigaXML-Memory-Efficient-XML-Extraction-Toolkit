@@ -30,7 +30,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -49,7 +48,13 @@ from gigaxml.gui.sampling import (
     sample_args,
     table_from,
 )
-from gigaxml.gui.widgets import PageHeader, SectionCard, make_button
+from gigaxml.gui.widgets import (
+    PageHeader,
+    SectionCard,
+    SpinBox,
+    make_button,
+    scrollable_content,
+)
 
 #: How often the UI thread drains what the reader thread collected. Matches the other
 #: panels; the reasoning is in :mod:`gigaxml.gui.panels.execution`.
@@ -91,7 +96,8 @@ class PreviewPanel(QWidget):
     # -- construction ------------------------------------------------------
 
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "preview")
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(20)
 
@@ -116,7 +122,7 @@ class PreviewPanel(QWidget):
         self._controls_card = SectionCard(self, title=tr("Sample settings"))
         controls = QHBoxLayout()
         controls.addWidget(QLabel(tr("rows"), self._controls_card))
-        self._limit = QSpinBox(self._controls_card)
+        self._limit = SpinBox(self._controls_card)
         self._limit.setRange(1, 1_000_000)
         self._limit.setValue(5)
         self._limit.setToolTip(tr("How many records to sample, passed to `sample -n`."))

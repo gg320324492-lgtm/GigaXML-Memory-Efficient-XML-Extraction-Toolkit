@@ -30,7 +30,6 @@ from PySide6.QtGui import QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
-    QComboBox,
     QCompleter,
     QFileDialog,
     QHBoxLayout,
@@ -60,7 +59,13 @@ from gigaxml.gui.sampling import (
     sample_args,
 )
 from gigaxml.gui.saved_configs import ConfigLibrary, SavedConfig
-from gigaxml.gui.widgets import PageHeader, SectionCard, make_button
+from gigaxml.gui.widgets import (
+    ComboBox,
+    PageHeader,
+    SectionCard,
+    make_button,
+    scrollable_content,
+)
 from gigaxml.inspection.candidate_config import infer_type_from_values, render_config
 
 #: How often the UI thread drains what the reader thread collected. Matches the other
@@ -104,6 +109,9 @@ class FieldConfigPanel(QWidget):
 
     #: Emitted whenever the table changes, so the preview knows to re-sample.
     config_changed = Signal()
+
+    #: Emitted after a validated config was written to disk.
+    config_saved = Signal()
 
     def __init__(
         self,
@@ -155,7 +163,8 @@ class FieldConfigPanel(QWidget):
     # -- construction ------------------------------------------------------
 
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "fields")
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(20)
 
@@ -659,13 +668,13 @@ class FieldConfigPanel(QWidget):
         )
         return editor
 
-    def _type_editor(self, value: str) -> QComboBox:
+    def _type_editor(self, value: str) -> ComboBox:
         # Deliberately label-free: the items are the config's own type names and are shown
         # as themselves in every language, so display and value are the same string by
         # construction and ``currentText`` cannot drift from what the config receives. The
         # moment a translated label is wanted here, this becomes an addItem-with-data combo
         # like the execution panel's -- the mechanism, not the wording, is the contract.
-        editor = QComboBox(self)
+        editor = ComboBox(self)
         editor.addItems(list(FIELD_TYPE_NAMES))
         if value in FIELD_TYPE_NAMES:
             editor.setCurrentText(value)
@@ -803,6 +812,7 @@ class FieldConfigPanel(QWidget):
         # ⑧'s recent list: remember where this was saved. The library keeps the list.
         if self._library is not None:
             self._library.note_opened(target)
+        self.config_saved.emit()
 
     # -- dragging rows -----------------------------------------------------
 

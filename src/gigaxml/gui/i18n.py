@@ -607,6 +607,43 @@ ZH: dict[str, str] = {
         "Ctrl+1…8 切换页面\nCtrl+O 打开文档\nCtrl+S 保存配置\nCtrl+Q 退出"
     ),
     "background tasks: {}": "后台任务：{}",
+    # -- UI-P2 page depth ---------------------------------------------------
+    "Recent configs": "最近配置",
+    "No recent documents yet": "还没有最近文档",
+    "Open a document and it will be listed here for next time.": (
+        "打开一个文档后，它会列在这里，方便下次使用。"
+    ),
+    "No saved configs yet": "还没有保存的配置",
+    "Save a config from the Fields tab and it will appear here.": (
+        "在「字段」页保存配置后，它会出现在这里。"
+    ),
+    "config loaded: {}": "已载入配置：{}",
+    "Done": "完成",
+    "Failed": "失败",
+    "Skipped": "已跳过",
+    "Waiting": "等待",
+    "completed": "已完成",
+    "with errors": "有错误",
+    "stopped": "已停止",
+    "in queue": "排队中",
+    "Rows": "行数",
+    "Rejected": "已隔离",
+    "Elapsed": "用时",
+    "read": "已读取",
+    "written": "已写出",
+    "quarantined": "已隔离",
+    "elapsed": "已用时",
+    "of {}": "共 {}",
+    "Finished": "已完成",
+    "Resumable": "可续跑",
+    "recorded": "已记录",
+    "successful": "成功",
+    "can continue": "可继续",
+    "Copy report path": "复制报告路径",
+    "Appearance": "外观",
+    "Defaults": "默认导出",
+    "Saved": "已保存",
+    "Progress log": "进度日志",
 }
 
 _TABLES: dict[str, dict[str, str]] = {"zh": ZH}

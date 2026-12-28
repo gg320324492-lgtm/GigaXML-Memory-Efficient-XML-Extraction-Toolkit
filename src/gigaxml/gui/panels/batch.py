@@ -21,14 +21,15 @@ from __future__ import annotations
 import pathlib
 
 from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QBrush, QColor, QDragEnterEvent, QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
+    QProgressBar,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -37,10 +38,19 @@ from PySide6.QtWidgets import (
 
 from gigaxml.gui.batch_queue import BatchQueue
 from gigaxml.gui.cli_process import CliProcess, RunResult
+from gigaxml.gui.document_info import looks_like_document
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.run_state import RunState, state_of
 from gigaxml.gui.settings import FORMATS
-from gigaxml.gui.widgets import EmptyState, PageHeader, SectionCard, make_button
+from gigaxml.gui.widgets import (
+    ComboBox,
+    EmptyState,
+    PageHeader,
+    SectionCard,
+    StatCard,
+    make_button,
+    scrollable_content,
+)
 
 __all__ = ["PUMP_INTERVAL_MS", "BatchPanel"]
 
@@ -61,6 +71,14 @@ _COLUMNS = ("Source", "State", "Detail")
 #: lookup cannot raise.
 _SUFFIXES = {fmt: f".{fmt}" for fmt in FORMATS}
 
+_STATE_PILL = {
+    "done": "success",
+    "failed": "error",
+    "running": "running",
+    "waiting": "idle",
+    "skipped": "warning",
+}
+
 
 class BatchPanel(QWidget):
     """Runs a list of documents, one child process each, in order.
@@ -78,10 +96,12 @@ class BatchPanel(QWidget):
         self._queue = BatchQueue()
         self._process: CliProcess | None = None
         self._outcome: RunResult | None = None
+        self.setAcceptDrops(True)
 
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "batch")
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(20)
+        layout.setSpacing(16)
 
         self._header = PageHeader(
             self,
@@ -101,13 +121,39 @@ class BatchPanel(QWidget):
         self._header.add_action(self._cancel)
         layout.addWidget(self._header)
 
+        self._stats_widget = QWidget(self)
+        stats_layout = QHBoxLayout(self._stats_widget)
+        stats_layout.setContentsMargins(0, 0, 0, 0)
+        stats_layout.setSpacing(12)
+        self._stat_done = StatCard(
+            self._stats_widget, label=tr("Done"), value="0", description=tr("completed")
+        )
+        self._stat_failed = StatCard(
+            self._stats_widget, label=tr("Failed"), value="0", description=tr("with errors")
+        )
+        self._stat_skipped = StatCard(
+            self._stats_widget, label=tr("Skipped"), value="0", description=tr("stopped")
+        )
+        self._stat_waiting = StatCard(
+            self._stats_widget, label=tr("Waiting"), value="0", description=tr("in queue")
+        )
+        for card in (
+            self._stat_done,
+            self._stat_failed,
+            self._stat_skipped,
+            self._stat_waiting,
+        ):
+            stats_layout.addWidget(card, 1)
+        layout.addWidget(self._stats_widget)
+
         self._queue_card = SectionCard(self, title=tr("Queue"))
+        self._queue_card.body_layout().setSpacing(10)
         top = QHBoxLayout()
         self._config = QLineEdit(self._queue_card)
         self._config.setPlaceholderText(tr("config file"))
         top.addWidget(QLabel(tr("Config"), self._queue_card))
         top.addWidget(self._config, 2)
-        self._format = QComboBox(self._queue_card)
+        self._format = ComboBox(self._queue_card)
         # From ``FORMATS`` rather than a literal, so this combo and :data:`_SUFFIXES` cannot
         # drift apart. See the note there. Each item carries its value in its data, and the
         # reads below go through ``currentData``: this selection becomes a ``--format``
@@ -130,10 +176,21 @@ class BatchPanel(QWidget):
         buttons.addWidget(self._output, 2)
         self._queue_card.add_layout(buttons)
 
+        self._progress = QProgressBar(self._queue_card)
+        self._progress.setRange(0, 1)
+        self._progress.setValue(0)
+        self._progress.setTextVisible(False)
+        self._queue_card.add_widget(self._progress)
+
         self._table = QTableWidget(0, len(_COLUMNS), self._queue_card)
         self._table.setHorizontalHeaderLabels([tr(column) for column in _COLUMNS])
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self._table.verticalHeader().setVisible(False)
+        self._table.verticalHeader().setDefaultSectionSize(36)
         self._table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self._table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
+        self._table.setColumnWidth(1, 120)
+        self._table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         self._queue_card.add_widget(self._table, 1)
 
         self._empty = EmptyState(
@@ -337,8 +394,25 @@ class BatchPanel(QWidget):
             for column, text in enumerate((name, tr(state), detail)):
                 item = QTableWidgetItem(text)
                 item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                if column == 1:
+                    item.setForeground(QBrush(QColor(0, 0, 0, 0)))
                 self._table.setItem(index, column, item)
+            pill = QLabel(tr(state), self._table)
+            pill.setObjectName("status_pill")
+            pill.setProperty("state", _STATE_PILL.get(state, "idle"))
+            pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            pill.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+            self._table.setCellWidget(index, 1, pill)
         counts = self._queue.counts()
+        finished = counts["done"] + counts["failed"] + counts["skipped"]
+        self._stat_done.set_value(f"{counts['done']:,}")
+        self._stat_failed.set_value(f"{counts['failed']:,}")
+        self._stat_skipped.set_value(f"{counts['skipped']:,}")
+        self._stat_waiting.set_value(f"{counts['waiting'] + counts['running']:,}")
+        self._progress.setRange(0, max(1, len(rows)))
+        self._progress.setValue(finished)
+        self._progress.setVisible(bool(rows))
+        self._stats_widget.setVisible(bool(rows))
         if rows:
             self._empty.setVisible(False)
             self._table.setVisible(True)
@@ -356,7 +430,7 @@ class BatchPanel(QWidget):
             self._table.setVisible(False)
             self._summary.setVisible(False)
             self._summary.setText(tr("No documents queued."))
-        self.progress_changed.emit(counts["done"] + counts["failed"] + counts["skipped"], len(rows))
+        self.progress_changed.emit(finished, len(rows))
 
     def empty_state(self) -> EmptyState:
         """The empty-state block shown while the queue has no documents."""
@@ -364,6 +438,41 @@ class BatchPanel(QWidget):
 
     def is_empty_state_shown(self) -> bool:
         return not self._empty.isHidden()
+
+    # -- dropping several documents ----------------------------------------
+
+    @staticmethod
+    def _document_paths(mime: object) -> list[pathlib.Path]:
+        urls = getattr(mime, "urls", None)
+        if urls is None:
+            return []
+        found: list[pathlib.Path] = []
+        for url in urls():
+            if url.isLocalFile():
+                path = pathlib.Path(url.toLocalFile())
+                if looks_like_document(path):
+                    found.append(path)
+        return found
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802 (Qt naming)
+        if self._document_paths(event.mimeData()):
+            event.acceptProposedAction()
+            return
+        event.ignore()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:  # noqa: N802 (Qt naming)
+        if self._document_paths(event.mimeData()):
+            event.acceptProposedAction()
+            return
+        event.ignore()
+
+    def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 (Qt naming)
+        paths = self._document_paths(event.mimeData())
+        if not paths:
+            event.ignore()
+            return
+        self.add_documents(paths)
+        event.acceptProposedAction()
 
     # -- the panel contract ------------------------------------------------
 

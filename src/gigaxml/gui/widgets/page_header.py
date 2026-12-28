@@ -55,7 +55,6 @@ class PageHeader(QWidget):
         self._description = QLabel(description, self)
         self._description.setObjectName("page_description")
         self._description.setWordWrap(True)
-        self._description.setMaximumWidth(760)
         self._description.setVisible(bool(description))
         text_col.addWidget(self._description)
         layout.addLayout(text_col, 1)
