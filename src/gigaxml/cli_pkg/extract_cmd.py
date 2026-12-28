@@ -45,6 +45,7 @@ from gigaxml.cli_pkg.common import (
 )
 from gigaxml.config import ExtractionConfig, load_config
 from gigaxml.errors import CheckpointError, GigaXMLError, RunInterruptedError
+from gigaxml.parallel import run_parallel_extract, validate_parallel_request
 from gigaxml.parser.streaming import StreamingRecordReader
 from gigaxml.run import ProgressReporter, RunStats, consume_records
 from gigaxml.writers import PARTIAL_SUFFIX, RowWriter, WriterFormat, create_writer
@@ -409,6 +410,9 @@ def _handle_extract(args: argparse.Namespace) -> int:
             "--resume needs --checkpoint-every too: the part size is a parameter of "
             "the run, and the checkpoint does not record it"
         )
+    if args.workers > 1:
+        validate_parallel_request(args, config)
+        return _extract_parallel(args, config, report_path, started, started_at, progress)
     if checkpointing:
         return _extract_checkpointed(args, config, report_path, started, progress)
 
@@ -459,6 +463,44 @@ def _handle_extract(args: argparse.Namespace) -> int:
     )
     print(json.dumps(_extract_summary(args, config, writer), indent=2))
     _report_rejections(stats)
+    return 0
+
+
+def _extract_parallel(
+    args: argparse.Namespace,
+    config: ExtractionConfig,
+    report_path: Path,
+    started: float,
+    started_at: datetime,
+    progress: ProgressReporter | None,
+) -> int:
+    """Run the opt-in parallel path and write the same report and summary."""
+    outcome = run_parallel_extract(args, config, progress)
+    if outcome.error is not None:
+        write_report_safely(
+            report_path,
+            args=args,
+            config=config,
+            writer=outcome.writer,
+            rejections=outcome.rejections,
+            error=outcome.error,
+            started=started,
+            started_at=started_at,
+        )
+        raise outcome.error
+    assert outcome.writer is not None
+    write_report_safely(
+        report_path,
+        args=args,
+        config=config,
+        writer=outcome.writer,
+        rejections=outcome.rejections,
+        error=None,
+        started=started,
+        started_at=started_at,
+    )
+    print(json.dumps(_extract_summary(args, config, outcome.writer), indent=2))
+    _report_rejections(outcome.stats)
     return 0
 
 
