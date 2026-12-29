@@ -2,7 +2,7 @@
 
 本目录是 [`docs/first-principles-audit.md`](../first-principles-audit.md) 的可复现证据。所有脚本只读取产品代码/数据，不修改 `src/`、`web/static/src/` 或 `tests/`。
 
-> 仓库的 `.gitignore:60` 忽略了 `docs/`。本目录与报告需要 `git add -f` 才能进入提交；`BENCHMARK-METHODOLOGY.md:7` 也记录了 docs/ 在克隆后默认不可见。
+> `docs/` 自决策 D6（2026-12-27）起已脱离 `.gitignore` 正式跟踪（`.gitignore:54-56` 注释说明 docs/ 是刻意跟踪的目录）；本目录与报告随分支正常提交，不再需要 `git add -f`。历史记录中曾提到 `.gitignore:60` 忽略 `docs/`，那是 D6 之前的旧状态，已过时；本文件与 `docs/audit/` 的测量数据未因此改动。
 
 ## 1. 环境
 
@@ -105,7 +105,7 @@ PYTHONPATH=src python docs/audit/measure_checkpoint.py --data-dir <data>
 5. **并行切块**：`measure_limits.py` 的切块器是 fixture-specific 的（按行首 `    <product ` / `    </product>\n` 切分，无命名空间/DTD/实体）；`ChunkReader` 外包 `<root>...</root>`，worker 用 `iterparse(events=("end",), tag="product")`。通用 XML 需要命名空间注入、边界扫描、错误/恢复语义；并行仅作为 opt-in 候选，默认仍单进程。
 6. **桌面结果**：`desktop.json` 已转换为 UTF-8；`measure_desktop.py` 在 Windows 重定向时显式将 stdout 设为 UTF-8，避免 GBK 编码。桌面流程的 35.168s 是四个面板步骤的串行和，包含 4 次全量 inspect；不是单次 CLI 时间。
 7. **测试日志**：`pytest.log` 记录的是首次全量非性能测试运行，其中 `tests/integration/test_benchmark_provenance.py` 的 2 个失败由当前 worktree 缺少 `v0.9.0`/`v1.0.0`/`v1.1.0`/`v1.2.0`/`v1.2.1` 标签导致；执行 `git fetch origin --tags` 后单独重跑 2 passed。1 个 skip 是 `tests/unit/test_version.py:137`（HEAD 不是 release tag）。
-8. **docs/ 忽略**：`.gitignore:60` 忽略 `docs/`；本目录与报告通过 `git add -f` 提交。若后续修改 `.gitignore`，请确认不会把 `data/`、`.venv*` 等本地目录带入版本库。
+8. **docs/ 跟踪（D6）**：`.gitignore` 已不再忽略 `docs/`（`.gitignore:54-56` 注明 docs/ 正式跟踪，决策 D6，2026-12-27）；本目录的脚本与原始 JSON 随分支正常提交，不再需要 `git add -f`。本地 `data/`、`.venv*` 等目录仍被忽略；若后续调整 `.gitignore`，请确认不会把本地目录带入版本库。
 
 ## 6. 未修改产品代码
 

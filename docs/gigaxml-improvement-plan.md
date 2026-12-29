@@ -695,3 +695,11 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 
 - **结论**：三次均满足 WS2 门禁（流程 ≤10s、全量 inspect=1）；中位 8.478s 达成 ~8s 期望（Run 2 为 9.045s，受残余负载影响）。输出/候选/示例值/Fields 校验均正常；未调整门槛或产品代码。原始记录：`docs/audit/ws2-quiet-1.json`、`ws2-quiet-2.json`、`ws2-quiet-3.json`、`ws2-quiet-window.json`；详细记录见 `docs/wave-p1-p2-validation.md`「WS2 desktop quiet re-test (2026-12-29)」。
 - **关闭遗留项**：§14.3 遗留项 7（WS2 `measure_desktop.py` 安静环境复测未包含）由本节关闭（历史条目保留不改）。
+
+### 15.2 Part 2 — WS8 机器说明与文档勘误（只改文档，不补测 WS8）
+
+- `docs/ws8-parallel-benchmark.md`：将机器说明从 “Windows x86_64, 16 logical CPUs, local NVMe, Python 3.12.10, lxml 6.2.1.” 更正为实际环境 “Windows 11 x86_64, 16 physical / 32 logical CPUs, 125.64 GiB RAM, local NVMe, Python 3.12.10, lxml 6.2.1.”；基准数字（`--workers 1` 24.381s / 47,775 rec/s、`--workers 16` 4.171s / 279,276 rec/s、5.85x、sha `312ec55b…`、内存 440.7/459.2 MiB 等）与结论均未改动。
+- `docs/audit/README.md`：修正 D6 之前关于 `.gitignore:60` 忽略 `docs/`、需 `git add -f` 的过时表述（顶部说明与 §5 第 8 条），改为 `.gitignore` 已不忽略 `docs/`、docs 正式跟踪（`.gitignore:54-56`，D6）；历史测量数据未改。
+- `BENCHMARK-METHODOLOGY.md`：同步修正同一过时说法（原第 7 行附近“docs/ 被 gitignore、克隆后不可见”），改为 D6 后 `docs/` 刻意跟踪；基准方法/数字未改。
+- 保留不改：`docs/first-principles-audit.md`（按本卡约束不修改；其中 D6 之前的 docs/ 忽略表述作为历史审查记录保留）、`docs/gigaxml-improvement-plan.md` 前文历史、`docs/wave-p1-p2-validation.md` 历史章节中“16 logical CPUs 待主会话确认”的标注（该差异已在本节确认并修正）。`tests/unit/test_public_api.py` 与 CI 注释中的旧说法不在本卡文档勘误范围内，留待后续治理清理。
+- **未补测 WS8**（按用户 2026-12-29 决策）；WS8 现有基准记录与 opt-in 实现保持不变。

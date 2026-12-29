@@ -41,7 +41,7 @@ instructions, nested same-name records and non-UTF-8 supported encodings.
 
 ## s400 benchmark
 
-Machine: Windows x86_64, 16 logical CPUs, local NVMe, Python 3.12.10, lxml 6.2.1.
+Machine: Windows 11 x86_64, 16 physical / 32 logical CPUs, 125.64 GiB RAM, local NVMe, Python 3.12.10, lxml 6.2.1.
 Config: `docs/audit/configs/six_fields.yaml`; source `data/s400.xml` (423,048,772
 bytes, 1,164,800 records). Times are wall-clock CLI runs.
 
