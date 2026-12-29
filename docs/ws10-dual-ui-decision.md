@@ -7,7 +7,8 @@ Status update (2026-12-29): **WS10-A completed and merged** — the shared Qt-fr
 (including `i18n`) now lives in `gigaxml.workbench`; `gigaxml.web` no longer imports
 `gigaxml.gui`, while the desktop package keeps compatibility shims. Commits `6228985`
 (refactor) and `0ec025d` (architecture tests) are on `main` / `origin/main`; see
-`docs/gigaxml-improvement-plan.md` §15.5.
+`docs/gigaxml-improvement-plan.md` §15.5. The branch `feat/ws10a-web-decouple-gui` was
+merged into `main` and deleted in the 2026-12-29 cleanup (plan §16.1).
 
 ## Current code and test footprint
 

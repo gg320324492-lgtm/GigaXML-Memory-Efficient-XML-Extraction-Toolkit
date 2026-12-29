@@ -4,7 +4,7 @@
 > 分支：`audit/first-principles`（基于 `feat/web-workbench`，`825852e`；`main` 为 `de1fe6c`）
 > 约束：本次只新增 `docs/first-principles-audit.md` 与 `docs/audit/` 下的测量脚本/原始结果；**未修改** `src/`、`web/static/src/`、`tests/` 下的现有代码。
 > 说明：仓库的 `.gitignore:60` 忽略了 `docs/`（`BENCHMARK-METHODOLOGY.md:7` 也明确记录了这一点）。本报告与测量脚本需要 `git add -f` 才能进入提交；是否调整 `.gitignore` 由主会话决定。
-> 历史口径提示（2026-12-29）：本报告正文写于 D6 之前，其中“`docs/` 被 `.gitignore` 忽略、需要 `git add -f`”等表述是当时状态；D6（2026-12-27）已将 `docs/` 正式纳入跟踪，后续修正与状态回填见 `docs/gigaxml-improvement-plan.md` §15.2（以及 D6 决策）。
+> 历史口径提示（2026-12-29）：本报告正文写于 D6 之前，其中“`docs/` 被 `.gitignore` 忽略、需要 `git add -f`”等表述是当时状态；D6（2026-12-27）已将 `docs/` 正式纳入跟踪，后续修正与状态回填见 `docs/gigaxml-improvement-plan.md` §15.2（以及 D6 决策）。相关分支（`audit/first-principles`、`feat/web-workbench`）已合并进 `main` 并清理，见计划 §16.1。
 
 ## 0. 结论摘要
 

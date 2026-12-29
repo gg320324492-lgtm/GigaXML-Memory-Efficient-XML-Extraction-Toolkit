@@ -4,6 +4,12 @@
 > `Summary` are the previous validation run under 46-64% background CPU load
 > (not a quiet machine). They are kept unchanged as history. The 2026-12-29
 > re-test with explicit load sampling is appended at the end of this file.
+>
+> Branch note (2026-12-29): the branches named in this record
+> (`feat/gigaxml-p1-p2-completion`, `docs/quiet-revalidation-2026-12-29`,
+> `feat/followup-decisions-2026-12-29`) were merged into `main` and deleted in
+> the 2026-12-29 cleanup; commit SHAs remain traceable. See
+> `docs/gigaxml-improvement-plan.md` §16.1.
 
 This record covers WS1 (single-core fast path), WS5 (bounded `--infer-types` and
 opt-in sampling inspect) and WS6 (writer/CLI micro-optimisation and startup) on

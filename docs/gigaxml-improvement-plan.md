@@ -755,3 +755,12 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 | 4 | WS8 并行抽取 | **保持跳过安静复测**：沿用现有 WS8 基准记录，不再复测 | 沿用 `docs/ws8-parallel-benchmark.md` 与现有 opt-in `--workers N`；不追加安静复测 |
 | 5 | 测试套件耗时 | **暂缓，不投入**：维持现状，等 CI 成本或开发节奏成为问题时再评估 | 不拆分/裁剪测试套件，不改 CI 测试目录；后续仅在触发条件出现时评估 |
 | 6 | 低优先清理（assets 小图标与历史 audit JSON） | **两者都清理**：同时移除未引用小图标和重复历史 audit JSON，并更新相关脚本与文档 | 见同分支清理提交：删除 `assets/gigaxml-{16,32,64,128,256,512}.png`，保留 `gigaxml.png`/`gigaxml-1024.png`/`.ico`/`.icns`，更新 `tools/make_icon.py`；删除 `docs/audit/optimized-{1,2,3,rn-1,rn-2}.json`，保留 `optimized.json`，更新 `docs/audit/README.md` 与 `docs/first-principles-audit.md` 引用 |
+
+### 16.1 分支与本地整理（2026-12-29）
+
+- **本地分支**：已合并的 `feat/ws10a-web-decouple-gui`（`0ec025d`）、`chore/review-followups-2026-12-29`（`240ed50`）、`docs/decisions-2026-12-29`（`915c211`）全部删除；本地仅保留 `main`，三个 worktree 均对齐 main。
+- **远端分支**：Dependabot PR #12（`softprops/action-gh-release` 3.0.3 → 3.1.0）合并为 `bbac118`；PR #7（`pypa/gh-action-pypi-publish` 1.14.2 → 1.14.3）原先因 `tests/unit/test_supply_chain_guards.py` 硬编码旧 pin 而 CI 失败，测试改为动态发现当前 SHA pin 与版本注释（`723c6a3`）后合并为 `521e714`；两个远端分支均已删除，`origin` 仅保留 `main`。
+- **本地缓存整理**：清理三个 worktree 的 `.pytest_cache`、`.ruff_cache`、`.hypothesis`、`__pycache__` 与 `web/static/node_modules/.vite-temp`；保留 `.venv-revamp/`、`data/`、`state/`、`web/static/node_modules/`、`src/gigaxml.egg-info/`。主检出工作树干净。
+- **历史分支说明**：前文出现的分支名（`feat/web-workbench`、`audit/first-principles`、`docs/quiet-revalidation-2026-12-29`、`feat/followup-decisions-2026-12-29`、`feat/gigaxml-p1-p2-completion`、`feat/ws10a-web-decouple-gui` 等）均为历史记录；相关分支已合并进 `main` 并清理，提交号保留可追溯。
+- **当前 `main` / `origin/main`**：`521e714`。
+- **已知问题**：`test` 工作流在 Ubuntu 覆盖率任务失败——测试全部通过（2338 passed），但总覆盖率 93.35% 低于 `--cov-fail-under=95`（自 2026-12-27 波次起；Windows 任务通过）。待处理。
