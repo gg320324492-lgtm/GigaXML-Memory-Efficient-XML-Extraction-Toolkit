@@ -13,7 +13,7 @@ rather than composed from a font so that it stays sharp at 16 px, where a glyph 
 
 Run::
 
-    python -m tools.make_icon            # writes assets/gigaxml.{png,ico,icns}
+    python -m tools.make_icon            # writes the master PNG, 1024 PNG, .ico and .icns
     python -m tools.make_icon --check    # verify they exist and are current
 
 Requires Pillow, which is a build-time dependency only -- nothing here is imported at
@@ -41,10 +41,6 @@ MASTER = 1024
 #: The sizes Windows wants in a .ico. Including 256 because that is what Explorer shows
 #: at large sizes, and it is the one people screenshot.
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
-
-#: The sizes the macOS icon set is built from. icns wants the square ones; the retina
-#: variants are the same images at 2x, which icns encodes by pixel dimension.
-ICNS_SIZES = (16, 32, 64, 128, 256, 512, 1024)
 
 # A deep blue that stays legible on both light and dark taskbars, and a warm accent for
 # the table rules so the two halves of the mark separate at small sizes.
@@ -133,13 +129,10 @@ def _write_ico(master: Image.Image, target: pathlib.Path) -> None:
 
 
 def _write_pngs(master: Image.Image) -> list[pathlib.Path]:
-    """The square sizes Linux and any other platform wants, named by pixel size."""
-    written = []
-    for size in ICNS_SIZES:
-        target = ASSETS / f"gigaxml-{size}.png"
-        _downscale(master, size).save(target, format="PNG")
-        written.append(target)
-    return written
+    """The 1024 px PNG Linux packaging copies; smaller sizes live inside the .ico/.icns."""
+    target = ASSETS / f"gigaxml-{MASTER}.png"
+    master.save(target, format="PNG")
+    return [target]
 
 
 def _write_icns(master: Image.Image, target: pathlib.Path) -> None:
@@ -211,9 +204,9 @@ def check() -> int:
     """
     expected = [
         ASSETS / "gigaxml.png",
+        ASSETS / f"gigaxml-{MASTER}.png",
         ASSETS / "gigaxml.ico",
         ASSETS / "gigaxml.icns",
-        *(ASSETS / f"gigaxml-{size}.png" for size in ICNS_SIZES),
     ]
     missing = [path for path in expected if not path.is_file()]
     for path in expected:

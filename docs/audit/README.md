@@ -85,7 +85,7 @@ PYTHONPATH=src python docs/audit/measure_checkpoint.py --data-dir <data>
 | `lxml_limits_s400.json` | `s400` lxml 上限实验（单次） | full_end 13.055s / 5084.59 MiB；tag_filtered_clear 6.231s / 401.62 MiB；tag_filtered_direct_csv 16.150s / 72,126 rec/s / 401.56 MiB；current_reader_direct_csv 23.084s / 50,460 rec/s / 29.54 MiB |
 | `parallel.json` | `s100` 并行 1/2/4/8/16/32（extract/write） | 8 workers write 1.186s / 245,515 rec/s；extract 1.025s / 284,208 rec/s；write 树峰值 268.80 MiB；32 workers 退化 |
 | `parallel_s400.json` | `s400` 并行 4/8/16（extract/write） | 16 workers write 3.176s / 366,698 rec/s；extract 2.280s / 510,981 rec/s；write 树峰值 558.35 MiB |
-| `optimized*.json` | 单核原型重复测量 | baseline 7.071s → both 5.808s（-17.9%）；输出 sha256 均为 `7a7e080d...`；reader 6.601s；normalize 5.819s |
+| `optimized.json` | 单核原型重复测量 | baseline 7.071s → both 5.808s（-17.9%）；输出 sha256 均为 `7a7e080d...`；reader 6.601s；normalize 5.819s |
 | `ui.json` | Web API/Job 延迟（`s100`） | state 0.018s；open 0.0027s；inspect 7.41s；sample 0.322s；configs/generate 0.0018s；extract 7.226s；poll 1.7–1.8ms |
 | `desktop.json` | 改造前基线：桌面面板隔离驱动（`s100`，Qt offscreen） | execution_probe 7.513s；structure_analyze 7.416s；structure_example_chain 8.028s；fields_regenerate_infer_types 12.211s；合计 35.168s（4 次全量 inspect）；旧脚本已重写，复测见 `ws2-quiet-*.json` / plan §15.1 |
 | `ws2-quiet-1.json` / `-2` / `-3` | WS2 桌面安静窗口复测（`s100`，3 次） | 流程合计 8.465 / 9.045 / 8.478s（中位 8.478s）；每次 1 次全量 inspect、2 次 sample、3 个 CLI 子进程；详见 `ws2-quiet-window.json` 与 plan §15.1 |

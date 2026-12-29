@@ -565,7 +565,7 @@ PYTHONPATH=src python docs/audit/measure_checkpoint.py --data-dir <data>
 | `docs/audit/data_manifest.json` | `s10`/`s100`/`s400` 大小、记录数、sha256 |
 | `docs/audit/parallel.json` | `s100` 并行 1/2/4/8/16/32 |
 | `docs/audit/parallel_s400.json` | `s400` 并行 4/8/16 |
-| `docs/audit/optimized*.json` | 单核原型重复测量 |
+| `docs/audit/optimized.json` | 单核原型重复测量 |
 | `docs/audit/ui.json` | Web API/Job 延迟 |
 | `docs/audit/desktop.json` | 桌面面板延迟（4 次全量扫描） |
 | `docs/audit/checkpoint.json` | checkpoint 中断 + resume |
