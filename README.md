@@ -426,10 +426,12 @@ large sizes; for analysis of documents that fit, it is.**
 
 - No full XPath 3.1 — XPath is evaluated only inside a single record subtree.
 - No arbitrary byte-offset seek/resume — XML byte offsets are not a safe parse boundary.
-- No parallel or distributed extraction. The memory ceiling this project promises is a
-  property of a single run: N workers each bounded are N times the memory, and the number
-  a reader actually cares about — the total — stops being bounded. Parallelism here would
-  mean redefining the one claim worth making.
+- No distributed extraction, and no parallel extraction by default. Extraction runs in one
+  process unless `--workers N` is passed explicitly; that opt-in path is limited to local,
+  known-shape XML files (no stdin/gzip/DTD/checkpoint/resume), caps at 16 workers, and uses
+  roughly N times the memory of a single run — the memory ceiling this project promises is
+  a property of one run. See [docs/ws8-parallel-benchmark.md](docs/ws8-parallel-benchmark.md)
+  for its correctness matrix, limits and benchmark.
 - No AI/ML structure inference — confidence values are deterministic statistics.
 - No customer data — the datasets here are generated, or public dumps of Wikipedia and
   PubMed that anyone may fetch. Nothing that is not already published is used.
@@ -522,7 +524,8 @@ large sizes; for analysis of documents that fit, it is.**
 ## Development
 
 ```bash
-pytest -q                                   # unit + integration
+pytest -q -m "not performance"              # fast suite: all test dirs, excluding performance
+pytest -q                                   # default suite also collects tests/performance
 pytest -q tests/performance                 # memory and throughput; not in CI
 ruff check .
 ruff format --check .

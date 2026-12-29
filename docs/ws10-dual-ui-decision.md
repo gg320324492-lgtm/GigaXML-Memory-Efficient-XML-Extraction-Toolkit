@@ -3,6 +3,12 @@
 Status: **decision material only; no product changes**. Recommendation: **Option A --
 keep both UIs and continue sharing the Qt-free workbench model**.
 
+Status update (2026-12-29): **WS10-A completed and merged** — the shared Qt-free model
+(including `i18n`) now lives in `gigaxml.workbench`; `gigaxml.web` no longer imports
+`gigaxml.gui`, while the desktop package keeps compatibility shims. Commits `6228985`
+(refactor) and `0ec025d` (architecture tests) are on `main` / `origin/main`; see
+`docs/gigaxml-improvement-plan.md` §15.5.
+
 ## Current code and test footprint
 
 Counts are from this branch after UI-P1/P2/P3 (line counts include blank lines and

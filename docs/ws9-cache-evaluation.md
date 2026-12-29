@@ -86,3 +86,7 @@ shipping:
    permissions.
 
 Until then, `inspect` remains uncached and always performs the full scan.
+
+**Status update (2026-12-29):** the cache was later implemented as opt-in (default off) —
+see `docs/ws9-cache-implementation.md` and `docs/gigaxml-improvement-plan.md` §15.3. The
+evaluation above is kept as the original decision record that set the five conditions.

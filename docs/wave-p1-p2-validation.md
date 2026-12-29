@@ -289,8 +289,10 @@ skipped to keep the GROMACS pause short). The existing record
 `docs/ws8-parallel-benchmark.md` stands: `s400` 16 workers 4.171s /
 279,276 rec/s (5.85x vs `--workers 1` 24.381s), full-layer target >=240k rec/s
 met, below the 6-8x estimate but above the 4x stop line, SHA-256 identical to
-single-process; its "16 logical CPUs" machine line differs from this machine's
-16 physical / 32 logical CPUs and is flagged for main-session review.
+single-process; its "16 logical CPUs" machine line differed from this machine's
+16 physical / 32 logical CPUs, and that difference was closed by
+`docs/gigaxml-improvement-plan.md` §15.2 (the benchmark document now records
+16 physical / 32 logical CPUs, with its benchmark numbers unchanged).
 
 Non-quiet attempts before the quiet window (explicitly **not** quiet results;
 kept for traceability): `docs/audit/recheck-baseline.json` (during-run CPU
@@ -347,7 +349,7 @@ change earlier numbers or thresholds.
 
 With the user's explicit authorization, the WSL GROMACS process (`gmx mdrun`,
 PID 5808 in the Ubuntu-24.04 distro, state `R`, ~1,368% CPU) was paused with
-`SIGSTOP` at 17:50:58 local and resumed with `SIGCONT` at 17:52:01 local
+`SIGSTOP` at 17:50:58 local and resumed with `SIGCONT` at 17:52:07 local
 (69.2 s pause; 8 s settle plus load sampling, three desktop runs, and 2 s
 post-resume settle). No other process was stopped.
 
@@ -355,7 +357,7 @@ post-resume settle). No other process was stopped.
 |---|---|---:|
 | Before pause (GROMACS running) | 69.9 / 62.9 / 64.1 (64.1) | 71.52 |
 | While paused (GROMACS state `T` confirmed) | 3.7 / 5.2 / 33.6 / 11.0 (8.1) | 72.01 |
-| After resume (GROMACS state `R`, ~1,335% CPU) | 62.8 / 67.0 / 68.4 / 63.6 (65.3) | 71.68 |
+| After resume (GROMACS state `R`, ~1,333% CPU) | 62.8 / 67.0 / 68.4 / 63.6 (65.3) | 71.68 |
 
 Residual load: the harness `quiet_environment` flag is `false` for all three
 runs because unrelated processes not covered by the pause authorization

@@ -626,12 +626,14 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 | Wave 2 | WS7 UI-P1 组件化与分组导航（P1-6） | 已完成并合入 | `3ecbc58` |
 | Wave 2 | 后续格式/夹具修复 | 已完成 | `8e204ed`、`824c9f9`、`dd1d4cf`、`87c49a3` |
 | Wave 3 | WS8 opt-in 并行分块抽取（P2-1） | 已完成并合入（opt-in） | `c715464`（实现 + `docs/ws8-parallel-benchmark.md` + 17 项矩阵测试）、`e983dd6`（分片目录修复） |
-| Wave 3 | WS9 报告缓存评估（P2-2） | 已完成评估：**暂不实现** | `b0877dd`；`docs/ws9-cache-evaluation.md` |
+| Wave 3 | WS9 报告缓存评估（P2-2） | 已完成评估；后续已按 opt-in 实现（见 §15.3） | `b0877dd` 评估；实现 `02e2d3c`；`docs/ws9-cache-evaluation.md`、`docs/ws9-cache-implementation.md` |
 | Wave 3 | WS7 UI-P2/P3 页面深化、动效/主题/高 DPI（P2-3、P2-4） | 已完成并合入 | `8f0e6b2` |
 | Wave 3 | WS10 双 UI / 8 页签决策材料（P2-5） | 已完成材料：推荐 Option A | `c13e53f`；`docs/ws10-dual-ui-decision.md`（按 D5 不合并页签、不退役桌面端） |
 | Wave 3 | 上一轮 P1/P2 性能验证记录 | 已记录（高负载环境，非安静口径） | `78c3524`；`docs/wave-p1-p2-validation.md`（保留为历史记录） |
-| Wave 4 | R&D-1 / D7 编译型流式核心 | **暂不立项，观察点** | D7（`c4e5281` 计划 §11.6）；无代码变更 |
-| 收尾 | 安静环境复测与状态回填（本卡） | 已完成（待主会话审查） | 分支 `docs/quiet-revalidation-2026-12-29`；仅改 `docs/`；安静窗口通过用户授权的 GROMACS 临时暂停（约 192s，SIGSTOP 17:21:56 → SIGCONT 17:25:08；记录 paused_seconds=197.8s 含恢复后采样）+ 基准高优先级获得，测后已 SIGCONT 恢复；原始记录 `docs/audit/quiet-*.json`、`quiet-window.json` |
+| Wave 4 | R&D-1 / D7 编译型流式核心 | 已完成 1–2 周 spike（仅原型；产品接入暂不立项，见 §15.4） | D7（`c4e5281` 计划 §11.6）；spike `987ac3d` / `50b8196`；`docs/rd-native-spike-report.md`、`docs/audit/d7-native-spike-benchmark.json` |
+| 收尾 | 安静环境复测与状态回填（本卡） | 已完成并合并（审查通过，`4406b32`） | 分支 `docs/quiet-revalidation-2026-12-29`；仅改 `docs/`；安静窗口通过用户授权的 GROMACS 临时暂停（约 192s，SIGSTOP 17:21:56 → SIGCONT 17:25:08；记录 paused_seconds=197.8s 含恢复后采样）+ 基准高优先级获得，测后已 SIGCONT 恢复；原始记录 `docs/audit/quiet-*.json`、`quiet-window.json` |
+| 后续 | 2026-12-29 follow-up（WS2 复测、WS8 勘误、WS9 缓存、D7 spike） | 已完成并合并（`9f6b5f7`） | §15.1–§15.4；提交 `85de723`、`014daea`、`02e2d3c`、`108dfe2`、`987ac3d`、`50b8196` |
+| 后续 | WS10-A `gigaxml.web` 与 `gigaxml.gui` 解耦 | 已完成并合并/推送（`0ec025d`） | §15.5；提交 `6228985`、`0ec025d`；共享模型迁至 `gigaxml.workbench` |
 
 ### 14.2 实测结果与偏差
 
@@ -647,11 +649,11 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 | WS6 `--version` 启动 | 0.238s | 不劣于 0.238s | 0.066s（`--help` 0.114s） | **0.061s（0.065/0.061/0.061/0.054/0.063）** | 达标（-74.4% vs 基线；上轮 0.066s） |
 | WS6 writer-only CSV / JSONL / Parquet | 0.608 / 0.769 / 0.583s | 改善约 0.2–0.4s（估算） | 0.539 / 0.769 / 0.447s（-0.069 / 0 / -0.136） | formats 单次：**0.371 / 0.523 / 0.354s（-0.237 / -0.246 / -0.229）**；3 次中位：**0.458 / 0.628 / 0.317s（-0.150 / -0.141 / -0.266）** | 未定论项已由安静窗口解决：改善真实存在且无回退；Parquet 与 formats 单次达 ≥0.2s，CSV/JSONL 的 3 次中位略低于 0.2s 估算下界 → **部分达标/边界**，不改门槛 |
 | WS6 输出字节 | CSV 18,928,233；JSONL 40,768,191；Parquet 5,023,301 | 字节不变 | 一致 | **一致**（formats 与 writer-only 均核对）；sha：CSV `7a7e080d…`（同基线）、JSONL `e70388d8…`、Parquet `4ec1026a…` | 字节全部一致；JSONL/Parquet 基线文档未记录 sha，已登记本轮稳定值 |
-| WS8 并行（s400） | CLI 28,797 rec/s（40.449s） | 16 workers 完整层 ≥240k rec/s；6–8x 估算；<4x 停止 | — | 未重测（可选；为缩短 GROMACS 暂停时间跳过） | `docs/ws8-parallel-benchmark.md`：16 workers 4.171s / 279,276 rec/s，5.85x vs `--workers 1` 24.381s；≥240k 达标，低于 6–8x 估算但高于 4x 停止线；sha `312ec55b…` 与单进程一致；树峰值 440.7 MiB（CSV）/459.2 MiB（Parquet），单 worker ≤35 MiB 预算（实测 29.8/30.4 MiB） |
-| WS9 报告缓存 | inspect 全量 9.197s（s100）/33.145s（s400） | 仅 opt-in 且证明默认不变与隐私安全才进入产品 | — | — | **评估后不实现**：SHA-256 键成本、并发/损坏、隐私与默认不变性未证明，且无用户需求证据；`inspect` 保持无缓存全量扫描 |
-| WS10 双 UI / 8 页签 | GUI 约 12.9k 行/479 tests；Web 约 1.9k 行 + 5.3k 前端/68 tests | 数据驱动决策材料 | — | — | 材料推荐 **Option A：保留双端 + 共享 Qt-free 模型**；按 D5 不合并 8 页签、不退役桌面端；后续先迁出 `gigaxml.web` 对 `gigaxml.gui` 的共享模块依赖并收集使用数据 |
-| D7 编译型核心 | — | 四门槛（卖点、构建链、spike ≥300k rec/s/≤35 MiB/输出一致、长期维护） | — | — | **暂不立项，观察点**：当原始吞吐成为核心卖点或 P2 并行仍不满足需求时，再按四门槛重新评审；本轮不投入 |
-| WS2 桌面流程 | 35.168s / 4 次 inspect（`desktop.json`） | ≤10s / 1 次 inspect | — | 本卡未重跑 `measure_desktop.py` | 已合入共享 report/纯函数生成/状态同步与测试；桌面端绝对耗时未在安静环境复测，`desktop.json` 仍为改造前基线（遗留项） |
+| WS8 并行（s400） | CLI 28,797 rec/s（40.449s） | 16 workers 完整层 ≥240k rec/s；6–8x 估算；<4x 停止 | — | 未重测（可选；为缩短 GROMACS 暂停时间跳过） | `docs/ws8-parallel-benchmark.md`：16 workers 4.171s / 279,276 rec/s，5.85x vs `--workers 1` 24.381s；≥240k 达标，低于 6–8x 估算但高于 4x 停止线；sha `312ec55b…` 与单进程一致；树峰值 440.7 MiB（CSV）/459.2 MiB（Parquet），单 worker ≤35 MiB 预算（实测 29.8/30.4 MiB）；机器说明已由 §15.2 更正为 16 physical / 32 logical CPUs |
+| WS9 报告缓存 | inspect 全量 9.197s（s100）/33.145s（s400） | 仅 opt-in 且证明默认不变与隐私安全才进入产品 | — | — | 原评估结论「暂不实现」；后续已按 opt-in 实现（§15.3，`02e2d3c`）：默认关闭，仅 `--cache`/`--cache-dir` 显式启用；实现/隐私/基准见 `docs/ws9-cache-implementation.md`，原评估见 `docs/ws9-cache-evaluation.md` |
+| WS10 双 UI / 8 页签 | GUI 约 12.9k 行/479 tests；Web 约 1.9k 行 + 5.3k 前端/68 tests | 数据驱动决策材料 | — | — | 材料推荐 **Option A：保留双端 + 共享 Qt-free 模型**；按 D5 不合并 8 页签、不退役桌面端；后续 WS10-A 已完成并合并/推送（§15.5，`6228985`/`0ec025d`）：共享模型迁至 `gigaxml.workbench`，web 不再导入 `gigaxml.gui` |
+| D7 编译型核心 | — | 四门槛（卖点、构建链、spike ≥300k rec/s/≤35 MiB/输出一致、长期维护） | — | — | 原「暂不立项」；2026-12-29 已完成 1–2 周 spike（§15.4，`987ac3d`/`50b8196`）：技术 spike GO，产品接入 `--engine native` 当前 NO-GO；见 `docs/rd-native-spike-report.md` |
+| WS2 桌面流程 | 35.168s / 4 次 inspect（`desktop.json`） | ≤10s / 1 次 inspect | — | 安静窗口复测中位 8.478s / 1 次 inspect（§15.1） | 已合入共享 report/纯函数生成/状态同步与测试；`desktop.json` 为改造前基线；WS2 安静复测由 §15.1 关闭（遗留项 7 已关闭，`ws2-quiet-*.json`） |
 
 ### 14.3 遗留项与需主会话复核
 
@@ -660,8 +662,8 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 3. 非安静尝试记录保留在 `docs/audit/recheck-*.json` 与 `docs/audit/highprio-baseline.json`，均已明确标注为非安静口径，不作为结论依据（包括高优先级但未暂停 GROMACS 时 WS1 写出 6.689s 的 SMT/内存带宽争用现象）。
 4. WS1 在安静窗口已同时满足 ≤5.9s 门禁与 -15% 期望（5.146s / -21.6%）；上轮高负载 5.835s / -11.1% 仅作历史对照；未调整任何门槛。
 5. WS6 writer-only 结论为「部分达标/边界」：formats 单次三项均 ≥0.2s，3 次中位 Parquet -0.266s 达标、CSV -0.150s / JSONL -0.141s 略低于 0.2s 下界；启动、输出字节与 CSV sha 全部达标；未调整估算或门槛。
-6. `docs/ws8-parallel-benchmark.md` 的机器说明写为 “16 logical CPUs”，而本机为 16 物理 / 32 逻辑核；本卡未修改该历史基准文档，留待主会话确认是运行环境差异还是文档笔误。WS8 可选安静复测未执行（为缩短 GROMACS 暂停时间跳过）。
-7. WS2 的 `measure_desktop.py` 安静环境复测未包含在本卡范围；如需关闭 C4 的 8–10s 估算，应单独补测。
+6. `docs/ws8-parallel-benchmark.md` 的机器说明写为 “16 logical CPUs”，而本机为 16 物理 / 32 逻辑核；本卡未修改该历史基准文档，留待主会话确认是运行环境差异还是文档笔误。WS8 可选安静复测未执行（为缩短 GROMACS 暂停时间跳过）。**状态：已关闭（§15.2）**——`docs/ws8-parallel-benchmark.md` 已更正为 16 physical / 32 logical CPUs，基准数字未改；WS8 未补测。
+7. WS2 的 `measure_desktop.py` 安静环境复测未包含在本卡范围；如需关闭 C4 的 8–10s 估算，应单独补测。**状态：已关闭（§15.1）**——安静窗口复测完成（3 次中位 8.478s、每次 1 次全量 inspect；原始记录 `docs/audit/ws2-quiet-*.json`）。
 8. 本卡只改 `docs/`，未修改 `src/`、`tests/`、`benchmarks/`、`.github/` 或任何阈值。
 
 ---
@@ -676,10 +678,12 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 `feat/followup-decisions-2026-12-29`（基线 `main` @ `4406b32`），按 Part 1→4 顺序提交，
 不合并到主会话分支，完成后由主会话审查。本节只追加记录，不修改前文历史目标、阈值、审查报告或 D1–D7 决策。
 
+> **后续状态（2026-12-29）**：`feat/followup-decisions-2026-12-29` 已完成审查并合并为 `9f6b5f7`（Part 1–4 提交见 §15.4 末尾）；WS10-A 已完成并合并/推送，见 §15.5。
+
 ### 15.1 Part 1 — WS2 桌面流程安静窗口复测（关闭 §14.3 遗留项 7）
 
-- **环境/方法**：Windows 11 x86_64，16 物理 / 32 逻辑核，125.64 GiB RAM，Python 3.12.10，lxml 6.2.1，PySide6 6.12.1；`PYTHONPATH=<worktree>/src`、`QT_QPA_PLATFORM=offscreen`、数据 `s100.xml`（105,544,518 B，sha `c2ca01aa…`）。原 `docs/audit/measure_desktop.py` 未修改（其在 WS2 后仍按面板隔离驱动 Execution，缺少共享 report 会等待 120s 超时）；改用等价临时脚本驱动真实 `MainWindow` 流程：打开文档 → Structure 分析（唯一一次全量 inspect）→ 选中候选（示例值 `sample -n 1`）→ Fields 从候选重生成（`--infer-types`，200 条有界 `sample`）→ Execution 从共享 report 取总数，并包裹 `CliProcess.start` 统计所有 CLI 子进程。
-- **GROMACS 暂停与恢复（用户授权）**：暂停 WSL Ubuntu-24.04 内 `gmx mdrun`（PID 5808，`SIGSTOP` 于 17:50:58 local，期间状态 `T`；`SIGCONT` 于 17:52:01 local，`paused_seconds=69.2s`）。暂停前负载 69.9/62.9/64.1%（中位 64.1），暂停后 3.7/5.2/33.6/11.0%（中位 8.1），可用内存 71.52→72.01 GiB；恢复后状态 `R`、约 1,335% CPU，负载 62.8/67.0/68.4/63.6%（中位 65.3），可用内存 71.68 GiB。未停止其他用户进程。
+- **环境/方法**：Windows 11 x86_64，16 物理 / 32 逻辑核，125.64 GiB RAM，Python 3.12.10，lxml 6.2.1，PySide6 6.12.1；`PYTHONPATH=<worktree>/src`、`QT_QPA_PLATFORM=offscreen`、数据 `s100.xml`（105,544,518 B，sha `c2ca01aa…`）。原 `docs/audit/measure_desktop.py` 未修改（其在 WS2 后仍按面板隔离驱动 Execution，缺少共享 report 会等待 120s 超时）；改用等价临时脚本驱动真实 `MainWindow` 流程：打开文档 → Structure 分析（唯一一次全量 inspect）→ 选中候选（示例值 `sample -n 1`）→ Fields 从候选重生成（`--infer-types`，200 条有界 `sample`）→ Execution 从共享 report 取总数，并包裹 `CliProcess.start` 统计所有 CLI 子进程。（后续治理任务 4 已将该流程正式重写进 `docs/audit/measure_desktop.py` 并入库，见 `docs/audit/README.md`。）
+- **GROMACS 暂停与恢复（用户授权）**：暂停 WSL Ubuntu-24.04 内 `gmx mdrun`（PID 5808，`SIGSTOP` 于 17:50:58 local，期间状态 `T`；`SIGCONT` 于 17:52:07 local，`paused_seconds=69.2s`）。暂停前负载 69.9/62.9/64.1%（中位 64.1），暂停后 3.7/5.2/33.6/11.0%（中位 8.1），可用内存 71.52→72.01 GiB；恢复后状态 `R`、约 1,333% CPU，负载 62.8/67.0/68.4/63.6%（中位 65.3），可用内存 71.68 GiB。未停止其他用户进程。
 - **残余负载说明**：GROMACS 已确认暂停，但未获授权停止的其他进程（MsMpEng、WPS、Edge、其他 agent 会话）使三次 run 的 pre-run 中位为 13.6/31.8/13.6%、during-run 中位为 25.4/34.8/27.0%（最大 44.4%），harness `quiet_environment=false`；因此口径为「GROMACS 暂停 + 已记录残余负载」，非严格空闲机器。
 - **结果（3 次，s100）**：
 
@@ -731,3 +735,10 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 - **Go/no-go 建议**：**技术 spike：GO**（原型四项技术门槛全部有裕量达成）；**产品接入 `--engine native`：当前 NO-GO**（不建议本周期接入：构建/签名/打包链成本高、CI 无 Rust、需双引擎 parity 与安全审查，而现有 Python 路径已满足 WS2/WS1/WS8 预算，且无原始吞吐为核心卖点的需求证据）。重新评审触发条件：原始吞吐成为核心卖点，或真实负载在 Python 路径超时/超内存且 opt-in 并行路径不适用；届时另立实现项目，本原型仅保留为参考，`src/` 不导入 `spikes/` 任何代码。
 - **能力边界/风险**：仅固定六字段配置；仅简单根锚定记录路径；仅 UTF-8，不支持 gzip/stdin、命名空间、`//`/`*`/谓词、DTD/实体声明、quarantine/on-error、checkpoint/resume、进度/UI；极端数量级 float 格式与 Python 指数阈值可能不同；错误文案不同；仅 Windows 测试且非安静环境；Python 基线仅 2 次；合成审计数据、无 fuzzing/安全审计；输出替换在 Windows 非崩溃原子；`spikes/` 不在产品测试/CI 内。
 - **验证与隔离**：`cargo build --release --offline` 通过；s100/s400 输出 sha 与行数核对通过；Part 4 只新增 `spikes/native-extractor/`（README、Cargo.toml、Cargo.lock、`.gitignore`、`src/main.rs`）、`docs/rd-native-spike-report.md`、`docs/audit/d7-native-spike-benchmark.json` 与本计划 §15.4；未修改 `src/`、默认 CLI、测试、阈值或依赖。Part 4 后再次运行 `ruff check .`、`ruff format --check .`、`tools/check_comments.py`、`tools/ci_selfcheck.py shape/tracked/deps` 应保持通过（见提交记录）。
+- **最终 gate 与合并记录**：follow-up 分支 `feat/followup-decisions-2026-12-29` 的静态 gate 在 `9f6b5f7` 复核通过（`ruff check .`、`ruff format --check .`、`tools/check_comments.py`、`tools/ci_selfcheck.py shape/tracked/deps`）；各 Part 测试记录见 §15.1–§15.4。该分支已合并为 `9f6b5f7`（Part 1–4 提交：`85de723`、`014daea`、`02e2d3c`、`108dfe2`、`987ac3d`、`50b8196`）。
+
+### 15.5 WS10-A — `gigaxml.web` 与 `gigaxml.gui` 解耦（已完成并合并/推送）
+
+- **范围**：WS10-A 将 `gigaxml.web` 与 `gigaxml.gui` 解耦；共享 Qt-free 模块（`cli_process`、`progress`、`run_state`、`sampling`、`settings`、`document_info`、`job_history`、`recent_files`、`saved_configs`，以及因 `document_info` 依赖而一并迁出的 `i18n`）迁至 `gigaxml.workbench`。桌面 GUI 内部改用规范 workbench 路径；`gigaxml.gui.*` 保留兼容 shim（`run_state` 用代理模块保留 `__file__` 与属性写透）。web 不再导入 `gigaxml.gui`。
+- **提交/合并**：分支 `feat/ws10a-web-decouple-gui`（基线 `9f6b5f7`）提交 `6228985`（重构）与 `0ec025d`（架构守卫测试）；已合并并推送到 `origin/main`，`main` 与 `origin/main` 均为 `0ec025d`。
+- **验证**：完整 CI 测试集 `2354 passed, 1 skipped`；`ruff check .`、`ruff format --check .`、`tools/check_comments.py`、`tools/ci_selfcheck.py shape/tracked/deps` 通过；屏蔽 PySide6 后 `import gigaxml.web.server` 成功且不加载 `gigaxml.gui`。

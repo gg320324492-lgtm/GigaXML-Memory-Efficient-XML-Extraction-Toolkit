@@ -4,10 +4,9 @@ Every number here was measured by running the command beside it, on the machine 
 on the date named. Where a number does not repeat, the document says so rather than
 rounding it into a shape that looks stable.
 
-**This file is at the repository root on purpose.** `docs/` is gitignored in this project,
-so a document written there is a document nobody cloning the repository can see. See
-[`SECURITY.md`](SECURITY.md), which makes the same point about the policy note it links
-to.
+**This file is at the repository root on purpose.** It sits beside the other contracts a
+reader needs first. `docs/` is tracked deliberately since decision D6 (2026-12-27), so a
+document written there is visible to every clone too.
 
 | | Dataset | Bytes | Expected | Actual | Match |
 |---|---|---|---|---|---|
