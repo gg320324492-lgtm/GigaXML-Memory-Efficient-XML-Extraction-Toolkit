@@ -24,9 +24,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from gigaxml.gui.i18n import tr
 from gigaxml.gui.run_report import LeftBehind, RunOutcome
 from gigaxml.gui.widgets import EmptyState, SectionCard
+from gigaxml.workbench.i18n import tr
 
 __all__ = ["ResultPanel"]
 

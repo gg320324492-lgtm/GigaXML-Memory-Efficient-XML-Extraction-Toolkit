@@ -32,10 +32,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from gigaxml.gui.cli_process import CliProcess, RunResult
-from gigaxml.gui.progress import Progress, format_eta
-from gigaxml.gui.run_state import RunState
 from gigaxml.inspection.report import parse_report
+from gigaxml.workbench.cli_process import CliProcess, RunResult
+from gigaxml.workbench.progress import Progress, format_eta
+from gigaxml.workbench.run_state import RunState
 
 __all__ = [
     "Job",

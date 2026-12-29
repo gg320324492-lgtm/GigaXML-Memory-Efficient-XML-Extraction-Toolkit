@@ -1,7 +1,7 @@
 """The history of what has been run, and the one button that continues a run.
 
 **This panel displays; it does not record.** Every number in the table comes from a
-``run-report.json`` the CLI wrote, read through :mod:`gigaxml.gui.job_history`. The panel
+``run-report.json`` the CLI wrote, read through :mod:`gigaxml.workbench.job_history`. The panel
 opens no document, starts no parser and reads no ``checkpoint.json`` — see the module
 docstring there for why the report is the only source. What the window does with a row is
 the rest of this file.
@@ -13,7 +13,7 @@ peak with ``0.0`` would produce a history row reading ``0.0 MiB``, which looks l
 that allocated nothing and would pass a reader scanning for a regression. A row that says
 "not recorded" is a row that has told the truth.
 
-**A report that cannot be read gets a row.** :func:`gigaxml.gui.job_history.read_report`
+**A report that cannot be read gets a row.** :func:`gigaxml.workbench.job_history.read_report`
 returns an entry for a file it could not parse, with ``readable=False`` and a reason, and
 this panel renders that row rather than dropping it. Dropping it would show an empty table
 where a corrupt file is sitting on disk, and the user would conclude the run never happened.
@@ -43,8 +43,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from gigaxml.gui.i18n import tr
-from gigaxml.gui.job_history import HistoryEntry, JobHistory
 from gigaxml.gui.panels.results import count_of, format_elapsed
 from gigaxml.gui.theme import tokens
 from gigaxml.gui.widgets import (
@@ -55,6 +53,8 @@ from gigaxml.gui.widgets import (
     make_button,
     scrollable_content,
 )
+from gigaxml.workbench.i18n import tr
+from gigaxml.workbench.job_history import HistoryEntry, JobHistory
 
 __all__ = ["HistoryPanel"]
 
@@ -133,7 +133,7 @@ def format_status(entry: HistoryEntry) -> str:
     A report that will not parse is a file to look at; a run that wrote no report was
     interrupted, and the tool has nothing to show for it because a process given no chance
     to return never reached the line that would have written one — see
-    :func:`gigaxml.gui.job_history.interrupted_run` for the measurement, and note that a
+    :func:`gigaxml.workbench.job_history.interrupted_run` for the measurement, and note that a
     run stopped by a *signal* now does write a report, while one killed without one still
     does not.
     """

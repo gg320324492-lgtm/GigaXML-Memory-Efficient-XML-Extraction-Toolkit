@@ -2,7 +2,7 @@
 
 **The engine is not here.** Every document operation -- ``inspect``, ``sample`` and
 ``extract`` -- runs the CLI as a child process through
-:class:`gigaxml.gui.cli_process.CliProcess`, exactly as the desktop window does. Nothing
+:class:`gigaxml.workbench.cli_process.CliProcess`, exactly as the desktop window does. Nothing
 in this package opens an XML file, imports a parser, or holds a record in memory. The
 web process reads metadata, YAML configs and the CLI's own reports, and nothing else.
 

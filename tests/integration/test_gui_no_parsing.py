@@ -499,7 +499,7 @@ def test_the_gui_still_drives_the_cli_as_a_child_process() -> None:
     work, by starting a child: :func:`subprocess.Popen` is reached in ``cli_process.py``, and
     that is the file the whole design rests on.
     """
-    source = (GUI_ROOT / "cli_process.py").read_text(encoding="utf-8")
+    source = (GUI_ROOT.parent / "workbench" / "cli_process.py").read_text(encoding="utf-8")
     tree = ast.parse(source)
     spawned = [
         node

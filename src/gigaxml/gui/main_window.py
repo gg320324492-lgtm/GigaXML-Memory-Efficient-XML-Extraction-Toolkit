@@ -45,9 +45,7 @@ from gigaxml.gui.error_advice import (
     KIND_NAMESPACES,
     KIND_QUARANTINE,
 )
-from gigaxml.gui.i18n import set_language, tr
 from gigaxml.gui.icons import TAB_ICON_NAMES, icon, tab_icon
-from gigaxml.gui.job_history import HistoryEntry, JobHistory
 from gigaxml.gui.logo import logo_icon, logo_pixmap
 from gigaxml.gui.panels.batch import BatchPanel
 from gigaxml.gui.panels.document import DocumentPanel
@@ -59,16 +57,12 @@ from gigaxml.gui.panels.preview import PreviewPanel
 from gigaxml.gui.panels.results import ResultPanel
 from gigaxml.gui.panels.settings import SettingsPanel
 from gigaxml.gui.panels.structure import StructurePanel
-from gigaxml.gui.recent_files import RecentFiles, default_state_dir
 from gigaxml.gui.run_report import (
     failure_from_stderr,
     left_behind,
     read_failure,
     read_outcome,
 )
-from gigaxml.gui.run_state import RunState
-from gigaxml.gui.saved_configs import ConfigLibrary
-from gigaxml.gui.settings import Settings, SettingsStore
 from gigaxml.gui.theme import stylesheet as theme_stylesheet
 from gigaxml.gui.widgets import (
     ComboBox,
@@ -79,12 +73,18 @@ from gigaxml.gui.widgets import (
     SpinBox,
     ToastHost,
 )
+from gigaxml.workbench.i18n import set_language, tr
+from gigaxml.workbench.job_history import HistoryEntry, JobHistory
+from gigaxml.workbench.recent_files import RecentFiles, default_state_dir
+from gigaxml.workbench.run_state import RunState
+from gigaxml.workbench.saved_configs import ConfigLibrary
+from gigaxml.workbench.settings import Settings, SettingsStore
 
 #: The file the recent-documents list lives in, under the state directory.
 RECENT_FILES_NAME = "recent_files.json"
 SETTINGS_FILE_NAME = "settings.json"
 #: The file the job history keeps its list of directories in. **It holds no run records** --
-#: see :mod:`gigaxml.gui.job_history`; the runs themselves are the CLI's run reports, and
+#: see :mod:`gigaxml.workbench.job_history`; the runs themselves are the CLI's run reports, and
 #: this file only remembers where to look for them and which config each was run with.
 HISTORY_FILE_NAME = "job_history.json"
 
@@ -162,7 +162,7 @@ class MainWindow(QMainWindow):
         # report the CLI left there.
         self._job_history = JobHistory(self._state_dir / HISTORY_FILE_NAME)
         # The language is read before anything is built, because every panel writes its
-        # labels during construction and :mod:`gigaxml.gui.i18n` has no retranslate pass:
+        # labels during construction and :mod:`gigaxml.workbench.i18n` has no retranslate pass:
         # a window built first and translated after comes up in the last launch's language.
         # Deliberately NOT applied again from `_apply_settings` -- mid-session that mixes
         # two languages, since only strings built from then on would follow.
@@ -381,7 +381,7 @@ class MainWindow(QMainWindow):
 
         The config path is remembered alongside, because ``--config`` is required and the
         report carries only a fingerprint — see
-        :meth:`gigaxml.gui.job_history.JobHistory.note`.
+        :meth:`gigaxml.workbench.job_history.JobHistory.note`.
         """
         try:
             config = Path(self._execution.effective_config())

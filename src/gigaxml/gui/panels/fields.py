@@ -41,7 +41,6 @@ from PySide6.QtWidgets import (
 )
 
 from gigaxml.errors import InspectionError
-from gigaxml.gui.cli_process import CliProcess, RunResult
 from gigaxml.gui.field_rows import (
     FIELD_TYPE_NAMES,
     FieldRow,
@@ -50,15 +49,7 @@ from gigaxml.gui.field_rows import (
     rows_from_config,
     validate,
 )
-from gigaxml.gui.i18n import tr
 from gigaxml.gui.inspect_report import Candidate
-from gigaxml.gui.sampling import (
-    discard_run_directory,
-    make_run_directory,
-    read_table,
-    sample_args,
-)
-from gigaxml.gui.saved_configs import ConfigLibrary, SavedConfig
 from gigaxml.gui.widgets import (
     ComboBox,
     PageHeader,
@@ -67,6 +58,15 @@ from gigaxml.gui.widgets import (
     scrollable_content,
 )
 from gigaxml.inspection.candidate_config import infer_type_from_values, render_config
+from gigaxml.workbench.cli_process import CliProcess, RunResult
+from gigaxml.workbench.i18n import tr
+from gigaxml.workbench.sampling import (
+    discard_run_directory,
+    make_run_directory,
+    read_table,
+    sample_args,
+)
+from gigaxml.workbench.saved_configs import ConfigLibrary, SavedConfig
 
 #: How often the UI thread drains what the reader thread collected. Matches the other
 #: panels; the reasoning is in :mod:`gigaxml.gui.panels.execution`.

@@ -42,13 +42,7 @@ from PySide6.QtWidgets import (
 from gigaxml.checkpoint import CHECKPOINT_FILENAME, Checkpoint, CheckpointError, read_checkpoint
 from gigaxml.config_shape import load_config, parse_config
 from gigaxml.errors import ConfigError, GigaXMLError
-from gigaxml.gui.cli_process import CliProcess, RunResult
-from gigaxml.gui.i18n import tr
-from gigaxml.gui.job_history import HistoryEntry
-from gigaxml.gui.progress import Progress, format_eta, fraction_done
 from gigaxml.gui.run_report import report_path_for
-from gigaxml.gui.run_state import RunState, state_of
-from gigaxml.gui.settings import FORMATS, ON_ERROR
 from gigaxml.gui.widgets import (
     ComboBox,
     PageHeader,
@@ -58,6 +52,12 @@ from gigaxml.gui.widgets import (
     StatCard,
     make_button,
 )
+from gigaxml.workbench.cli_process import CliProcess, RunResult
+from gigaxml.workbench.i18n import tr
+from gigaxml.workbench.job_history import HistoryEntry
+from gigaxml.workbench.progress import Progress, format_eta, fraction_done
+from gigaxml.workbench.run_state import RunState, state_of
+from gigaxml.workbench.settings import FORMATS, ON_ERROR
 
 #: How often the UI thread drains what the reader thread collected. 50 ms is under the
 #: threshold where a person notices a stall, and the work it does is a handful of widget
@@ -122,7 +122,7 @@ class ExecutionPanel(QWidget):
         #: ★ **There is no ``_finished`` flag, and its absence is the point.** The run's
         #: state lives on the child it belongs to (:attr:`state`), so it cannot say the run
         #: finished while holding no child, and it cannot be reset by a ``start()`` that
-        #: the reader thread is about to contradict. See :mod:`gigaxml.gui.run_state`.
+        #: the reader thread is about to contradict. See :mod:`gigaxml.workbench.run_state`.
         self._total: int | None = None
         self._batch_size: int | None = None
         self._probe: CliProcess | None = None
@@ -662,7 +662,7 @@ class ExecutionPanel(QWidget):
         **And no flag, which is the change.** The reader thread used to end with
         ``self._finished = True``, and the UI thread's pump used to read it -- two
         threads agreeing on a boolean that either could write. The state is set by
-        :class:`~gigaxml.gui.cli_process.CliProcess` itself, before this callback runs, so
+        :class:`~gigaxml.workbench.cli_process.CliProcess` itself, before this callback runs, so
         by the time this line executes the run already knows how it ended and the panel has
         only to hold on to the details.
         """
@@ -676,8 +676,8 @@ class ExecutionPanel(QWidget):
         panel-local copy would be a second answer to a question the child can already
         answer, and the two would drift the moment a run ended without the panel being
         told -- which is precisely the failure that made the old ``_finished`` flag worth
-        removing. :func:`~gigaxml.gui.run_state.state_of` supplies
-        :attr:`~gigaxml.gui.run_state.RunState.IDLE` for a panel holding no child, which
+        removing. :func:`~gigaxml.workbench.run_state.state_of` supplies
+        :attr:`~gigaxml.workbench.run_state.RunState.IDLE` for a panel holding no child, which
         includes one that has been shut down.
         """
         return state_of(self._process)
@@ -843,7 +843,7 @@ class ExecutionPanel(QWidget):
         ``test_gui_resume.py::test_a_changed_source_is_shown_with_both_values``.
 
         The part size is recovered from the report's list of parts rather than remembered
-        separately, for the reason :class:`gigaxml.gui.job_history.HistoryEntry` gives.
+        separately, for the reason :class:`gigaxml.workbench.job_history.HistoryEntry` gives.
         """
         if not entry.can_resume:
             return tr("That run did not stop partway, so there is nothing to continue.")

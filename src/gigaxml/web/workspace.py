@@ -1,7 +1,7 @@
 """What the web workbench remembers, and the rules it applies before starting a run.
 
 **The stores are the desktop window's, not a second copy.** Recent documents, saved
-configs, preferences and job history are the Qt-free classes in :mod:`gigaxml.gui`
+configs, preferences and job history are the Qt-free classes in :mod:`gigaxml.workbench`
 (``RecentFiles``, ``ConfigLibrary``, ``SettingsStore``, ``JobHistory``) pointed at the
 same per-user state directory. A document opened in the browser is in the window's recent
 list, and a config saved in one is loadable in the other.
@@ -38,11 +38,13 @@ from gigaxml.config_shape import (
 )
 from gigaxml.errors import InspectionError
 from gigaxml.field_shape import FieldType
-from gigaxml.gui.document_info import describe, looks_like_document
-from gigaxml.gui.job_history import HistoryEntry, JobHistory
-from gigaxml.gui.recent_files import RecentFiles, default_state_dir
-from gigaxml.gui.saved_configs import ConfigLibrary
-from gigaxml.gui.settings import (
+from gigaxml.inspection import candidate_config
+from gigaxml.run_shape import DEFAULT_RUN_REPORT_FILENAME
+from gigaxml.workbench.document_info import describe, looks_like_document
+from gigaxml.workbench.job_history import HistoryEntry, JobHistory
+from gigaxml.workbench.recent_files import RecentFiles, default_state_dir
+from gigaxml.workbench.saved_configs import ConfigLibrary
+from gigaxml.workbench.settings import (
     DEFAULTS,
     FORMATS,
     LANGUAGES,
@@ -50,8 +52,6 @@ from gigaxml.gui.settings import (
     THEMES,
     SettingsStore,
 )
-from gigaxml.inspection import candidate_config
-from gigaxml.run_shape import DEFAULT_RUN_REPORT_FILENAME
 
 __all__ = [
     "FIELD_TYPES",
@@ -86,7 +86,7 @@ RUN_REPORT_NAME = DEFAULT_RUN_REPORT_FILENAME
 #: The field types ``CONFIG-FORMAT.md`` accepts, derived from the shared enum.
 FIELD_TYPES = tuple(member.value for member in FieldType)
 
-#: The largest batch size the CLI accepts (``gigaxml.gui.settings.MAX_BATCH_SIZE``).
+#: The largest batch size the CLI accepts (``gigaxml.workbench.settings.MAX_BATCH_SIZE``).
 _MAX_BATCH_SIZE = 10_000_000
 
 

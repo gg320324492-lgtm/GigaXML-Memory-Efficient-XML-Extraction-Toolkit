@@ -99,4 +99,5 @@ def test_the_guard_catches_each_way_of_reaching_a_parser() -> None:
 def test_the_web_server_drives_the_cli_as_a_child_process() -> None:
     source = (WEB_ROOT / "server.py").read_text(encoding="utf-8")
     assert "CliProcess" in source or "run_to_completion" in source
-    assert "gigaxml.gui.cli_process" in source
+    assert "gigaxml.workbench.cli_process" in source
+    assert "gigaxml.gui" not in source

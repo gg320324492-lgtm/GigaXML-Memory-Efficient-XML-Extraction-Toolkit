@@ -15,7 +15,7 @@ leaves the current document alone and says why. Qt signals refusal through
 silent refusal is indistinguishable from a hang.
 
 **The recent list is written to disk by the store, not by this widget.** See
-:mod:`gigaxml.gui.recent_files` for why the location is injected.
+:mod:`gigaxml.workbench.recent_files` for why the location is injected.
 """
 
 from __future__ import annotations
@@ -35,11 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from gigaxml.gui.document_info import DOCUMENT_SUFFIXES, describe, looks_like_document
-from gigaxml.gui.i18n import tr
 from gigaxml.gui.icons import icon_pixmap
-from gigaxml.gui.recent_files import RecentFiles
-from gigaxml.gui.saved_configs import ConfigLibrary
 from gigaxml.gui.theme import tokens
 from gigaxml.gui.widgets import (
     EmptyState,
@@ -48,6 +44,10 @@ from gigaxml.gui.widgets import (
     make_button,
     scrollable_content,
 )
+from gigaxml.workbench.document_info import DOCUMENT_SUFFIXES, describe, looks_like_document
+from gigaxml.workbench.i18n import tr
+from gigaxml.workbench.recent_files import RecentFiles
+from gigaxml.workbench.saved_configs import ConfigLibrary
 
 #: Where the path is kept on a recent-files row. Stored rather than parsed back out of the
 #: label, because the label carries a marker for a missing file and would then have to be

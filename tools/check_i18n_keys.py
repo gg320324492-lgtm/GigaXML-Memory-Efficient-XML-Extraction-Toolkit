@@ -7,7 +7,7 @@ works (the fallback returns the English text), but it does so silently, and a te
 whose placeholders do not match its translation shows raw ``{}`` braces to the user. This
 scan is a failure when a key is missing or a placeholder count disagrees.
 
-**Scan 2 -- every module-level string constant in ``gigaxml.gui`` is accounted for.**
+**Scan 2 -- every module-level string constant in the interface packages is accounted for.**
 Scan 1 cannot see a string that reaches ``tr()`` through a variable: a column name living
 in a tuple, a value passed to :func:`gigaxml.gui.results.count_of` at run time, a list of
 choices shown in a combo. The first version of this checker only did scan 1 and reported
@@ -46,9 +46,11 @@ import sys
 if __package__ in (None, ""):  # pragma: no cover - direct-script convenience
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "src"))
 
-from gigaxml.gui.i18n import ZH
+from gigaxml.workbench.i18n import ZH
 
-SRC = pathlib.Path(__file__).resolve().parent.parent / "src" / "gigaxml" / "gui"
+PACKAGE_ROOT = pathlib.Path(__file__).resolve().parent.parent / "src" / "gigaxml"
+GUI_SRC = PACKAGE_ROOT / "gui"
+WORKBENCH_SRC = PACKAGE_ROOT / "workbench"
 
 #: The file whose constants are the table itself. Its keys are in the table by being the
 #: table; its values are the translations; scanning it would only re-report the dictionary.
@@ -187,11 +189,16 @@ def _count_of_nouns(tree: ast.AST, where: str) -> tuple[set[str], list[str], dic
     return nouns, dynamic, sites
 
 
+def _sources() -> list[pathlib.Path]:
+    """Every interface module, including the shared Qt-free workbench model."""
+    return sorted((*GUI_SRC.rglob("*.py"), *WORKBENCH_SRC.rglob("*.py")))
+
+
 def main() -> int:
     failures = 0
 
     tr_keys: set[str] = set()
-    for path in sorted(SRC.rglob("*.py")):
+    for path in _sources():
         tree = ast.parse(path.read_text(encoding="utf-8"))
         tr_keys |= _tr_literals(tree)
 
@@ -206,10 +213,10 @@ def main() -> int:
             failures += 1
     print(f"scan 1: {sum(1 for k in tr_keys if k in ZH)}/{len(tr_keys)} keys in the table")
 
-    print("scan 2: module-level string constants across gigaxml.gui")
+    print("scan 2: module-level string constants across gigaxml.gui and gigaxml.workbench")
     unaccounted: list[str] = []
     in_table = allowlisted = 0
-    for path in sorted(SRC.rglob("*.py")):
+    for path in _sources():
         if path.name == _TABLE_HOME:
             continue
         for text in _string_constants(path):
@@ -218,7 +225,7 @@ def main() -> int:
             elif _allowlisted(text) is not None:
                 allowlisted += 1
             else:
-                unaccounted.append(f"{path.relative_to(SRC)}: {text!r}")
+                unaccounted.append(f"{path.relative_to(PACKAGE_ROOT)}: {text!r}")
     print(f"scan 2: {in_table} in table, {allowlisted} allowlisted, {len(unaccounted)} unaccounted")
     for entry in unaccounted:
         print(f"  UNACCOUNTED: {entry}")
@@ -228,9 +235,9 @@ def main() -> int:
     all_nouns: set[str] = set()
     noun_sites: dict[str, list[str]] = {}
     dynamic_sites: list[str] = []
-    for path in sorted(SRC.rglob("*.py")):
+    for path in _sources():
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        where = str(path.relative_to(SRC))
+        where = str(path.relative_to(PACKAGE_ROOT))
         nouns, dynamic, sites = _count_of_nouns(tree, where)
         all_nouns |= nouns
         for noun, locations in sites.items():

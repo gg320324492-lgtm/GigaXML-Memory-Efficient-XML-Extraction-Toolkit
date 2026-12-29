@@ -23,8 +23,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from gigaxml.gui.i18n import tr
-from gigaxml.gui.settings import (
+from gigaxml.gui.widgets import ComboBox, PageHeader, SectionCard, SpinBox, scrollable_content
+from gigaxml.workbench.i18n import tr
+from gigaxml.workbench.settings import (
     FORMATS,
     LANGUAGES,
     MAX_BATCH_SIZE,
@@ -34,7 +35,6 @@ from gigaxml.gui.settings import (
     Settings,
     SettingsStore,
 )
-from gigaxml.gui.widgets import ComboBox, PageHeader, SectionCard, SpinBox, scrollable_content
 
 __all__ = ["SettingsPanel"]
 

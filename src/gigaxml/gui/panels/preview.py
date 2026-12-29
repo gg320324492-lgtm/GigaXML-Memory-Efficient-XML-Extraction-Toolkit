@@ -15,7 +15,7 @@ nothing to show leaves the user unable to tell "nothing was rejected" from "this
 no such feature". Its label carries the count, and its body says so in words.
 
 **The sampling mechanism is shared.** The structure panel asks for example values through
-the same :mod:`gigaxml.gui.sampling` functions, so the two are one implementation rather
+the same :mod:`gigaxml.workbench.sampling` functions, so the two are one implementation rather
 than two that agree today.
 """
 
@@ -37,23 +37,23 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from gigaxml.gui.cli_process import CliProcess, RunResult
-from gigaxml.gui.i18n import tr
-from gigaxml.gui.run_state import RunState, state_of
-from gigaxml.gui.sampling import (
-    SampledTable,
-    discard_run_directory,
-    make_run_directory,
-    read_rejected,
-    sample_args,
-    table_from,
-)
 from gigaxml.gui.widgets import (
     PageHeader,
     SectionCard,
     SpinBox,
     make_button,
     scrollable_content,
+)
+from gigaxml.workbench.cli_process import CliProcess, RunResult
+from gigaxml.workbench.i18n import tr
+from gigaxml.workbench.run_state import RunState, state_of
+from gigaxml.workbench.sampling import (
+    SampledTable,
+    discard_run_directory,
+    make_run_directory,
+    read_rejected,
+    sample_args,
+    table_from,
 )
 
 #: How often the UI thread drains what the reader thread collected. Matches the other
@@ -287,7 +287,7 @@ class PreviewPanel(QWidget):
 
         Read from the child rather than kept here -- see
         :meth:`gigaxml.gui.panels.execution.ExecutionPanel.state` for why, and
-        :func:`gigaxml.gui.run_state.state_of` for what a panel holding no child says.
+        :func:`gigaxml.workbench.run_state.state_of` for what a panel holding no child says.
         """
         return state_of(self._process)
 

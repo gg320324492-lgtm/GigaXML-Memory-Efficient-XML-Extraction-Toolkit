@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from gigaxml.gui.i18n import tr
+from gigaxml.workbench.i18n import tr
 
 __all__ = ["Toast", "ToastHost"]
 

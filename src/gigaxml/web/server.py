@@ -7,7 +7,7 @@ There is no web framework to install and nothing to keep in step with one.
 
 **The process never parses a document.** Opening a document stats it; inspecting,
 sampling and extracting run the CLI as a child process through
-:class:`gigaxml.gui.cli_process.CliProcess`; a preview is read back from the CSV the CLI
+:class:`gigaxml.workbench.cli_process.CliProcess`; a preview is read back from the CSV the CLI
 wrote; history is read from the CLI's own ``run-report.json``. The only files this module
 opens are the frontend's static files, the state stores and the CLI's outputs.
 
@@ -37,9 +37,6 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from gigaxml import __version__
-from gigaxml.gui.cli_process import run_to_completion
-from gigaxml.gui.sampling import read_rejected, read_table
-from gigaxml.gui.settings import FORMATS, ON_ERROR
 from gigaxml.web.jobs import Job, JobManager, failure_message
 from gigaxml.web.workspace import (
     ApiError,
@@ -54,6 +51,9 @@ from gigaxml.web.workspace import (
     render_candidate_config,
     render_config_yaml,
 )
+from gigaxml.workbench.cli_process import run_to_completion
+from gigaxml.workbench.sampling import read_rejected, read_table
+from gigaxml.workbench.settings import FORMATS, ON_ERROR
 
 __all__ = [
     "DEFAULT_HOST",

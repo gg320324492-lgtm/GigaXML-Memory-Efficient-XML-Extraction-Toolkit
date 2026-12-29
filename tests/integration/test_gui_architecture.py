@@ -204,7 +204,7 @@ def test_the_only_module_that_starts_a_child_is_still_the_one_that_does() -> Non
     future refactor that moved it would have to move it *somewhere* and this would say
     where.
     """
-    source = (GUI_ROOT / "cli_process.py").read_text(encoding="utf-8")
+    source = (GUI_ROOT.parent / "workbench" / "cli_process.py").read_text(encoding="utf-8")
     assert "Popen" in source, "cli_process.py no longer starts the child the GUI depends on"
 
 

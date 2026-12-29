@@ -37,11 +37,6 @@ from PySide6.QtWidgets import (
 )
 
 from gigaxml.gui.batch_queue import BatchQueue
-from gigaxml.gui.cli_process import CliProcess, RunResult
-from gigaxml.gui.document_info import looks_like_document
-from gigaxml.gui.i18n import tr
-from gigaxml.gui.run_state import RunState, state_of
-from gigaxml.gui.settings import FORMATS
 from gigaxml.gui.widgets import (
     ComboBox,
     EmptyState,
@@ -51,6 +46,11 @@ from gigaxml.gui.widgets import (
     make_button,
     scrollable_content,
 )
+from gigaxml.workbench.cli_process import CliProcess, RunResult
+from gigaxml.workbench.document_info import looks_like_document
+from gigaxml.workbench.i18n import tr
+from gigaxml.workbench.run_state import RunState, state_of
+from gigaxml.workbench.settings import FORMATS
 
 __all__ = ["PUMP_INTERVAL_MS", "BatchPanel"]
 
@@ -65,7 +65,7 @@ _COLUMNS = ("Source", "State", "Detail")
 #: The file extension each output format implies, so ``-o`` and ``--format`` agree; a
 #: mismatch fails the run for a reason the user cannot act on from the screen.
 #:
-#: ★ **Derived from :data:`gigaxml.gui.settings.FORMATS`, and looked up with ``get`` rather
+#: ★ **Derived from :data:`gigaxml.workbench.settings.FORMATS`, and looked up with ``get`` rather
 #: than ``[]``.** It was a literal here *and* in ``addItems`` *and* in ``FORMATS``, so adding
 #: a format was a three-place edit; and a newer settings file must not crash a panel, so the
 #: lookup cannot raise.

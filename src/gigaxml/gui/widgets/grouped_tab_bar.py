@@ -16,8 +16,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QTabBar, QWidget
 
-from gigaxml.gui.i18n import tr
 from gigaxml.gui.theme import tokens
+from gigaxml.workbench.i18n import tr
 
 __all__ = ["TAB_GROUPS", "GroupedTabBar"]
 

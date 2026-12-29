@@ -31,9 +31,9 @@ from gigaxml.gui.error_advice import (
     KIND_QUARANTINE,
     Advice,
 )
-from gigaxml.gui.i18n import tr
 from gigaxml.gui.run_report import RunFailure
 from gigaxml.gui.widgets import SectionCard
+from gigaxml.workbench.i18n import tr
 
 __all__ = ["ErrorPanel", "action_label_for"]
 
