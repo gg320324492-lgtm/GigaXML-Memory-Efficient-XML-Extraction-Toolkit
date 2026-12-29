@@ -536,6 +536,114 @@ ZH: dict[str, str] = {
         "查看文档中的取值，把每个字段尽可能窄地定型 —— 一列数字会变成数字而不是文本。"
         "取消勾选则所有字段都以文本到达：无损且不会出错，但类型要你自己设。"
     ),
+    # -- UI-P1 components and navigation ------------------------------------
+    "Dismiss": "关闭",
+    "Flow": "流程",
+    "Scale": "规模化",
+    "Assets": "资产",
+    "STEP 01 · OPEN DOCUMENT": "步骤 01 · 打开文档",
+    "Start with a large document.": "从一份大文档开始。",
+    "large document": "大文档",
+    "Open an XML file or drop it here. GigaXML streams it in bounded memory.": (
+        "打开 XML 文件或将其拖到这里。GigaXML 以有界内存流式处理。"
+    ),
+    "Drop an XML document here": "将 XML 文档拖到这里",
+    "or choose a file from disk — GigaXML streams it without loading it into memory.": (
+        "或从磁盘选择文件 —— GigaXML 流式读取，不会把整个文档载入内存。"
+    ),
+    "Current document": "当前文档",
+    "STEP 02 · INSPECT": "步骤 02 · 分析",
+    "See what the document is made of.": "看清文档由什么组成。",
+    "made of": "组成",
+    "Run inspect once and share its report with the rest of the workbench.": (
+        "运行一次 inspect，并把报告共享给整个工作台。"
+    ),
+    "Analysis settings": "分析设置",
+    "STEP 03 · FIELDS": "步骤 03 · 字段",
+    "Choose what to extract.": "选择要提取的字段。",
+    "what to extract": "提取的字段",
+    "Pick a candidate, adjust the fields, and save a config the CLI accepts.": (
+        "选择候选、调整字段，并保存 CLI 可接受的配置。"
+    ),
+    "STEP 04 · PREVIEW": "步骤 04 · 预览",
+    "See the first rows before you run.": "运行之前先看前几行。",
+    "before you run": "运行之前",
+    "Sample a few records with the current config. Nothing is written to your output.": (
+        "用当前配置采样少量记录；不会写入你的输出文件。"
+    ),
+    "Sample settings": "采样设置",
+    "Sample output": "采样结果",
+    "STEP 05 · EXECUTE": "步骤 05 · 执行",
+    "Run the extraction.": "运行提取。",
+    "extraction": "提取",
+    "Start the CLI in the background and watch progress without blocking the window.": (
+        "在后台启动 CLI 并观察进度，窗口保持响应。"
+    ),
+    "SCALE · BATCH": "规模化 · 批量",
+    "Run the same job over many documents.": "对多个文档运行同一任务。",
+    "many documents": "多个文档",
+    "Each document gets its own process and output directory, one after another.": (
+        "每个文档使用独立进程与输出目录，依次运行。"
+    ),
+    "Queue": "队列",
+    "ASSETS · HISTORY": "资产 · 历史",
+    "Every run leaves a report.": "每次运行都会留下报告。",
+    "report": "报告",
+    "Read past runs from their reports and continue one that stopped partway.": (
+        "从报告读取历史运行，并继续中途停止的运行。"
+    ),
+    "Runs": "运行记录",
+    "SETTINGS": "设置",
+    "Make the workbench yours.": "让工作台适合你。",
+    "yours": "适合你",
+    "Preferences are saved as you change them and take effect immediately.": (
+        "偏好设置会随改随存并立即生效。"
+    ),
+    "Preferences": "偏好设置",
+    "Result": "结果",
+    "What went wrong": "出了什么问题",
+    "Keyboard shortcuts": "键盘快捷键",
+    "Ctrl+1…8 switch pages\nCtrl+O open a document\nCtrl+S save the config\nCtrl+Q quit": (
+        "Ctrl+1…8 切换页面\nCtrl+O 打开文档\nCtrl+S 保存配置\nCtrl+Q 退出"
+    ),
+    "background tasks: {}": "后台任务：{}",
+    # -- UI-P2 page depth ---------------------------------------------------
+    "Recent configs": "最近配置",
+    "No recent documents yet": "还没有最近文档",
+    "Open a document and it will be listed here for next time.": (
+        "打开一个文档后，它会列在这里，方便下次使用。"
+    ),
+    "No saved configs yet": "还没有保存的配置",
+    "Save a config from the Fields tab and it will appear here.": (
+        "在「字段」页保存配置后，它会出现在这里。"
+    ),
+    "config loaded: {}": "已载入配置：{}",
+    "Done": "完成",
+    "Failed": "失败",
+    "Skipped": "已跳过",
+    "Waiting": "等待",
+    "completed": "已完成",
+    "with errors": "有错误",
+    "stopped": "已停止",
+    "in queue": "排队中",
+    "Rows": "行数",
+    "Rejected": "已隔离",
+    "Elapsed": "用时",
+    "read": "已读取",
+    "written": "已写出",
+    "quarantined": "已隔离",
+    "elapsed": "已用时",
+    "of {}": "共 {}",
+    "Finished": "已完成",
+    "Resumable": "可续跑",
+    "recorded": "已记录",
+    "successful": "成功",
+    "can continue": "可继续",
+    "Copy report path": "复制报告路径",
+    "Appearance": "外观",
+    "Defaults": "默认导出",
+    "Saved": "已保存",
+    "Progress log": "进度日志",
 }
 
 _TABLES: dict[str, dict[str, str]] = {"zh": ZH}

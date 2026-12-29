@@ -21,15 +21,15 @@ from __future__ import annotations
 import pathlib
 
 from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QBrush, QColor, QDragEnterEvent, QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
-    QPushButton,
+    QProgressBar,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -38,10 +38,19 @@ from PySide6.QtWidgets import (
 
 from gigaxml.gui.batch_queue import BatchQueue
 from gigaxml.gui.cli_process import CliProcess, RunResult
+from gigaxml.gui.document_info import looks_like_document
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.run_state import RunState, state_of
 from gigaxml.gui.settings import FORMATS
-from gigaxml.gui.widgets import EmptyState
+from gigaxml.gui.widgets import (
+    ComboBox,
+    EmptyState,
+    PageHeader,
+    SectionCard,
+    StatCard,
+    make_button,
+    scrollable_content,
+)
 
 __all__ = ["PUMP_INTERVAL_MS", "BatchPanel"]
 
@@ -62,6 +71,14 @@ _COLUMNS = ("Source", "State", "Detail")
 #: lookup cannot raise.
 _SUFFIXES = {fmt: f".{fmt}" for fmt in FORMATS}
 
+_STATE_PILL = {
+    "done": "success",
+    "failed": "error",
+    "running": "running",
+    "waiting": "idle",
+    "skipped": "warning",
+}
+
 
 class BatchPanel(QWidget):
     """Runs a list of documents, one child process each, in order.
@@ -79,15 +96,64 @@ class BatchPanel(QWidget):
         self._queue = BatchQueue()
         self._process: CliProcess | None = None
         self._outcome: RunResult | None = None
+        self.setAcceptDrops(True)
 
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "batch")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(16)
 
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("SCALE · BATCH"),
+            title=tr("Run the same job over many documents."),
+            description=tr(
+                "Each document gets its own process and output directory, one after another."
+            ),
+            accent=tr("many documents"),
+        )
+        self._start = make_button(tr("Start"), self, kind="primary", icon_name="play")
+        self._start.clicked.connect(self.start)
+        self._cancel = make_button(tr("Cancel"), self, kind="danger", icon_name="stop")
+        self._cancel.clicked.connect(self.cancel)
+        self._cancel.setEnabled(False)
+        self._header.add_action(self._start)
+        self._header.add_action(self._cancel)
+        layout.addWidget(self._header)
+
+        self._stats_widget = QWidget(self)
+        stats_layout = QHBoxLayout(self._stats_widget)
+        stats_layout.setContentsMargins(0, 0, 0, 0)
+        stats_layout.setSpacing(12)
+        self._stat_done = StatCard(
+            self._stats_widget, label=tr("Done"), value="0", description=tr("completed")
+        )
+        self._stat_failed = StatCard(
+            self._stats_widget, label=tr("Failed"), value="0", description=tr("with errors")
+        )
+        self._stat_skipped = StatCard(
+            self._stats_widget, label=tr("Skipped"), value="0", description=tr("stopped")
+        )
+        self._stat_waiting = StatCard(
+            self._stats_widget, label=tr("Waiting"), value="0", description=tr("in queue")
+        )
+        for card in (
+            self._stat_done,
+            self._stat_failed,
+            self._stat_skipped,
+            self._stat_waiting,
+        ):
+            stats_layout.addWidget(card, 1)
+        layout.addWidget(self._stats_widget)
+
+        self._queue_card = SectionCard(self, title=tr("Queue"))
+        self._queue_card.body_layout().setSpacing(10)
         top = QHBoxLayout()
-        self._config = QLineEdit(self)
+        self._config = QLineEdit(self._queue_card)
         self._config.setPlaceholderText(tr("config file"))
-        top.addWidget(QLabel(tr("Config"), self))
+        top.addWidget(QLabel(tr("Config"), self._queue_card))
         top.addWidget(self._config, 2)
-        self._format = QComboBox(self)
+        self._format = ComboBox(self._queue_card)
         # From ``FORMATS`` rather than a literal, so this combo and :data:`_SUFFIXES` cannot
         # drift apart. See the note there. Each item carries its value in its data, and the
         # reads below go through ``currentData``: this selection becomes a ``--format``
@@ -95,34 +161,40 @@ class BatchPanel(QWidget):
         # rewrite.
         for value in FORMATS:
             self._format.addItem(tr(value), value)
-        top.addWidget(QLabel(tr("Format"), self))
+        top.addWidget(QLabel(tr("Format"), self._queue_card))
         top.addWidget(self._format, 1)
-        layout.addLayout(top)
+        self._queue_card.add_layout(top)
 
         buttons = QHBoxLayout()
-        self._add = QPushButton(tr("Add documents…"), self)
+        self._add = make_button(
+            tr("Add documents…"), self._queue_card, kind="secondary", icon_name="add"
+        )
         self._add.clicked.connect(self._choose_documents)
         buttons.addWidget(self._add)
-        self._output = QLineEdit(self)
+        self._output = QLineEdit(self._queue_card)
         self._output.setPlaceholderText(tr("output directory"))
         buttons.addWidget(self._output, 2)
-        self._start = QPushButton(tr("Start"), self)
-        self._start.clicked.connect(self.start)
-        buttons.addWidget(self._start)
-        self._cancel = QPushButton(tr("Cancel"), self)
-        self._cancel.clicked.connect(self.cancel)
-        self._cancel.setEnabled(False)
-        buttons.addWidget(self._cancel)
-        layout.addLayout(buttons)
+        self._queue_card.add_layout(buttons)
 
-        self._table = QTableWidget(0, len(_COLUMNS), self)
+        self._progress = QProgressBar(self._queue_card)
+        self._progress.setRange(0, 1)
+        self._progress.setValue(0)
+        self._progress.setTextVisible(False)
+        self._queue_card.add_widget(self._progress)
+
+        self._table = QTableWidget(0, len(_COLUMNS), self._queue_card)
         self._table.setHorizontalHeaderLabels([tr(column) for column in _COLUMNS])
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self._table.verticalHeader().setVisible(False)
+        self._table.verticalHeader().setDefaultSectionSize(36)
         self._table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        layout.addWidget(self._table, 1)
+        self._table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
+        self._table.setColumnWidth(1, 120)
+        self._table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self._queue_card.add_widget(self._table, 1)
 
         self._empty = EmptyState(
-            self,
+            self._queue_card,
             icon="inbox",
             title=tr("No documents queued."),
             description=tr(
@@ -132,10 +204,11 @@ class BatchPanel(QWidget):
             hint=tr("Each document gets its own output directory."),
         )
         self._empty.action_clicked.connect(self._choose_documents)
-        layout.addWidget(self._empty, 1)
+        self._queue_card.add_widget(self._empty, 1)
 
-        self._summary = QLabel(tr("No documents queued."), self)
-        layout.addWidget(self._summary)
+        self._summary = QLabel(tr("No documents queued."), self._queue_card)
+        self._queue_card.add_widget(self._summary)
+        layout.addWidget(self._queue_card, 1)
 
         # The only timer this panel owns. It exists to look at a flag the reader thread
         # sets, because that thread may not touch a widget.
@@ -321,8 +394,25 @@ class BatchPanel(QWidget):
             for column, text in enumerate((name, tr(state), detail)):
                 item = QTableWidgetItem(text)
                 item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                if column == 1:
+                    item.setForeground(QBrush(QColor(0, 0, 0, 0)))
                 self._table.setItem(index, column, item)
+            pill = QLabel(tr(state), self._table)
+            pill.setObjectName("status_pill")
+            pill.setProperty("state", _STATE_PILL.get(state, "idle"))
+            pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            pill.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+            self._table.setCellWidget(index, 1, pill)
         counts = self._queue.counts()
+        finished = counts["done"] + counts["failed"] + counts["skipped"]
+        self._stat_done.set_value(f"{counts['done']:,}")
+        self._stat_failed.set_value(f"{counts['failed']:,}")
+        self._stat_skipped.set_value(f"{counts['skipped']:,}")
+        self._stat_waiting.set_value(f"{counts['waiting'] + counts['running']:,}")
+        self._progress.setRange(0, max(1, len(rows)))
+        self._progress.setValue(finished)
+        self._progress.setVisible(bool(rows))
+        self._stats_widget.setVisible(bool(rows))
         if rows:
             self._empty.setVisible(False)
             self._table.setVisible(True)
@@ -340,7 +430,7 @@ class BatchPanel(QWidget):
             self._table.setVisible(False)
             self._summary.setVisible(False)
             self._summary.setText(tr("No documents queued."))
-        self.progress_changed.emit(counts["done"] + counts["failed"] + counts["skipped"], len(rows))
+        self.progress_changed.emit(finished, len(rows))
 
     def empty_state(self) -> EmptyState:
         """The empty-state block shown while the queue has no documents."""
@@ -348,6 +438,41 @@ class BatchPanel(QWidget):
 
     def is_empty_state_shown(self) -> bool:
         return not self._empty.isHidden()
+
+    # -- dropping several documents ----------------------------------------
+
+    @staticmethod
+    def _document_paths(mime: object) -> list[pathlib.Path]:
+        urls = getattr(mime, "urls", None)
+        if urls is None:
+            return []
+        found: list[pathlib.Path] = []
+        for url in urls():
+            if url.isLocalFile():
+                path = pathlib.Path(url.toLocalFile())
+                if looks_like_document(path):
+                    found.append(path)
+        return found
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802 (Qt naming)
+        if self._document_paths(event.mimeData()):
+            event.acceptProposedAction()
+            return
+        event.ignore()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:  # noqa: N802 (Qt naming)
+        if self._document_paths(event.mimeData()):
+            event.acceptProposedAction()
+            return
+        event.ignore()
+
+    def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 (Qt naming)
+        paths = self._document_paths(event.mimeData())
+        if not paths:
+            event.ignore()
+            return
+        self.add_documents(paths)
+        event.acceptProposedAction()
 
     # -- the panel contract ------------------------------------------------
 

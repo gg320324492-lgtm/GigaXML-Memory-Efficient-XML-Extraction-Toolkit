@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.run_report import LeftBehind, RunOutcome
-from gigaxml.gui.widgets import EmptyState
+from gigaxml.gui.widgets import EmptyState, SectionCard
 
 __all__ = ["ResultPanel"]
 
@@ -90,7 +90,11 @@ class ResultPanel(QWidget):
         #: and the second question is the one a person looking at the window has.
         self._interrupted = False
 
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self._card = SectionCard(self, title=tr("Result"), header_visible=False)
+        outer.addWidget(self._card)
+        layout = self._card.body_layout()
 
         self._headline = _wrapping_label(self)
         self._headline.setObjectName("result_headline")

@@ -54,6 +54,7 @@ CLI_SURFACE: dict[str, Any] = {
             "--progress-every": False,
             "--report": False,
             "--resume (no value)": False,
+            "--workers": False,
             "-c": True,
             "-h (no value)": False,
             "-o": True,

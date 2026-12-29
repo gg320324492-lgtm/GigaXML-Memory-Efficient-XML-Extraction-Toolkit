@@ -225,6 +225,20 @@ def build_parser() -> argparse.ArgumentParser:
             "because the exit code reports whether the data is usable."
         ),
     )
+    extract.add_argument(
+        "--workers",
+        type=_positive_int,
+        default=1,
+        metavar="N",
+        help=(
+            "Opt-in parallel chunk extraction with N worker processes (default 1, the "
+            "existing single-process path). N is capped at 16 and at the CPU count. "
+            "Parallel mode needs a local regular XML file and a nested record path; it "
+            "refuses stdin, gzip, DTD/entity markup, unsupported encodings and "
+            "--checkpoint-every/--resume. Budget roughly 35 MiB per worker plus the "
+            "parent process."
+        ),
+    )
     extract.set_defaults(handler=_handle_extract)
 
     inspect = subparsers.add_parser(

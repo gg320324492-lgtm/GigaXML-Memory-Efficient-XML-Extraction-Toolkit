@@ -29,14 +29,14 @@ as something this project refuses to do.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QPushButton,
+    QMenu,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -46,7 +46,15 @@ from PySide6.QtWidgets import (
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.job_history import HistoryEntry, JobHistory
 from gigaxml.gui.panels.results import count_of, format_elapsed
-from gigaxml.gui.widgets import EmptyState
+from gigaxml.gui.theme import tokens
+from gigaxml.gui.widgets import (
+    EmptyState,
+    PageHeader,
+    SectionCard,
+    StatCard,
+    make_button,
+    scrollable_content,
+)
 
 __all__ = ["HistoryPanel"]
 
@@ -54,16 +62,25 @@ __all__ = ["HistoryPanel"]
 #: identity the tests know.
 _COLUMNS = ("When", "Source", "Records", "Time", "Peak", "Status")
 
-#: The colour the results panel already uses for something the user has to look at, as a
-#: hex string for a table cell. A failure that looks like ordinary status text is not a
-#: failure.
-_WARNING_HEX = "#c0392b"
-
 
 def _set_warning_state(widget: QLabel, warning: bool) -> None:
     widget.setProperty("state", "warning" if warning else "")
     widget.style().unpolish(widget)
     widget.style().polish(widget)
+
+
+def _status_state(entry: HistoryEntry) -> str:
+    if not entry.has_report:
+        return "warning"
+    if not entry.readable:
+        return "error"
+    if entry.status == "ok":
+        return "success"
+    if entry.status == "interrupted":
+        return "warning"
+    if entry.status == "failed":
+        return "error"
+    return "idle"
 
 
 def format_peak(mib: float | None) -> str:
@@ -155,24 +172,80 @@ class HistoryPanel(QWidget):
     #: a panel that filled another panel's controls itself would know about tabs.
     resume_requested = Signal(object)
 
+    #: Emitted with a report path the user asked to copy from the row menu.
+    path_copy_requested = Signal(str)
+
     def __init__(self, history: JobHistory, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._history = history
         self._entries: list[HistoryEntry] = []
+        self._dark = False
 
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "history")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(20)
 
-        self._table = QTableWidget(0, len(_COLUMNS), self)
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("ASSETS · HISTORY"),
+            title=tr("Every run leaves a report."),
+            description=tr(
+                "Read past runs from their reports and continue one that stopped partway."
+            ),
+            accent=tr("report"),
+        )
+        self._refresh = make_button(tr("Refresh"), self, kind="secondary", icon_name="refresh")
+        self._refresh.setToolTip(tr("Read the reports again, including ones written since."))
+        self._refresh.clicked.connect(self.refresh)
+        self._header.add_action(self._refresh)
+        layout.addWidget(self._header)
+
+        self._stats_widget = QWidget(self)
+        stats_layout = QHBoxLayout(self._stats_widget)
+        stats_layout.setContentsMargins(0, 0, 0, 0)
+        stats_layout.setSpacing(12)
+        self._stat_runs = StatCard(
+            self._stats_widget, label=tr("Runs"), value="0", description=tr("recorded")
+        )
+        self._stat_ok = StatCard(
+            self._stats_widget, label=tr("Finished"), value="0", description=tr("successful")
+        )
+        self._stat_resumable = StatCard(
+            self._stats_widget, label=tr("Resumable"), value="0", description=tr("can continue")
+        )
+        self._stat_rows = StatCard(
+            self._stats_widget, label=tr("Rows"), value="0", description=tr("written")
+        )
+        for card in (
+            self._stat_runs,
+            self._stat_ok,
+            self._stat_resumable,
+            self._stat_rows,
+        ):
+            stats_layout.addWidget(card, 1)
+        layout.addWidget(self._stats_widget)
+
+        self._table_card = SectionCard(self, title=tr("Runs"))
+        self._table = QTableWidget(0, len(_COLUMNS), self._table_card)
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self._table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self._table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        for column in (0, 2, 3, 4):
+            self._table.horizontalHeader().setSectionResizeMode(
+                column, QHeaderView.ResizeMode.ResizeToContents
+            )
+        self._table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Fixed)
+        self._table.setColumnWidth(5, 130)
         self._table.verticalHeader().setVisible(False)
+        self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self._table.customContextMenuRequested.connect(self._show_context_menu)
         self._table.itemSelectionChanged.connect(self._on_selection)
-        layout.addWidget(self._table, 1)
+        self._table_card.add_widget(self._table, 1)
 
         self._empty = EmptyState(
-            self,
+            self._table_card,
             icon="history",
             title=tr("no runs recorded yet"),
             description=tr(
@@ -183,15 +256,17 @@ class HistoryPanel(QWidget):
             hint=tr("Reports on disk are read again, including ones written since."),
         )
         self._empty.action_clicked.connect(self.refresh)
-        layout.addWidget(self._empty, 1)
+        self._table_card.add_widget(self._empty, 1)
 
-        self._detail = QLabel(self)
+        self._detail = QLabel(self._table_card)
         self._detail.setWordWrap(True)
         self._detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        layout.addWidget(self._detail)
+        self._table_card.add_widget(self._detail)
 
         buttons = QHBoxLayout()
-        self._resume = QPushButton(tr("Resume this job"), self)
+        self._resume = make_button(
+            tr("Resume this job"), self._table_card, kind="primary", icon_name="play"
+        )
         self._resume.setToolTip(
             tr(
                 "Fill the execution panel with this run so it can be continued. Nothing is "
@@ -200,26 +275,30 @@ class HistoryPanel(QWidget):
         )
         self._resume.clicked.connect(self._on_resume)
         buttons.addWidget(self._resume)
-        self._forget = QPushButton(tr("Forget this directory"), self)
+        self._forget = make_button(
+            tr("Forget this directory"), self._table_card, kind="ghost", icon_name="delete"
+        )
         self._forget.setToolTip(
             tr("Stop listing this directory. The reports on disk are left alone.")
         )
         self._forget.clicked.connect(self._on_forget)
         buttons.addWidget(self._forget)
-        self._refresh = QPushButton(tr("Refresh"), self)
-        self._refresh.setToolTip(tr("Read the reports again, including ones written since."))
-        self._refresh.clicked.connect(self.refresh)
-        buttons.addWidget(self._refresh)
         buttons.addStretch(1)
-        layout.addLayout(buttons)
+        self._table_card.add_layout(buttons)
 
-        self._headline = QLabel(self)
+        self._headline = QLabel(self._table_card)
         self._headline.setObjectName("history_headline")
-        layout.addWidget(self._headline)
+        self._table_card.add_widget(self._headline)
+        layout.addWidget(self._table_card, 1)
 
         self.refresh()
 
     # -- reading -----------------------------------------------------------
+
+    def set_dark(self, dark: bool) -> None:
+        """Repaint warning rows in the palette the window is currently using."""
+        self._dark = dark
+        self.refresh()
 
     def refresh(self) -> None:
         """Re-read every remembered report.
@@ -231,7 +310,7 @@ class HistoryPanel(QWidget):
         """
         self._entries = self._history.entries()
         self._table.setRowCount(len(self._entries))
-        warn = QBrush(QColor(_WARNING_HEX))
+        warn = QBrush(QColor(tokens(self._dark)["bad"]))
         for row, entry in enumerate(self._entries):
             status = format_status(entry)
             cells = (
@@ -249,12 +328,30 @@ class HistoryPanel(QWidget):
                     # because a red word at the edge of a wide table is a red word nobody
                     # reads -- and the whole row is what the user is deciding about.
                     item.setForeground(warn)
+                if column == 5:
+                    item.setForeground(QBrush(QColor(0, 0, 0, 0)))
                 self._table.setItem(row, column, item)
+            pill = QLabel(status, self._table)
+            pill.setObjectName("status_pill")
+            pill.setProperty("state", _status_state(entry))
+            pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            pill.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+            self._table.setCellWidget(row, 5, pill)
             if is_warning_text(status):
                 self._table.item(row, 0).setToolTip(
                     entry.unreadable_reason or entry.error_type or status
                 )
         self._table.setHorizontalHeaderLabels([tr(column) for column in _COLUMNS])
+        ok_count = sum(1 for entry in self._entries if entry.is_ok)
+        resumable_count = sum(1 for entry in self._entries if entry.can_resume)
+        row_total = sum(
+            entry.rows or 0 for entry in self._entries if entry.readable and entry.rows is not None
+        )
+        self._stat_runs.set_value(f"{len(self._entries):,}")
+        self._stat_ok.set_value(f"{ok_count:,}")
+        self._stat_resumable.set_value(f"{resumable_count:,}")
+        self._stat_rows.set_value(f"{row_total:,}")
+        self._stats_widget.setVisible(bool(self._entries))
         if self._entries:
             self._table.setVisible(True)
             self._empty.setVisible(False)
@@ -321,7 +418,7 @@ class HistoryPanel(QWidget):
         self._resume.setEnabled(entry is not None and entry.can_resume)
         self._forget.setEnabled(entry is not None)
         if entry is None:
-            self._headline.setText(tr("no runs recorded yet"))
+            self._headline.setText("" if self._entries else tr("no runs recorded yet"))
             _set_warning_state(self._headline, False)
         elif not entry.readable:
             self._headline.setText(_unreadable_headline(entry))
@@ -346,6 +443,25 @@ class HistoryPanel(QWidget):
             return
         self._history.forget(entry.directory)
         self.refresh()
+
+    def _context_menu(self, entry: HistoryEntry) -> QMenu:
+        menu = QMenu(self)
+        resume = menu.addAction(tr("Resume this job"))
+        resume.setEnabled(entry.can_resume)
+        resume.triggered.connect(self._on_resume)
+        forget = menu.addAction(tr("Forget this directory"))
+        forget.triggered.connect(self._on_forget)
+        copy = menu.addAction(tr("Copy report path"))
+        copy.setEnabled(entry.report_path.is_file())
+        copy.triggered.connect(lambda: self.path_copy_requested.emit(str(entry.report_path)))
+        return menu
+
+    def _show_context_menu(self, position: QPoint) -> None:
+        row = self._table.rowAt(position.y())
+        if row < 0 or row >= len(self._entries):
+            return
+        self._table.selectRow(row)
+        self._context_menu(self._entries[row]).exec(self._table.viewport().mapToGlobal(position))
 
 
 def _unreadable_headline(entry: HistoryEntry) -> str:

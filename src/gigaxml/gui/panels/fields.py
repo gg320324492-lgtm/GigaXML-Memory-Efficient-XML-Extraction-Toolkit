@@ -30,14 +30,11 @@ from PySide6.QtGui import QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
-    QComboBox,
     QCompleter,
     QFileDialog,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QPushButton,
     QTableWidget,
     QVBoxLayout,
     QWidget,
@@ -62,6 +59,13 @@ from gigaxml.gui.sampling import (
     sample_args,
 )
 from gigaxml.gui.saved_configs import ConfigLibrary, SavedConfig
+from gigaxml.gui.widgets import (
+    ComboBox,
+    PageHeader,
+    SectionCard,
+    make_button,
+    scrollable_content,
+)
 from gigaxml.inspection.candidate_config import infer_type_from_values, render_config
 
 #: How often the UI thread drains what the reader thread collected. Matches the other
@@ -105,6 +109,9 @@ class FieldConfigPanel(QWidget):
 
     #: Emitted whenever the table changes, so the preview knows to re-sample.
     config_changed = Signal()
+
+    #: Emitted after a validated config was written to disk.
+    config_saved = Signal()
 
     def __init__(
         self,
@@ -156,16 +163,23 @@ class FieldConfigPanel(QWidget):
     # -- construction ------------------------------------------------------
 
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "fields")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(20)
 
-        record_box = QGroupBox(tr("Record"), self)
-        record_layout = QHBoxLayout(record_box)
-        record_layout.addWidget(QLabel(tr("record path"), self))
-        self._record = QLineEdit(self)
-        self._record.setPlaceholderText("/catalog/products/product")
-        self._record.textChanged.connect(self._on_edited)
-        record_layout.addWidget(self._record, 1)
-        self._regenerate = QPushButton(tr("From candidate"), self)
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("STEP 03 · FIELDS"),
+            title=tr("Choose what to extract."),
+            description=tr(
+                "Pick a candidate, adjust the fields, and save a config the CLI accepts."
+            ),
+            accent=tr("what to extract"),
+        )
+        self._regenerate = make_button(
+            tr("From candidate"), self, kind="primary", icon_name="structure"
+        )
         self._regenerate.setToolTip(
             tr(
                 "Fill the record path and the field list from the candidate selected in the "
@@ -173,10 +187,35 @@ class FieldConfigPanel(QWidget):
             )
         )
         self._regenerate.clicked.connect(self.regenerate_from_candidate)
-        record_layout.addWidget(self._regenerate)
-        layout.addWidget(record_box)
+        self._export = make_button(tr("Save config…"), self, kind="secondary", icon_name="save")
+        self._export.clicked.connect(self.choose_save_path)
+        self._header.add_action(self._regenerate)
+        self._header.add_action(self._export)
+        layout.addWidget(self._header)
 
-        self._table = QTableWidget(0, len(HEADERS), self)
+        self._record_card = SectionCard(self, title=tr("Record"))
+        record_layout = QHBoxLayout()
+        record_layout.addWidget(QLabel(tr("record path"), self._record_card))
+        self._record = QLineEdit(self._record_card)
+        self._record.setPlaceholderText("/catalog/products/product")
+        self._record.textChanged.connect(self._on_edited)
+        record_layout.addWidget(self._record, 1)
+        self._infer_types = QCheckBox(tr("Infer types from the document"), self._record_card)
+        self._infer_types.setChecked(True)
+        self._infer_types.setToolTip(
+            tr(
+                "Look at the values in the document and type each field as narrowly as it "
+                "can be — a column of numbers becomes a number rather than text. Untick it "
+                "and every field arrives as text, which is lossless and never wrong but "
+                "leaves the types for you to set."
+            )
+        )
+        record_layout.addWidget(self._infer_types)
+        self._record_card.add_layout(record_layout)
+        layout.addWidget(self._record_card)
+
+        self._table_card = SectionCard(self, title=tr("Fields"))
+        self._table = QTableWidget(0, len(HEADERS), self._table_card)
         self._table.setObjectName("field_table")
         self._table.setHorizontalHeaderLabels([tr(header) for header in HEADERS])
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -190,43 +229,27 @@ class FieldConfigPanel(QWidget):
         self._table.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         self._table.verticalHeader().setVisible(False)
         self._table.itemSelectionChanged.connect(self._on_edited)
-        layout.addWidget(self._table, 1)
+        self._table_card.add_widget(self._table, 1)
 
         buttons = QHBoxLayout()
-        for label, slot in (
-            ("Add", self.add_row),
-            ("Delete", self.delete_selected),
-            ("Move up", lambda: self.move_selected(-1)),
-            ("Move down", lambda: self.move_selected(1)),
+        for label, slot, icon_name in (
+            ("Add", self.add_row, "add"),
+            ("Delete", self.delete_selected, "delete"),
+            ("Move up", lambda: self.move_selected(-1), "up"),
+            ("Move down", lambda: self.move_selected(1), "down"),
         ):
-            button = QPushButton(tr(label), self)
+            button = make_button(tr(label), self._table_card, kind="ghost", icon_name=icon_name)
             button.clicked.connect(slot)
             buttons.addWidget(button)
         buttons.addStretch(1)
-        # No sample-size control here: the preview owns the limit, and a second spin box
-        # for the same number is two places to keep in step.
-        self._export = QPushButton(tr("Save config…"), self)
-        self._export.clicked.connect(self.choose_save_path)
-        buttons.addWidget(self._export)
+        self._table_card.add_layout(buttons)
 
-        self._infer_types = QCheckBox(tr("Infer types from the document"), self)
-        self._infer_types.setChecked(True)
-        self._infer_types.setToolTip(
-            tr(
-                "Look at the values in the document and type each field as narrowly as it "
-                "can be — a column of numbers becomes a number rather than text. Untick it "
-                "and every field arrives as text, which is lossless and never wrong but "
-                "leaves the types for you to set."
-            )
-        )
-        buttons.addWidget(self._infer_types)
-        layout.addLayout(buttons)
-
-        self._message = QLabel("", self)
+        self._message = QLabel("", self._table_card)
         self._message.setObjectName("field_message")
         self._message.setWordWrap(True)
         self._message.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        layout.addWidget(self._message)
+        self._table_card.add_widget(self._message)
+        layout.addWidget(self._table_card, 1)
 
     # -- the data ----------------------------------------------------------
 
@@ -645,13 +668,13 @@ class FieldConfigPanel(QWidget):
         )
         return editor
 
-    def _type_editor(self, value: str) -> QComboBox:
+    def _type_editor(self, value: str) -> ComboBox:
         # Deliberately label-free: the items are the config's own type names and are shown
         # as themselves in every language, so display and value are the same string by
         # construction and ``currentText`` cannot drift from what the config receives. The
         # moment a translated label is wanted here, this becomes an addItem-with-data combo
         # like the execution panel's -- the mechanism, not the wording, is the contract.
-        editor = QComboBox(self)
+        editor = ComboBox(self)
         editor.addItems(list(FIELD_TYPE_NAMES))
         if value in FIELD_TYPE_NAMES:
             editor.setCurrentText(value)
@@ -789,6 +812,7 @@ class FieldConfigPanel(QWidget):
         # ⑧'s recent list: remember where this was saved. The library keeps the list.
         if self._library is not None:
             self._library.note_opened(target)
+        self.config_saved.emit()
 
     # -- dragging rows -----------------------------------------------------
 

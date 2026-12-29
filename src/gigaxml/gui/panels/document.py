@@ -23,22 +23,31 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QDragEnterEvent, QDragMoveEvent, QDropEvent
+from PySide6.QtGui import QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent
 from PySide6.QtWidgets import (
     QFileDialog,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
 from gigaxml.gui.document_info import DOCUMENT_SUFFIXES, describe, looks_like_document
 from gigaxml.gui.i18n import tr
+from gigaxml.gui.icons import icon_pixmap
 from gigaxml.gui.recent_files import RecentFiles
+from gigaxml.gui.saved_configs import ConfigLibrary
+from gigaxml.gui.theme import tokens
+from gigaxml.gui.widgets import (
+    EmptyState,
+    PageHeader,
+    SectionCard,
+    make_button,
+    scrollable_content,
+)
 
 #: Where the path is kept on a recent-files row. Stored rather than parsed back out of the
 #: label, because the label carries a marker for a missing file and would then have to be
@@ -70,62 +79,150 @@ class DocumentPanel(QWidget):
     #: listens, so opening a document from anywhere updates everything that shows it.
     document_changed = Signal(str)
 
-    def __init__(self, recent: RecentFiles, parent: QWidget | None = None) -> None:
+    #: Emitted when the header's global "Save config…" action is pressed.
+    save_config_requested = Signal()
+
+    #: Emitted with the path of a config the user picked from the recent-configs card.
+    config_chosen = Signal(str)
+
+    def __init__(
+        self,
+        recent: RecentFiles,
+        parent: QWidget | None = None,
+        *,
+        library: ConfigLibrary | None = None,
+    ) -> None:
         super().__init__(parent)
         self._recent = recent
+        self._library = library
         self._path: Path | None = None
 
         self.setAcceptDrops(True)
         self._build()
         self._show_info()
         self._refresh_recent()
+        self._refresh_configs()
 
     # -- construction ------------------------------------------------------
 
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "document")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(20)
 
-        open_row = QHBoxLayout()
-        self._open = QPushButton(tr("Open document…"), self)
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("STEP 01 · OPEN DOCUMENT"),
+            title=tr("Start with a large document."),
+            description=tr(
+                "Open an XML file or drop it here. GigaXML streams it in bounded memory."
+            ),
+            accent=tr("large document"),
+        )
+        self._save_config = make_button(
+            tr("Save config…"), self, kind="secondary", icon_name="save"
+        )
+        self._save_config.clicked.connect(self.save_config_requested.emit)
+        self._header.add_action(self._save_config)
+        layout.addWidget(self._header)
+
+        self._hero = QFrame(self)
+        self._hero.setObjectName("hero_drop")
+        hero_layout = QVBoxLayout(self._hero)
+        hero_layout.setContentsMargins(28, 24, 28, 24)
+        hero_layout.setSpacing(8)
+        hero_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_icon = QLabel(self._hero)
+        hero_icon.setPixmap(icon_pixmap("document", 28, tokens(False)["acc"]))
+        hero_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_layout.addWidget(hero_icon, 0, Qt.AlignmentFlag.AlignHCenter)
+        hero_title = QLabel(tr("Drop an XML document here"), self._hero)
+        hero_title.setObjectName("hero_title")
+        hero_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_layout.addWidget(hero_title)
+        hero_description = QLabel(
+            tr("or choose a file from disk — GigaXML streams it without loading it into memory."),
+            self._hero,
+        )
+        hero_description.setObjectName("hero_description")
+        hero_description.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_description.setWordWrap(True)
+        hero_description.setMaximumWidth(520)
+        hero_layout.addWidget(hero_description, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._open = make_button(tr("Open document…"), self._hero, kind="primary", icon_name="open")
         self._open.clicked.connect(self.choose_document)
-        open_row.addWidget(self._open)
-        open_row.addStretch(1)
-        layout.addLayout(open_row)
+        hero_layout.addWidget(self._open, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._drag_hint = QLabel(tr("or drag an .xml or .xml.gz file onto this window"), self._hero)
+        self._drag_hint.setObjectName("drag_hint")
+        self._drag_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_layout.addWidget(self._drag_hint)
+        layout.addWidget(self._hero)
 
+        self._info_card = SectionCard(self, title=tr("Current document"))
         # Filled by `_show_info`, which owns the wording for both the empty and the
         # populated case -- two places to write "no document open" is one place too many.
-        self._info = QLabel("", self)
+        self._info = QLabel("", self._info_card)
         self._info.setWordWrap(True)
         self._info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self._info.setObjectName("document_info")
-        layout.addWidget(self._info)
+        self._info_card.add_widget(self._info)
+        layout.addWidget(self._info_card)
 
-        recent_box = QGroupBox(tr("Recent documents"), self)
-        recent_layout = QVBoxLayout(recent_box)
-        self._list = QListWidget(self)
+        recent_row = QHBoxLayout()
+        recent_row.setSpacing(20)
+
+        self._recent_card = SectionCard(self, title=tr("Recent documents"))
+        self._list = QListWidget(self._recent_card)
         self._list.setObjectName("recent_list")
         self._list.itemActivated.connect(self._open_recent_item)
-        recent_layout.addWidget(self._list)
+        self._recent_card.add_widget(self._list, 1)
+        self._recent_empty = EmptyState(
+            self._recent_card,
+            icon="document",
+            title=tr("No recent documents yet"),
+            description=tr("Open a document and it will be listed here for next time."),
+            action_text=tr("Open document…"),
+        )
+        self._recent_empty.action_clicked.connect(self.choose_document)
+        self._recent_card.add_widget(self._recent_empty, 1)
 
         buttons = QHBoxLayout()
-        self._forget = QPushButton(tr("Remove from list"), self)
+        self._forget = make_button(
+            tr("Remove from list"), self._recent_card, kind="ghost", icon_name="delete"
+        )
         self._forget.clicked.connect(self._remove_selected)
-        self._clear = QPushButton(tr("Clear list"), self)
+        self._clear = make_button(
+            tr("Clear list"), self._recent_card, kind="ghost", icon_name="delete"
+        )
         self._clear.clicked.connect(self._clear_recent)
         buttons.addStretch(1)
         buttons.addWidget(self._forget)
         buttons.addWidget(self._clear)
-        recent_layout.addLayout(buttons)
+        self._recent_card.add_layout(buttons)
 
-        self._recent_note = QLabel("", self)
+        self._recent_note = QLabel("", self._recent_card)
         self._recent_note.setWordWrap(True)
-        recent_layout.addWidget(self._recent_note)
-        layout.addWidget(recent_box)
-        layout.addStretch(1)
+        self._recent_card.add_widget(self._recent_note)
+        recent_row.addWidget(self._recent_card, 1)
 
-        self._drag_hint = QLabel(tr("or drag an .xml or .xml.gz file onto this window"), self)
-        self._drag_hint.setObjectName("drag_hint")
-        layout.addWidget(self._drag_hint)
+        self._configs_card = SectionCard(self, title=tr("Recent configs"))
+        self._config_list = QListWidget(self._configs_card)
+        self._config_list.setObjectName("recent_config_list")
+        self._config_list.itemActivated.connect(self._open_config_item)
+        self._configs_card.add_widget(self._config_list, 1)
+        self._config_empty = EmptyState(
+            self._configs_card,
+            icon="fields",
+            title=tr("No saved configs yet"),
+            description=tr("Save a config from the Fields tab and it will appear here."),
+        )
+        self._configs_card.add_widget(self._config_empty, 1)
+        self._config_note = QLabel("", self._configs_card)
+        self._config_note.setWordWrap(True)
+        self._configs_card.add_widget(self._config_note)
+        recent_row.addWidget(self._configs_card, 1)
+        layout.addLayout(recent_row, 1)
 
     # -- opening -----------------------------------------------------------
 
@@ -188,6 +285,10 @@ class DocumentPanel(QWidget):
         """Re-read the store. What makes a document that vanished show as missing."""
         self._refresh_recent()
 
+    def refresh_configs(self) -> None:
+        """Re-read the recent-config list after a config was saved or opened."""
+        self._refresh_configs()
+
     # -- what the widgets are showing, for callers that need to check ---------
 
     def information_text(self) -> str:
@@ -201,6 +302,15 @@ class DocumentPanel(QWidget):
 
     def recent_note_text(self) -> str:
         return self._recent_note.text()
+
+    def config_list_text(self) -> str:
+        return "\n".join(
+            self._config_list.item(row).text()  # type: ignore[union-attr]
+            for row in range(self._config_list.count())
+        )
+
+    def config_note_text(self) -> str:
+        return self._config_note.text()
 
     # -- the recent list ---------------------------------------------------
 
@@ -218,6 +328,9 @@ class DocumentPanel(QWidget):
                 missing += 1
                 item.setForeground(Qt.GlobalColor.gray)
             self._list.addItem(item)
+        has_entries = self._list.count() > 0
+        self._list.setVisible(has_entries)
+        self._recent_empty.setVisible(not has_entries)
         if missing:
             # Said in words as well as in grey, because colour alone is not a message and
             # a user whose drive is unplugged deserves to be told what happened.
@@ -229,6 +342,53 @@ class DocumentPanel(QWidget):
             )
         else:
             self._recent_note.setText("")
+
+    def _refresh_configs(self) -> None:
+        """Rebuild the recent-config list from the library, if one was injected."""
+        self._config_list.clear()
+        missing = 0
+        seen: set[str] = set()
+        library = self._library
+        if library is not None:
+            for entry in library.recent_entries():
+                key = str(entry.path)
+                seen.add(key)
+                label = (
+                    entry.path.name if entry.exists else tr("{}  (missing)").format(entry.path.name)
+                )
+                item = QListWidgetItem(label)
+                item.setData(_PATH_ROLE, key)
+                item.setToolTip(key)
+                if not entry.exists:
+                    missing += 1
+                    item.setForeground(Qt.GlobalColor.gray)
+                self._config_list.addItem(item)
+            for name in library.names():
+                path = library.load(name).path
+                key = str(path)
+                if key in seen:
+                    continue
+                item = QListWidgetItem(name)
+                item.setData(_PATH_ROLE, key)
+                item.setToolTip(key)
+                self._config_list.addItem(item)
+        has_entries = self._config_list.count() > 0
+        self._config_list.setVisible(has_entries)
+        self._config_empty.setVisible(not has_entries)
+        if missing:
+            self._config_note.setText(
+                tr(
+                    "{} of these files are not there at the moment. They are kept so you "
+                    "can see what you had; opening one will say so rather than fail silently."
+                ).format(missing)
+            )
+        else:
+            self._config_note.setText("")
+
+    def _open_config_item(self, item: QListWidgetItem) -> None:
+        stored = item.data(_PATH_ROLE)
+        if isinstance(stored, str):
+            self.config_chosen.emit(stored)
 
     def _selected_path(self) -> Path | None:
         item = self._list.currentItem()
@@ -270,6 +430,11 @@ class DocumentPanel(QWidget):
 
     # -- dropping ----------------------------------------------------------
 
+    def _set_dragging(self, active: bool) -> None:
+        self._hero.setProperty("dragging", active)
+        self._hero.style().unpolish(self._hero)
+        self._hero.style().polish(self._hero)
+
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802 (Qt naming)
         """Accept the drag only if it carries something this panel would open.
 
@@ -278,8 +443,10 @@ class DocumentPanel(QWidget):
         """
         candidate = first_local_file(event.mimeData())
         if candidate is not None and looks_like_document(candidate):
+            self._set_dragging(True)
             event.acceptProposedAction()
             return
+        self._set_dragging(False)
         event.ignore()
 
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:  # noqa: N802 (Qt naming)
@@ -290,6 +457,10 @@ class DocumentPanel(QWidget):
             return
         event.ignore()
 
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:  # noqa: N802 (Qt naming)
+        self._set_dragging(False)
+        super().dragLeaveEvent(event)
+
     def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 (Qt naming)
         """Open the dropped file, and accept only if that worked.
 
@@ -297,6 +468,7 @@ class DocumentPanel(QWidget):
         at the information bar still finds out whether the drop was taken. A refusal here
         is deliberate and is also said in words.
         """
+        self._set_dragging(False)
         candidate = first_local_file(event.mimeData())
         if candidate is None:
             self._info.setText(tr("that drop carried no file"))

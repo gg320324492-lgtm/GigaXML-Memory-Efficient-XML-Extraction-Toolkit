@@ -30,8 +30,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QPushButton,
-    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
@@ -49,6 +47,13 @@ from gigaxml.gui.sampling import (
     read_rejected,
     sample_args,
     table_from,
+)
+from gigaxml.gui.widgets import (
+    PageHeader,
+    SectionCard,
+    SpinBox,
+    make_button,
+    scrollable_content,
 )
 
 #: How often the UI thread drains what the reader thread collected. Matches the other
@@ -91,54 +96,72 @@ class PreviewPanel(QWidget):
     # -- construction ------------------------------------------------------
 
     def _build(self) -> None:
-        layout = QVBoxLayout(self)
+        self._scroll, content = scrollable_content(self, "preview")
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(20)
 
-        controls = QHBoxLayout()
-        self._run = QPushButton(tr("Preview"), self)
+        self._header = PageHeader(
+            self,
+            eyebrow=tr("STEP 04 · PREVIEW"),
+            title=tr("See the first rows before you run."),
+            description=tr(
+                "Sample a few records with the current config. Nothing is written to your output."
+            ),
+            accent=tr("before you run"),
+        )
+        self._run = make_button(tr("Preview"), self, kind="primary", icon_name="play")
         self._run.clicked.connect(self.preview)
-        self._cancel = QPushButton(tr("Cancel"), self)
+        self._cancel = make_button(tr("Cancel"), self, kind="ghost", icon_name="stop")
         self._cancel.clicked.connect(self.cancel)
         self._cancel.setEnabled(False)
-        controls.addWidget(self._run)
-        controls.addWidget(self._cancel)
-        controls.addWidget(QLabel(tr("rows"), self))
-        self._limit = QSpinBox(self)
+        self._header.add_action(self._run)
+        self._header.add_action(self._cancel)
+        layout.addWidget(self._header)
+
+        self._controls_card = SectionCard(self, title=tr("Sample settings"))
+        controls = QHBoxLayout()
+        controls.addWidget(QLabel(tr("rows"), self._controls_card))
+        self._limit = SpinBox(self._controls_card)
         self._limit.setRange(1, 1_000_000)
         self._limit.setValue(5)
         self._limit.setToolTip(tr("How many records to sample, passed to `sample -n`."))
         controls.addWidget(self._limit)
-        self._status = QLabel(tr("nothing sampled yet"), self)
+        self._status = QLabel(tr("nothing sampled yet"), self._controls_card)
         self._status.setObjectName("preview_status")
         self._status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         controls.addWidget(self._status, 1)
-        layout.addLayout(controls)
+        self._controls_card.add_layout(controls)
+        layout.addWidget(self._controls_card)
 
-        self._tabs = QTabWidget(self)
+        self._output_card = SectionCard(self, title=tr("Sample output"))
+        self._tabs = QTabWidget(self._output_card)
         self._tabs.setObjectName("preview_tabs")
 
-        rows_page = QWidget(self)
+        rows_page = QWidget(self._tabs)
         rows_layout = QVBoxLayout(rows_page)
-        self._rows = QTableWidget(0, 0, self)
+        self._rows = QTableWidget(0, 0, self._tabs)
         self._rows.setObjectName("preview_table")
         self._rows.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._rows.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         rows_layout.addWidget(self._rows)
         self._tabs.addTab(rows_page, tr("Sample"))
 
-        rejected_page = QWidget(self)
+        rejected_page = QWidget(self._tabs)
         rejected_layout = QVBoxLayout(rejected_page)
-        self._rejected_note = QLabel("", self)
+        self._rejected_note = QLabel("", self._tabs)
         self._rejected_note.setObjectName("rejected_note")
         self._rejected_note.setWordWrap(True)
         rejected_layout.addWidget(self._rejected_note)
-        self._rejected = QTableWidget(0, len(REJECTED_HEADERS), self)
+        self._rejected = QTableWidget(0, len(REJECTED_HEADERS), self._tabs)
         self._rejected.setObjectName("rejected_table")
         self._rejected.setHorizontalHeaderLabels(REJECTED_HEADERS)
         self._rejected.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._rejected.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
         rejected_layout.addWidget(self._rejected)
         self._tabs.addTab(rejected_page, "Rejected (0)")
-        layout.addWidget(self._tabs, 1)
+        self._output_card.add_widget(self._tabs, 1)
+        layout.addWidget(self._output_card, 1)
 
         self._set_rejected_label(0)
 

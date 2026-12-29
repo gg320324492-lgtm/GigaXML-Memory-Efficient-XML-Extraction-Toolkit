@@ -33,6 +33,7 @@ from gigaxml.gui.error_advice import (
 )
 from gigaxml.gui.i18n import tr
 from gigaxml.gui.run_report import RunFailure
+from gigaxml.gui.widgets import SectionCard
 
 __all__ = ["ErrorPanel", "action_label_for"]
 
@@ -89,7 +90,11 @@ class ErrorPanel(QWidget):
         self._failure: RunFailure | None = None
         self._advice: Advice | None = None
 
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self._card = SectionCard(self, title=tr("What went wrong"), header_visible=False)
+        outer.addWidget(self._card)
+        layout = self._card.body_layout()
 
         self._headline = _wrapping_label(self)
         font = self._headline.font()
