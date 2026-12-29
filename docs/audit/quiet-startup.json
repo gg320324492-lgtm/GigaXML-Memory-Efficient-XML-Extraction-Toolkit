@@ -1,0 +1,237 @@
+{
+  "label": "WS6 --version startup (5 fresh CLI runs, quiet window)",
+  "command": [
+    "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe",
+    "C:\\Users\\pc\\.capy\\work\\recheck_startup.py"
+  ],
+  "priority_mode": "high",
+  "environment": {
+    "timestamp_local": "2026-12-29T17:25:01+0800",
+    "hostname": "DESKTOP-BJJHSDF",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_executable": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "cpu_logical": 32,
+    "cpu_physical": 16,
+    "ram_total_gib": 125.64,
+    "psutil": "7.2.2",
+    "cwd": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit",
+    "pythonpath": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\src",
+    "lxml": "6.2.1",
+    "pyarrow": "27.0.0",
+    "PySide6": "6.12.1",
+    "git_head": "befffe2f6957bba622d1eaac5b7199dcce1112a0",
+    "git_branch": "docs/quiet-revalidation-2026-12-29",
+    "git_subject": "Merge branch 'feat/gigaxml-p1-p2-completion'",
+    "data_path": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+    "data_size_bytes": 105544518,
+    "data_sha256": "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4"
+  },
+  "pre_run": {
+    "cpu_percent": {
+      "count": 3,
+      "min": 3.1,
+      "median": 5.0,
+      "max": 11.1,
+      "mean": 6.4,
+      "samples": [
+        11.1,
+        3.1,
+        5.0
+      ]
+    },
+    "available_memory": {
+      "count": 3,
+      "min_gib": 74.38,
+      "median_gib": 74.4,
+      "max_gib": 74.4,
+      "samples_gib": [
+        74.38,
+        74.4,
+        74.4
+      ]
+    },
+    "top_processes": [
+      {
+        "pid": 0,
+        "name": "System Idle Process",
+        "cpu_percent": 3107.8,
+        "cmdline": ""
+      },
+      {
+        "pid": 61736,
+        "name": "msedge.exe",
+        "cpu_percent": 16.9,
+        "cmdline": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe --type=renderer --pdf-upsell-enabled --disable-gpu-compositing --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1.75 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=326 --ssd-skip-r"
+      },
+      {
+        "pid": 7080,
+        "name": "AsusFanControlService.exe",
+        "cpu_percent": 15.4,
+        "cmdline": "C:\\Program Files (x86)\\ASUS\\AsusFanControlService\\2.05.06\\AsusFanControlService.exe"
+      },
+      {
+        "pid": 4,
+        "name": "System",
+        "cpu_percent": 12.3,
+        "cmdline": ""
+      },
+      {
+        "pid": 15380,
+        "name": "asus_framework.exe",
+        "cpu_percent": 6.2,
+        "cmdline": "C:\\Program Files (x86)\\ASUS\\ArmouryDevice\\asus_framework.exe --type=utility --utility-sub-type=node.mojom.NodeService --lang=en-US --service-sandbox-type=none --user-data-dir=C:\\Users\\pc\\AppData\\Roaming\\asus_framework --field-trial-handle=2780,i,15931995843219822689,18315695306521043770,262144 --ena"
+      },
+      {
+        "pid": 35180,
+        "name": "vmmemWSL",
+        "cpu_percent": 4.6,
+        "cmdline": ""
+      },
+      {
+        "pid": 4048,
+        "name": "msedge.exe",
+        "cpu_percent": 3.1,
+        "cmdline": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe --type=gpu-process --gpu-recent-crash-count=1 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --"
+      },
+      {
+        "pid": 4588,
+        "name": "svchost.exe",
+        "cpu_percent": 3.1,
+        "cmdline": "C:\\WINDOWS\\system32\\svchost.exe -k NetworkService -p"
+      },
+      {
+        "pid": 7392,
+        "name": "MsMpEng.exe",
+        "cpu_percent": 3.1,
+        "cmdline": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26110.10-0\\MsMpEng.exe"
+      },
+      {
+        "pid": 13428,
+        "name": "ToDesk.exe",
+        "cpu_percent": 3.1,
+        "cmdline": "D:\\Program Files\\ToDesk\\ToDesk.exe --hide --localPort=35600"
+      },
+      {
+        "pid": 13612,
+        "name": "ToDesk.exe",
+        "cpu_percent": 3.1,
+        "cmdline": "D:\\Program Files\\ToDesk\\ToDesk.exe --runservice --launchhide"
+      },
+      {
+        "pid": 4928,
+        "name": "svchost.exe",
+        "cpu_percent": 1.5,
+        "cmdline": "C:\\WINDOWS\\system32\\svchost.exe -k LocalServiceNetworkRestricted -p -s Dhcp"
+      }
+    ]
+  },
+  "during_run": {
+    "wall_seconds": 0.393,
+    "exit_code": 0,
+    "system_cpu_percent": {
+      "count": 1,
+      "min": 13.9,
+      "median": 13.9,
+      "max": 13.9,
+      "mean": 13.9,
+      "samples": [
+        13.9
+      ]
+    },
+    "available_memory": {
+      "count": 1,
+      "min_gib": 74.39,
+      "median_gib": 74.39,
+      "max_gib": 74.39,
+      "samples_gib": [
+        74.39
+      ]
+    },
+    "samples": [
+      {
+        "t_rel_s": 0.39,
+        "system_cpu_percent": 13.9,
+        "available_gib": 74.39,
+        "used_percent": 40.8,
+        "benchmark_tree_rss_mb": 0.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": []
+      }
+    ],
+    "observed_children": [
+      {
+        "pid": 59636,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\work\\recheck_startup.py",
+        "first_seen_rel_s": 0.03,
+        "last_seen_rel_s": 0.3,
+        "samples": 2
+      },
+      {
+        "pid": 32084,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli --version",
+        "first_seen_rel_s": 0.3,
+        "last_seen_rel_s": 0.3,
+        "samples": 1
+      },
+      {
+        "pid": 62000,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m gigaxml.cli --version",
+        "first_seen_rel_s": 0.3,
+        "last_seen_rel_s": 0.3,
+        "samples": 1
+      }
+    ]
+  },
+  "stdout_text": "{\n  \"runs\": [\n    {\n      \"command\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\.venv-revamp\\\\Scripts\\\\python.exe -m gigaxml.cli --version\",\n      \"elapsed_seconds\": 0.065,\n      \"exit_code\": 0,\n      \"stdout\": \"gigaxml 2.0.0\",\n      \"stderr_bytes\": 0\n    },\n    {\n      \"command\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\.venv-revamp\\\\Scripts\\\\python.exe -m gigaxml.cli --version\",\n      \"elapsed_seconds\": 0.061,\n      \"exit_code\": 0,\n      \"stdout\": \"gigaxml 2.0.0\",\n      \"stderr_bytes\": 0\n    },\n    {\n      \"command\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\.venv-revamp\\\\Scripts\\\\python.exe -m gigaxml.cli --version\",\n      \"elapsed_seconds\": 0.061,\n      \"exit_code\": 0,\n      \"stdout\": \"gigaxml 2.0.0\",\n      \"stderr_bytes\": 0\n    },\n    {\n      \"command\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\.venv-revamp\\\\Scripts\\\\python.exe -m gigaxml.cli --version\",\n      \"elapsed_seconds\": 0.054,\n      \"exit_code\": 0,\n      \"stdout\": \"gigaxml 2.0.0\",\n      \"stderr_bytes\": 0\n    },\n    {\n      \"command\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\.venv-revamp\\\\Scripts\\\\python.exe -m gigaxml.cli --version\",\n      \"elapsed_seconds\": 0.063,\n      \"exit_code\": 0,\n      \"stdout\": \"gigaxml 2.0.0\",\n      \"stderr_bytes\": 0\n    }\n  ],\n  \"median_seconds\": 0.061\n}\n",
+  "stderr_text": "",
+  "result": {
+    "runs": [
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli --version",
+        "elapsed_seconds": 0.065,
+        "exit_code": 0,
+        "stdout": "gigaxml 2.0.0",
+        "stderr_bytes": 0
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli --version",
+        "elapsed_seconds": 0.061,
+        "exit_code": 0,
+        "stdout": "gigaxml 2.0.0",
+        "stderr_bytes": 0
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli --version",
+        "elapsed_seconds": 0.061,
+        "exit_code": 0,
+        "stdout": "gigaxml 2.0.0",
+        "stderr_bytes": 0
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli --version",
+        "elapsed_seconds": 0.054,
+        "exit_code": 0,
+        "stdout": "gigaxml 2.0.0",
+        "stderr_bytes": 0
+      },
+      {
+        "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli --version",
+        "elapsed_seconds": 0.063,
+        "exit_code": 0,
+        "stdout": "gigaxml 2.0.0",
+        "stderr_bytes": 0
+      }
+    ],
+    "median_seconds": 0.061
+  },
+  "load_assessment": {
+    "quiet_environment": true,
+    "criterion": "median pre-run and during-run system CPU% < 15 and max during-run < 25",
+    "pre_run_median_cpu_percent": 5.0,
+    "during_run_median_cpu_percent": 13.9
+  }
+}

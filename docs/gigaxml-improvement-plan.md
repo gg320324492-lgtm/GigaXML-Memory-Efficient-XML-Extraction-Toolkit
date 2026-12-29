@@ -604,4 +604,66 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 
 ---
 
+## 14. 执行状态表（截至 2026-12-29）
+
+基线：`main` @ `befffe2`（2026-12-29 合入 `feat/gigaxml-p1-p2-completion`）。本节只追加执行状态、实测结果、偏差与遗留项，不修改前文历史目标、阈值、审查报告或已确认决策（D1–D7）。原始测量与复测记录位于 `docs/audit/` 和 `docs/wave-p1-p2-validation.md`。
+
+### 14.1 完成状态（按 Wave / 任务）
+
+| Wave | 工作流 / 任务 | 状态 | 提交 / 证据 |
+|---|---|---|---|
+| Wave 0 | WS0-1 基线固化（审查报告 + `docs/audit/` 脚本与原始 JSON） | 已完成并合入 | `3172499`；`docs/first-principles-audit.md`、`docs/audit/README.md` |
+| Wave 0 | WS0-2 / P0-7 测试标签环境（fetch tags 记录） | 已完成（记录项） | `docs/audit/README.md` §5.7、`docs/first-principles-audit.md` 争议点 10；CI checkout 使用 `fetch-depth: 0` |
+| Wave 0 | WS3-1/3-2/3-3 文档纠错、`tests/web` 入 CI、GUI 传递导入守卫 | 已完成并合入 | `756b1e2`（`README.md`、`src/gigaxml/inspect.py`、`.github/workflows/test.yml`、`tools/ci_selfcheck.py`、`tests/web/test_web_coverage.py`、`tests/integration/test_gui_no_parsing.py`） |
+| Wave 0 | WS3-4/3-5/3-6（infer-types JSON 语义、4.3 MB 口径、D6 docs 跟踪） | 已完成 | D6 于 `c4e5281` 落地（`.gitignore` 移除 `docs/` 规则）；WS3-4 由 WS5 `3a272c7` 实现；4.3 MB 口径见 `docs/first-principles-audit.md` |
+| Wave 0/1 | PR #11 `feat/web-workbench` 合入 `main`（含 Wave 0/1 与 P1 前半） | 已合入 | `ab0c207`；中间合并 `019f11a`（audit）、`b3b62cc`（Wave 0/1）、`20b375c`（P1 WS4/WS5/WS6） |
+| Wave 1 | WS1 单核快路径（P0-3 语义锁、P0-4 normalize/reader） | 已完成并合入 | `de9efe1` |
+| Wave 1 | WS2 桌面去重复扫描 + 状态共享（P0-5） | 已完成并合入 | `8bdae12`（共享 report、parser-free 候选生成、Execution 同步；新增 `test_gui_shared_report.py` 等） |
+| Wave 1 | WS7 UI-P0 壳层打磨（P0-6） | 已完成并合入 | `9717ad5` |
+| Wave 2 | WS4 parser-free 共享配置/报告/运行形状模块（P1-1、P1-5） | 已完成并合入 | `d7d3217`（三端配置对照 `test_config_three_way.py`、GUI 无 parser 守卫清零豁免） |
+| Wave 2 | WS5 有界 `--infer-types`、JSON `value_samples`、采样 inspect（P1-2、P1-3、P1-7） | 已完成并合入 | `3a272c7`（D3：默认前 2000 条有界采样、序列化 `value_samples`/`value_sampling`、保留全量 opt-in、`--sample-bytes/--sample-records`） |
+| Wave 2 | WS6 writer/CLI 微优化与启动延迟（P1-4） | 已完成并合入 | `a63cef8`（JSONL 复用 encoder、CSV 特化 renderer、`_check_batch`、CLI lazy import/`--version` 快路径） |
+| Wave 2 | WS7 UI-P1 组件化与分组导航（P1-6） | 已完成并合入 | `3ecbc58` |
+| Wave 2 | 后续格式/夹具修复 | 已完成 | `8e204ed`、`824c9f9`、`dd1d4cf`、`87c49a3` |
+| Wave 3 | WS8 opt-in 并行分块抽取（P2-1） | 已完成并合入（opt-in） | `c715464`（实现 + `docs/ws8-parallel-benchmark.md` + 17 项矩阵测试）、`e983dd6`（分片目录修复） |
+| Wave 3 | WS9 报告缓存评估（P2-2） | 已完成评估：**暂不实现** | `b0877dd`；`docs/ws9-cache-evaluation.md` |
+| Wave 3 | WS7 UI-P2/P3 页面深化、动效/主题/高 DPI（P2-3、P2-4） | 已完成并合入 | `8f0e6b2` |
+| Wave 3 | WS10 双 UI / 8 页签决策材料（P2-5） | 已完成材料：推荐 Option A | `c13e53f`；`docs/ws10-dual-ui-decision.md`（按 D5 不合并页签、不退役桌面端） |
+| Wave 3 | 上一轮 P1/P2 性能验证记录 | 已记录（高负载环境，非安静口径） | `78c3524`；`docs/wave-p1-p2-validation.md`（保留为历史记录） |
+| Wave 4 | R&D-1 / D7 编译型流式核心 | **暂不立项，观察点** | D7（`c4e5281` 计划 §11.6）；无代码变更 |
+| 收尾 | 安静环境复测与状态回填（本卡） | 已完成（待主会话审查） | 分支 `docs/quiet-revalidation-2026-12-29`；仅改 `docs/`；安静窗口通过用户授权的 GROMACS 临时暂停（约 192s，SIGSTOP 17:21:56 → SIGCONT 17:25:08；记录 paused_seconds=197.8s 含恢复后采样）+ 基准高优先级获得，测后已 SIGCONT 恢复；原始记录 `docs/audit/quiet-*.json`、`quiet-window.json` |
+
+### 14.2 实测结果与偏差
+
+安静窗口说明：用户明确授权临时让基准进程 CPU 优先并在测试后恢复 GROMACS；实际执行时将 WSL 内 `gmx mdrun`（PID 5808）`SIGSTOP` 约 192 秒（17:21:56–17:25:08；套件 `paused_seconds=197.8s` 含恢复后采样到 17:25:14），期间系统 CPU 中位 4.2%，各 run 期间 psutil 1s 采样中位 9.7–10.8%、最大 23.6%，可用内存约 74 GiB；测完 `SIGCONT` 恢复（状态 R、CPU 约 1,150–1,500%，恢复后负载 55–65%）。详见 `docs/wave-p1-p2-validation.md` 与 `docs/audit/quiet-window.json`；非安静尝试保留在 `docs/audit/recheck-*.json` 与 `highprio-baseline.json`，不作结论依据。
+
+| 指标 | 审查基线（`docs/audit/`） | 目标 / 门槛 | 上一轮验证（`78c3524`，46–64% 负载） | 安静环境复测（2026-12-29） | 结论 / 偏差 |
+|---|---:|---|---:|---|---|
+| WS1 完整写出（s100，6 字段 CSV） | 6.566s / 44,351 rec/s | ≤5.9s；-15% 期望≈5.58s | 5.835s / 49,903.5 rec/s（-11.1%） | **5.146s / 56,588.5 rec/s（-21.6%；3 次：5.146/5.116/5.213）** | 安静窗口门禁与 -15% 期望均达标；parse 2.227s、extract 4.601s、CLI 5.749s 均优于基线；上轮高负载 -11.1% 保留为历史 |
+| WS1 峰值增量 / 输出 | Δ4.91 MiB；18,928,233 B；sha `7a7e080d…` | Δ≤5.91 MiB；字节/sha 不变 | Δ5.59 MiB；字节/sha 不变 | Δ5.56 MiB（peak 32.08）；18,928,233 B；sha 不变 | 门禁项通过（Δ5.56 ≤ 5.91） |
+| WS5 `inspect --json --infer-types` | 15.314s（普通 9.354s） | ≤10.5s | 7.878s（普通 7.943s） | **7.159s（7.168/7.151；普通 7.397s：7.231/7.563）** | 安静窗口达标（-53.3% vs 15.314s）；普通 inspect -20.9% |
+| WS5 普通 `inspect --json` 输出 | 10,035 B，sha `c8cf195c…` | 字节与基线一致 | 9,992 B（相对 `data` 路径短 43 B；内容同） | **10,035 B，sha `c8cf195c…` 一致** | 字节与 sha256 与基线逐字节一致 |
+| WS5 `--infer-types` 输出差异 | 基线无 `value_samples`（sha 同普通） | 序列化 `value_samples` + 采样元数据（D3） | 17,885 B（相对路径）；含 `value_sampling` 有界元数据 | **17,928 B（绝对路径；较相对路径多 43 B），sha `7d82ce30…`** | 行为符合 D3；`value_sampling = {truncated: true, bounded: true, sampled_records: 2000, sample_limit: 2000, complete: false}`；`value_samples` 7 个顶层路径，记录路径 2000 条、每槽上限 32 值 |
+| WS6 `--version` 启动 | 0.238s | 不劣于 0.238s | 0.066s（`--help` 0.114s） | **0.061s（0.065/0.061/0.061/0.054/0.063）** | 达标（-74.4% vs 基线；上轮 0.066s） |
+| WS6 writer-only CSV / JSONL / Parquet | 0.608 / 0.769 / 0.583s | 改善约 0.2–0.4s（估算） | 0.539 / 0.769 / 0.447s（-0.069 / 0 / -0.136） | formats 单次：**0.371 / 0.523 / 0.354s（-0.237 / -0.246 / -0.229）**；3 次中位：**0.458 / 0.628 / 0.317s（-0.150 / -0.141 / -0.266）** | 未定论项已由安静窗口解决：改善真实存在且无回退；Parquet 与 formats 单次达 ≥0.2s，CSV/JSONL 的 3 次中位略低于 0.2s 估算下界 → **部分达标/边界**，不改门槛 |
+| WS6 输出字节 | CSV 18,928,233；JSONL 40,768,191；Parquet 5,023,301 | 字节不变 | 一致 | **一致**（formats 与 writer-only 均核对）；sha：CSV `7a7e080d…`（同基线）、JSONL `e70388d8…`、Parquet `4ec1026a…` | 字节全部一致；JSONL/Parquet 基线文档未记录 sha，已登记本轮稳定值 |
+| WS8 并行（s400） | CLI 28,797 rec/s（40.449s） | 16 workers 完整层 ≥240k rec/s；6–8x 估算；<4x 停止 | — | 未重测（可选；为缩短 GROMACS 暂停时间跳过） | `docs/ws8-parallel-benchmark.md`：16 workers 4.171s / 279,276 rec/s，5.85x vs `--workers 1` 24.381s；≥240k 达标，低于 6–8x 估算但高于 4x 停止线；sha `312ec55b…` 与单进程一致；树峰值 440.7 MiB（CSV）/459.2 MiB（Parquet），单 worker ≤35 MiB 预算（实测 29.8/30.4 MiB） |
+| WS9 报告缓存 | inspect 全量 9.197s（s100）/33.145s（s400） | 仅 opt-in 且证明默认不变与隐私安全才进入产品 | — | — | **评估后不实现**：SHA-256 键成本、并发/损坏、隐私与默认不变性未证明，且无用户需求证据；`inspect` 保持无缓存全量扫描 |
+| WS10 双 UI / 8 页签 | GUI 约 12.9k 行/479 tests；Web 约 1.9k 行 + 5.3k 前端/68 tests | 数据驱动决策材料 | — | — | 材料推荐 **Option A：保留双端 + 共享 Qt-free 模型**；按 D5 不合并 8 页签、不退役桌面端；后续先迁出 `gigaxml.web` 对 `gigaxml.gui` 的共享模块依赖并收集使用数据 |
+| D7 编译型核心 | — | 四门槛（卖点、构建链、spike ≥300k rec/s/≤35 MiB/输出一致、长期维护） | — | — | **暂不立项，观察点**：当原始吞吐成为核心卖点或 P2 并行仍不满足需求时，再按四门槛重新评审；本轮不投入 |
+| WS2 桌面流程 | 35.168s / 4 次 inspect（`desktop.json`） | ≤10s / 1 次 inspect | — | 本卡未重跑 `measure_desktop.py` | 已合入共享 report/纯函数生成/状态同步与测试；桌面端绝对耗时未在安静环境复测，`desktop.json` 仍为改造前基线（遗留项） |
+
+### 14.3 遗留项与需主会话复核
+
+1. 安静环境复测结果与 WS6 结论见 `docs/wave-p1-p2-validation.md`「Quiet-environment re-test (2026-12-29) — 安静环境复测」章节；原始记录为 `docs/audit/quiet-baseline.json`、`quiet-infer-types.json`、`quiet-formats.json`、`quiet-writer-only.json`、`quiet-startup.json`、`quiet-window.json`。
+2. 安静窗口获取方式需主会话知悉：用户明确授权临时让基准进程 CPU 优先并在测试后恢复 GROMACS；实际执行时将 WSL 内 `gmx mdrun`（PID 5808）`SIGSTOP` 约 192 秒（17:21:56–17:25:08；套件 `paused_seconds=197.8s` 含恢复后采样），期间系统 CPU 中位 4.2%（各 run 期间中位 9.7–10.8%、最大 23.6%），测完 `SIGCONT` 恢复（恢复后状态 R、CPU 约 1,150–1,500%，负载 55–65%）。未停止其他用户进程；未改产品代码/阈值。
+3. 非安静尝试记录保留在 `docs/audit/recheck-*.json` 与 `docs/audit/highprio-baseline.json`，均已明确标注为非安静口径，不作为结论依据（包括高优先级但未暂停 GROMACS 时 WS1 写出 6.689s 的 SMT/内存带宽争用现象）。
+4. WS1 在安静窗口已同时满足 ≤5.9s 门禁与 -15% 期望（5.146s / -21.6%）；上轮高负载 5.835s / -11.1% 仅作历史对照；未调整任何门槛。
+5. WS6 writer-only 结论为「部分达标/边界」：formats 单次三项均 ≥0.2s，3 次中位 Parquet -0.266s 达标、CSV -0.150s / JSONL -0.141s 略低于 0.2s 下界；启动、输出字节与 CSV sha 全部达标；未调整估算或门槛。
+6. `docs/ws8-parallel-benchmark.md` 的机器说明写为 “16 logical CPUs”，而本机为 16 物理 / 32 逻辑核；本卡未修改该历史基准文档，留待主会话确认是运行环境差异还是文档笔误。WS8 可选安静复测未执行（为缩短 GROMACS 暂停时间跳过）。
+7. WS2 的 `measure_desktop.py` 安静环境复测未包含在本卡范围；如需关闭 C4 的 8–10s 估算，应单独补测。
+8. 本卡只改 `docs/`，未修改 `src/`、`tests/`、`benchmarks/`、`.github/` 或任何阈值。
+
+---
+
 **计划维护**：每完成一个波次，由主指挥在本文档「状态表」更新实际数字、偏差、未决事项与下一步；所有数字必须可追溯至 `docs/audit/` 的原始 JSON 或新产生的基准记录。

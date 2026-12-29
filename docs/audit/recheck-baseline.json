@@ -1,0 +1,3270 @@
+{
+  "label": "WS1 single-core full write (s100, repeat 3)",
+  "command": [
+    "E:/Openoutland.com/_env/gigaxml-revamp/.venv-revamp/Scripts/python.exe",
+    "docs/audit/measure_pipeline.py",
+    "baseline",
+    "--data-dir",
+    "E:/Openoutland.com/_env/gigaxml-revamp/data",
+    "--source",
+    "s100.xml",
+    "--repeat",
+    "3"
+  ],
+  "environment": {
+    "timestamp_local": "2026-12-29T16:22:57+0800",
+    "hostname": "DESKTOP-BJJHSDF",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_executable": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "cpu_logical": 32,
+    "cpu_physical": 16,
+    "ram_total_gib": 125.64,
+    "psutil": "7.2.2",
+    "cwd": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit",
+    "pythonpath": "src",
+    "lxml": "6.2.1",
+    "pyarrow": "27.0.0",
+    "PySide6": "6.12.1",
+    "git_head": "befffe2f6957bba622d1eaac5b7199dcce1112a0",
+    "git_branch": "docs/quiet-revalidation-2026-12-29",
+    "git_subject": "Merge branch 'feat/gigaxml-p1-p2-completion'",
+    "data_path": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+    "data_size_bytes": 105544518,
+    "data_sha256": "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4"
+  },
+  "pre_run": {
+    "cpu_percent": {
+      "count": 5,
+      "min": 80.0,
+      "median": 97.7,
+      "max": 99.0,
+      "mean": 93.5,
+      "samples": [
+        97.7,
+        98.3,
+        99.0,
+        92.7,
+        80.0
+      ]
+    },
+    "available_memory": {
+      "count": 5,
+      "min_gib": 72.48,
+      "median_gib": 72.51,
+      "max_gib": 72.58,
+      "samples_gib": [
+        72.55,
+        72.58,
+        72.48,
+        72.51,
+        72.5
+      ]
+    },
+    "top_processes": [
+      {
+        "pid": 35180,
+        "name": "vmmemWSL",
+        "cpu_percent": 1527.7,
+        "cmdline": ""
+      },
+      {
+        "pid": 38268,
+        "name": "l502.exe",
+        "cpu_percent": 787.3,
+        "cmdline": "D:\\G16W\\l502.exe 1073741824 C:\\Users\\pc\\Desktop\\CJX\\DFT\\Document\\IRC\\新建文件夹\\Gaussian16服务器补算_GJF分组版\\03_OH_Addition\\TP_OptFreq\\C5g3_Endo_OO_Open_P13_C2C3_Scan_P06_S44_TS_OptFreq.chk 1 D:/G16W/Scratch\\Gau-31700.int 0 D:/G16W/Scratch\\Gau-31700.rwf 0 D:/G16W/Scratch\\Gau-31700.d2e 0 D:/G16W/Scratch\\Gau-317"
+      },
+      {
+        "pid": 0,
+        "name": "System Idle Process",
+        "cpu_percent": 118.5,
+        "cmdline": ""
+      },
+      {
+        "pid": 7392,
+        "name": "MsMpEng.exe",
+        "cpu_percent": 109.2,
+        "cmdline": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26110.10-0\\MsMpEng.exe"
+      },
+      {
+        "pid": 64180,
+        "name": "python.exe",
+        "cpu_percent": 68.1,
+        "cmdline": "C:\\Users\\pc\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\python.exe -m pytest tests/test_status_consistency.py tests/test_threat_model.py --basetemp=E:/labcairn-local/tmp/imp-fix-6 -q"
+      },
+      {
+        "pid": 9692,
+        "name": "SearchIndexer.exe",
+        "cpu_percent": 63.1,
+        "cmdline": "C:\\WINDOWS\\system32\\SearchIndexer.exe /Embedding"
+      },
+      {
+        "pid": 4,
+        "name": "System",
+        "cpu_percent": 58.4,
+        "cmdline": ""
+      },
+      {
+        "pid": 54456,
+        "name": "Capy.exe",
+        "cpu_percent": 27.3,
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Capy\\Capy.exe --proxy-server=http://127.0.0.1:10801"
+      },
+      {
+        "pid": 7080,
+        "name": "AsusFanControlService.exe",
+        "cpu_percent": 20.0,
+        "cmdline": "C:\\Program Files (x86)\\ASUS\\AsusFanControlService\\2.05.06\\AsusFanControlService.exe"
+      },
+      {
+        "pid": 27816,
+        "name": "wetype_server.exe",
+        "cpu_percent": 20.0,
+        "cmdline": "C:\\Program Files\\Tencent\\WeType\\3.0.4.27\\wetype_server.exe"
+      },
+      {
+        "pid": 64468,
+        "name": "Weixin.exe",
+        "cpu_percent": 18.2,
+        "cmdline": "C:\\Program Files\\Tencent\\Weixin\\Weixin.exe --scene=startmenu"
+      },
+      {
+        "pid": 3060,
+        "name": "dwm.exe",
+        "cpu_percent": 12.3,
+        "cmdline": "dwm.exe"
+      }
+    ]
+  },
+  "during_run": {
+    "wall_seconds": 76.446,
+    "exit_code": 0,
+    "system_cpu_percent": {
+      "count": 77,
+      "min": 0.0,
+      "median": 91.8,
+      "max": 100.0,
+      "mean": 89.9,
+      "samples": [
+        0.0,
+        92.1,
+        93.7,
+        94.9,
+        70.4,
+        89.9,
+        89.5,
+        87.0,
+        87.5,
+        90.4,
+        90.0,
+        90.8,
+        97.6,
+        79.1,
+        95.7,
+        99.8,
+        97.7,
+        93.0,
+        89.6,
+        88.1,
+        89.4,
+        88.4,
+        73.9,
+        91.8,
+        85.0,
+        88.2,
+        86.9,
+        89.4,
+        93.0,
+        91.8,
+        88.8,
+        70.2,
+        92.8,
+        97.2,
+        94.1,
+        98.4,
+        98.1,
+        100.0,
+        99.8,
+        96.9,
+        89.5,
+        89.9,
+        91.2,
+        87.8,
+        91.5,
+        87.1,
+        86.5,
+        87.6,
+        84.3,
+        77.6,
+        99.3,
+        96.0,
+        94.9,
+        92.8,
+        99.9,
+        98.5,
+        93.0,
+        92.9,
+        70.2,
+        78.0,
+        84.6,
+        86.8,
+        94.2,
+        95.0,
+        89.4,
+        90.9,
+        94.8,
+        94.1,
+        96.5,
+        95.3,
+        93.0,
+        98.9,
+        100.0,
+        99.1,
+        98.9,
+        98.2,
+        91.2
+      ]
+    },
+    "available_memory": {
+      "count": 77,
+      "min_gib": 72.38,
+      "median_gib": 72.89,
+      "max_gib": 73.19,
+      "samples_gib": [
+        72.46,
+        72.49,
+        72.47,
+        72.51,
+        72.51,
+        72.96,
+        72.97,
+        73.04,
+        73.05,
+        73.0,
+        73.19,
+        73.17,
+        73.15,
+        73.1,
+        73.02,
+        73.0,
+        73.1,
+        73.11,
+        73.06,
+        73.03,
+        73.04,
+        73.0,
+        73.02,
+        73.04,
+        73.06,
+        73.06,
+        73.02,
+        73.08,
+        72.93,
+        73.11,
+        73.14,
+        73.14,
+        73.11,
+        72.93,
+        72.96,
+        72.89,
+        72.71,
+        72.78,
+        72.79,
+        72.73,
+        72.77,
+        72.74,
+        72.76,
+        72.76,
+        72.77,
+        72.89,
+        72.84,
+        72.81,
+        72.8,
+        72.74,
+        72.74,
+        72.7,
+        72.7,
+        72.69,
+        72.76,
+        72.86,
+        72.88,
+        72.88,
+        72.88,
+        73.01,
+        72.99,
+        72.99,
+        72.95,
+        72.92,
+        72.94,
+        72.92,
+        72.89,
+        72.81,
+        72.75,
+        72.73,
+        72.79,
+        72.45,
+        72.47,
+        72.4,
+        72.43,
+        72.38,
+        72.43
+      ]
+    },
+    "samples": [
+      {
+        "t_rel_s": 1.11,
+        "system_cpu_percent": 0.0,
+        "available_gib": 72.46,
+        "used_percent": 42.3,
+        "benchmark_tree_rss_mb": 56.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4300,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 11260,
+            "name": "python.exe",
+            "rss_mb": 28.4,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 2.24,
+        "system_cpu_percent": 92.1,
+        "available_gib": 72.49,
+        "used_percent": 42.3,
+        "benchmark_tree_rss_mb": 56.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4300,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 11260,
+            "name": "python.exe",
+            "rss_mb": 28.4,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 3.13,
+        "system_cpu_percent": 93.7,
+        "available_gib": 72.47,
+        "used_percent": 42.3,
+        "benchmark_tree_rss_mb": 56.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4300,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 11260,
+            "name": "python.exe",
+            "rss_mb": 28.5,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 4.26,
+        "system_cpu_percent": 94.9,
+        "available_gib": 72.51,
+        "used_percent": 42.3,
+        "benchmark_tree_rss_mb": 56.8,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4300,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 11260,
+            "name": "python.exe",
+            "rss_mb": 28.8,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 5.09,
+        "system_cpu_percent": 70.4,
+        "available_gib": 72.51,
+        "used_percent": 42.3,
+        "benchmark_tree_rss_mb": 56.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 49452,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21380,
+            "name": "python.exe",
+            "rss_mb": 28.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 6.2,
+        "system_cpu_percent": 89.9,
+        "available_gib": 72.96,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 49452,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21380,
+            "name": "python.exe",
+            "rss_mb": 28.5,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 7.08,
+        "system_cpu_percent": 89.5,
+        "available_gib": 72.97,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 49452,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21380,
+            "name": "python.exe",
+            "rss_mb": 28.4,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 8.21,
+        "system_cpu_percent": 87.0,
+        "available_gib": 73.04,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.8,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 49452,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21380,
+            "name": "python.exe",
+            "rss_mb": 28.7,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 9.06,
+        "system_cpu_percent": 87.5,
+        "available_gib": 73.05,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.2,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 64872,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62660,
+            "name": "python.exe",
+            "rss_mb": 28.1,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 10.19,
+        "system_cpu_percent": 90.4,
+        "available_gib": 73.0,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 64872,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62660,
+            "name": "python.exe",
+            "rss_mb": 28.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 11.06,
+        "system_cpu_percent": 90.0,
+        "available_gib": 73.19,
+        "used_percent": 41.7,
+        "benchmark_tree_rss_mb": 56.1,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 64872,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62660,
+            "name": "python.exe",
+            "rss_mb": 28.1,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 12.18,
+        "system_cpu_percent": 90.8,
+        "available_gib": 73.17,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 64872,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62660,
+            "name": "python.exe",
+            "rss_mb": 28.2,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 13.03,
+        "system_cpu_percent": 97.6,
+        "available_gib": 73.15,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 51.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 12988,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 8076,
+            "name": "python.exe",
+            "rss_mb": 23.4,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 14.17,
+        "system_cpu_percent": 79.1,
+        "available_gib": 73.1,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.2,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 12988,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 8076,
+            "name": "python.exe",
+            "rss_mb": 28.2,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 15.02,
+        "system_cpu_percent": 95.7,
+        "available_gib": 73.02,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 12988,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 8076,
+            "name": "python.exe",
+            "rss_mb": 28.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 16.15,
+        "system_cpu_percent": 99.8,
+        "available_gib": 73.0,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.7,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 12988,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 8076,
+            "name": "python.exe",
+            "rss_mb": 28.6,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 17.28,
+        "system_cpu_percent": 97.7,
+        "available_gib": 73.1,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 12988,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 8076,
+            "name": "python.exe",
+            "rss_mb": 28.4,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 18.14,
+        "system_cpu_percent": 93.0,
+        "available_gib": 73.11,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.1,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 12988,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 8076,
+            "name": "python.exe",
+            "rss_mb": 28.1,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 19.27,
+        "system_cpu_percent": 89.6,
+        "available_gib": 73.06,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 12988,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 8076,
+            "name": "python.exe",
+            "rss_mb": 28.4,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 20.12,
+        "system_cpu_percent": 88.1,
+        "available_gib": 73.03,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.8,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 12988,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 8076,
+            "name": "python.exe",
+            "rss_mb": 28.7,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 21.26,
+        "system_cpu_percent": 89.4,
+        "available_gib": 73.04,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.1,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55016,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21180,
+            "name": "python.exe",
+            "rss_mb": 28.1,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 22.1,
+        "system_cpu_percent": 88.4,
+        "available_gib": 73.0,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.6,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55016,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21180,
+            "name": "python.exe",
+            "rss_mb": 28.6,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 23.22,
+        "system_cpu_percent": 73.9,
+        "available_gib": 73.02,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55016,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21180,
+            "name": "python.exe",
+            "rss_mb": 28.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 24.07,
+        "system_cpu_percent": 91.8,
+        "available_gib": 73.04,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.6,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55016,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21180,
+            "name": "python.exe",
+            "rss_mb": 28.5,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 25.21,
+        "system_cpu_percent": 85.0,
+        "available_gib": 73.06,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.7,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55016,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21180,
+            "name": "python.exe",
+            "rss_mb": 28.6,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 26.07,
+        "system_cpu_percent": 88.2,
+        "available_gib": 73.06,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.9,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55016,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21180,
+            "name": "python.exe",
+            "rss_mb": 28.8,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 27.2,
+        "system_cpu_percent": 86.9,
+        "available_gib": 73.02,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55016,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21180,
+            "name": "python.exe",
+            "rss_mb": 28.4,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 28.04,
+        "system_cpu_percent": 89.4,
+        "available_gib": 73.08,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.9,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55016,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 21180,
+            "name": "python.exe",
+            "rss_mb": 28.8,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 29.17,
+        "system_cpu_percent": 93.0,
+        "available_gib": 72.93,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 54400,
+            "name": "python.exe",
+            "rss_mb": 4.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 17772,
+            "name": "python.exe",
+            "rss_mb": 28.1,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 30.03,
+        "system_cpu_percent": 91.8,
+        "available_gib": 73.11,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 54400,
+            "name": "python.exe",
+            "rss_mb": 4.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 17772,
+            "name": "python.exe",
+            "rss_mb": 28.0,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 31.16,
+        "system_cpu_percent": 88.8,
+        "available_gib": 73.14,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 54400,
+            "name": "python.exe",
+            "rss_mb": 4.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 17772,
+            "name": "python.exe",
+            "rss_mb": 28.2,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 32.01,
+        "system_cpu_percent": 70.2,
+        "available_gib": 73.14,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 54400,
+            "name": "python.exe",
+            "rss_mb": 4.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 17772,
+            "name": "python.exe",
+            "rss_mb": 28.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 33.14,
+        "system_cpu_percent": 92.8,
+        "available_gib": 73.11,
+        "used_percent": 41.8,
+        "benchmark_tree_rss_mb": 56.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 54400,
+            "name": "python.exe",
+            "rss_mb": 4.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 17772,
+            "name": "python.exe",
+            "rss_mb": 28.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 34.02,
+        "system_cpu_percent": 97.2,
+        "available_gib": 72.93,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 56.7,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 54400,
+            "name": "python.exe",
+            "rss_mb": 4.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 17772,
+            "name": "python.exe",
+            "rss_mb": 28.6,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 35.15,
+        "system_cpu_percent": 94.1,
+        "available_gib": 72.96,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 56.7,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 54400,
+            "name": "python.exe",
+            "rss_mb": 4.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 17772,
+            "name": "python.exe",
+            "rss_mb": 28.6,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 36.01,
+        "system_cpu_percent": 98.4,
+        "available_gib": 72.89,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 56.8,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 54400,
+            "name": "python.exe",
+            "rss_mb": 4.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 17772,
+            "name": "python.exe",
+            "rss_mb": 28.7,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 37.13,
+        "system_cpu_percent": 98.1,
+        "available_gib": 72.71,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 56.8,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 54400,
+            "name": "python.exe",
+            "rss_mb": 4.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 17772,
+            "name": "python.exe",
+            "rss_mb": 28.7,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 38.01,
+        "system_cpu_percent": 100.0,
+        "available_gib": 72.78,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 57.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 20940,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 29532,
+            "name": "python.exe",
+            "rss_mb": 29.4,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 39.15,
+        "system_cpu_percent": 99.8,
+        "available_gib": 72.79,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 20940,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 29532,
+            "name": "python.exe",
+            "rss_mb": 30.9,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 40.28,
+        "system_cpu_percent": 96.9,
+        "available_gib": 72.73,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 20940,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 29532,
+            "name": "python.exe",
+            "rss_mb": 31.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 41.13,
+        "system_cpu_percent": 89.5,
+        "available_gib": 72.77,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 20940,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 29532,
+            "name": "python.exe",
+            "rss_mb": 31.0,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 42.26,
+        "system_cpu_percent": 89.9,
+        "available_gib": 72.74,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 20940,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 29532,
+            "name": "python.exe",
+            "rss_mb": 31.2,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 43.12,
+        "system_cpu_percent": 91.2,
+        "available_gib": 72.76,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 20940,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 29532,
+            "name": "python.exe",
+            "rss_mb": 31.4,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 44.26,
+        "system_cpu_percent": 87.8,
+        "available_gib": 72.76,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.8,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 20940,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 29532,
+            "name": "python.exe",
+            "rss_mb": 31.7,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 45.12,
+        "system_cpu_percent": 91.5,
+        "available_gib": 72.77,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 20940,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 29532,
+            "name": "python.exe",
+            "rss_mb": 31.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 46.25,
+        "system_cpu_percent": 87.1,
+        "available_gib": 72.89,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 59.8,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 20940,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 29532,
+            "name": "python.exe",
+            "rss_mb": 31.8,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 47.11,
+        "system_cpu_percent": 86.5,
+        "available_gib": 72.84,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 57.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 31548,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 22672,
+            "name": "python.exe",
+            "rss_mb": 29.5,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 48.24,
+        "system_cpu_percent": 87.6,
+        "available_gib": 72.81,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 59.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 31548,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 22672,
+            "name": "python.exe",
+            "rss_mb": 31.2,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 49.08,
+        "system_cpu_percent": 84.3,
+        "available_gib": 72.8,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 58.8,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 31548,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 22672,
+            "name": "python.exe",
+            "rss_mb": 30.8,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 50.2,
+        "system_cpu_percent": 77.6,
+        "available_gib": 72.74,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 31548,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 22672,
+            "name": "python.exe",
+            "rss_mb": 31.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 51.06,
+        "system_cpu_percent": 99.3,
+        "available_gib": 72.74,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.7,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 31548,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 22672,
+            "name": "python.exe",
+            "rss_mb": 31.6,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 52.18,
+        "system_cpu_percent": 96.0,
+        "available_gib": 72.7,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.6,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 31548,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 22672,
+            "name": "python.exe",
+            "rss_mb": 31.6,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 53.05,
+        "system_cpu_percent": 94.9,
+        "available_gib": 72.7,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 59.7,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 31548,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 22672,
+            "name": "python.exe",
+            "rss_mb": 31.6,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 54.2,
+        "system_cpu_percent": 92.8,
+        "available_gib": 72.69,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 58.9,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 31548,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 22672,
+            "name": "python.exe",
+            "rss_mb": 30.9,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 55.06,
+        "system_cpu_percent": 99.9,
+        "available_gib": 72.76,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 58.9,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 31548,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 22672,
+            "name": "python.exe",
+            "rss_mb": 30.8,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 56.19,
+        "system_cpu_percent": 98.5,
+        "available_gib": 72.86,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 59.2,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 31548,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 22672,
+            "name": "python.exe",
+            "rss_mb": 31.2,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 57.05,
+        "system_cpu_percent": 93.0,
+        "available_gib": 72.88,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 40.6,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36272,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4052,
+            "name": "python.exe",
+            "rss_mb": 12.5,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 58.18,
+        "system_cpu_percent": 92.9,
+        "available_gib": 72.88,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 59.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36272,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4052,
+            "name": "python.exe",
+            "rss_mb": 31.0,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 59.02,
+        "system_cpu_percent": 70.2,
+        "available_gib": 72.88,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 59.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36272,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4052,
+            "name": "python.exe",
+            "rss_mb": 31.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 60.15,
+        "system_cpu_percent": 78.0,
+        "available_gib": 73.01,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 59.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36272,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4052,
+            "name": "python.exe",
+            "rss_mb": 31.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 61.01,
+        "system_cpu_percent": 84.6,
+        "available_gib": 72.99,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 59.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36272,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4052,
+            "name": "python.exe",
+            "rss_mb": 31.0,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 62.16,
+        "system_cpu_percent": 86.8,
+        "available_gib": 72.99,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 60.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36272,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4052,
+            "name": "python.exe",
+            "rss_mb": 32.0,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 63.03,
+        "system_cpu_percent": 94.2,
+        "available_gib": 72.95,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 60.1,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36272,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4052,
+            "name": "python.exe",
+            "rss_mb": 32.0,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 64.2,
+        "system_cpu_percent": 95.0,
+        "available_gib": 72.92,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 60.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36272,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4052,
+            "name": "python.exe",
+            "rss_mb": 32.0,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 65.03,
+        "system_cpu_percent": 89.4,
+        "available_gib": 72.94,
+        "used_percent": 41.9,
+        "benchmark_tree_rss_mb": 59.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 19.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36272,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4052,
+            "name": "python.exe",
+            "rss_mb": 31.5,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 66.16,
+        "system_cpu_percent": 90.9,
+        "available_gib": 72.92,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 60.2,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 23.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 28.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 67.01,
+        "system_cpu_percent": 94.8,
+        "available_gib": 72.89,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 62.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 23.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 30.6,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 68.14,
+        "system_cpu_percent": 94.1,
+        "available_gib": 72.81,
+        "used_percent": 42.0,
+        "benchmark_tree_rss_mb": 62.7,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 23.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 30.7,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 69.01,
+        "system_cpu_percent": 96.5,
+        "available_gib": 72.75,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 63.1,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 23.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 31.1,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 70.14,
+        "system_cpu_percent": 95.3,
+        "available_gib": 72.73,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 63.1,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 23.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 31.1,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 71.01,
+        "system_cpu_percent": 93.0,
+        "available_gib": 72.79,
+        "used_percent": 42.1,
+        "benchmark_tree_rss_mb": 64.1,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 24.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 31.0,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 72.15,
+        "system_cpu_percent": 98.9,
+        "available_gib": 72.45,
+        "used_percent": 42.3,
+        "benchmark_tree_rss_mb": 64.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 24.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 31.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 73.01,
+        "system_cpu_percent": 100.0,
+        "available_gib": 72.47,
+        "used_percent": 42.3,
+        "benchmark_tree_rss_mb": 63.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 23.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 31.1,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 74.14,
+        "system_cpu_percent": 99.1,
+        "available_gib": 72.4,
+        "used_percent": 42.4,
+        "benchmark_tree_rss_mb": 63.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 23.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 31.0,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 75.26,
+        "system_cpu_percent": 98.9,
+        "available_gib": 72.43,
+        "used_percent": 42.4,
+        "benchmark_tree_rss_mb": 64.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 24.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 31.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 76.13,
+        "system_cpu_percent": 98.2,
+        "available_gib": 72.38,
+        "used_percent": 42.4,
+        "benchmark_tree_rss_mb": 64.4,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 55580,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 50460,
+            "name": "python.exe",
+            "rss_mb": 24.5,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 46048,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 62904,
+            "name": "python.exe",
+            "rss_mb": 31.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 76.44,
+        "system_cpu_percent": 91.2,
+        "available_gib": 72.43,
+        "used_percent": 42.4,
+        "benchmark_tree_rss_mb": 0.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": []
+      }
+    ],
+    "observed_children": [
+      {
+        "pid": 50460,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe docs/audit/measure_pipeline.py baseline --data-dir E:/Openoutland.com/_env/gigaxml-revamp/data --source s100.xml --repeat 3",
+        "first_seen_rel_s": 0.03,
+        "last_seen_rel_s": 76.17,
+        "samples": 269
+      },
+      {
+        "pid": 4300,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\User",
+        "first_seen_rel_s": 0.3,
+        "last_seen_rel_s": 4.29,
+        "samples": 15
+      },
+      {
+        "pid": 11260,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\Users\\pc\\.ca",
+        "first_seen_rel_s": 0.3,
+        "last_seen_rel_s": 4.29,
+        "samples": 15
+      },
+      {
+        "pid": 49452,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\User",
+        "first_seen_rel_s": 4.55,
+        "last_seen_rel_s": 8.52,
+        "samples": 15
+      },
+      {
+        "pid": 21380,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\Users\\pc\\.ca",
+        "first_seen_rel_s": 4.55,
+        "last_seen_rel_s": 8.52,
+        "samples": 15
+      },
+      {
+        "pid": 64872,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\User",
+        "first_seen_rel_s": 8.8,
+        "last_seen_rel_s": 12.77,
+        "samples": 15
+      },
+      {
+        "pid": 62660,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\Users\\pc\\.ca",
+        "first_seen_rel_s": 8.8,
+        "last_seen_rel_s": 12.77,
+        "samples": 15
+      },
+      {
+        "pid": 12988,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\User",
+        "first_seen_rel_s": 13.07,
+        "last_seen_rel_s": 20.99,
+        "samples": 29
+      },
+      {
+        "pid": 8076,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\Users\\pc\\.ca",
+        "first_seen_rel_s": 13.07,
+        "last_seen_rel_s": 20.99,
+        "samples": 29
+      },
+      {
+        "pid": 55016,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\User",
+        "first_seen_rel_s": 21.3,
+        "last_seen_rel_s": 28.64,
+        "samples": 27
+      },
+      {
+        "pid": 21180,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\Users\\pc\\.ca",
+        "first_seen_rel_s": 21.3,
+        "last_seen_rel_s": 28.64,
+        "samples": 27
+      },
+      {
+        "pid": 54400,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\User",
+        "first_seen_rel_s": 28.92,
+        "last_seen_rel_s": 37.46,
+        "samples": 31
+      },
+      {
+        "pid": 17772,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\Users\\pc\\.ca",
+        "first_seen_rel_s": 28.92,
+        "last_seen_rel_s": 37.46,
+        "samples": 31
+      },
+      {
+        "pid": 20940,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\User",
+        "first_seen_rel_s": 37.74,
+        "last_seen_rel_s": 46.85,
+        "samples": 33
+      },
+      {
+        "pid": 29532,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\Users\\pc\\.ca",
+        "first_seen_rel_s": 37.74,
+        "last_seen_rel_s": 46.85,
+        "samples": 33
+      },
+      {
+        "pid": 31548,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\User",
+        "first_seen_rel_s": 47.14,
+        "last_seen_rel_s": 56.8,
+        "samples": 35
+      },
+      {
+        "pid": 22672,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\Users\\pc\\.ca",
+        "first_seen_rel_s": 47.14,
+        "last_seen_rel_s": 56.8,
+        "samples": 35
+      },
+      {
+        "pid": 36272,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\User",
+        "first_seen_rel_s": 57.1,
+        "last_seen_rel_s": 65.63,
+        "samples": 31
+      },
+      {
+        "pid": 4052,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\measure_pipeline.py _child-stage --source E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --config C:\\Users\\pc\\.ca",
+        "first_seen_rel_s": 57.1,
+        "last_seen_rel_s": 65.63,
+        "samples": 31
+      },
+      {
+        "pid": 46048,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli extract E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml -c C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml -o E:\\la",
+        "first_seen_rel_s": 65.91,
+        "last_seen_rel_s": 76.17,
+        "samples": 37
+      },
+      {
+        "pid": 62904,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m gigaxml.cli extract E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml -c C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml -o E:\\labcairn-l",
+        "first_seen_rel_s": 66.2,
+        "last_seen_rel_s": 76.17,
+        "samples": 36
+      }
+    ]
+  },
+  "stdout_text": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n  \"size_bytes\": 105544518,\n  \"parse\": {\n    \"runs\": [\n      {\n        \"stage\": \"parse\",\n        \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"config\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\configs\\\\six_fields.yaml\",\n        \"format\": \"csv\",\n        \"batch_size\": 5000,\n        \"elapsed_seconds\": 4.003,\n        \"records\": 291200,\n        \"rows\": 0,\n        \"checksum\": 0,\n        \"records_per_s\": 72742.0,\n        \"baseline_mb\": 27.13,\n        \"peak_mb\": 29.03,\n        \"delta_mb\": 1.9,\n        \"output_bytes\": null\n      },\n      {\n        \"stage\": \"parse\",\n        \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"config\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\configs\\\\six_fields.yaml\",\n        \"format\": \"csv\",\n        \"batch_size\": 5000,\n        \"elapsed_seconds\": 3.972,\n        \"records\": 291200,\n        \"rows\": 0,\n        \"checksum\": 0,\n        \"records_per_s\": 73312.5,\n        \"baseline_mb\": 26.63,\n        \"peak_mb\": 28.92,\n        \"delta_mb\": 2.29,\n        \"output_bytes\": null\n      },\n      {\n        \"stage\": \"parse\",\n        \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"config\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\configs\\\\six_fields.yaml\",\n        \"format\": \"csv\",\n        \"batch_size\": 5000,\n        \"elapsed_seconds\": 4.04,\n        \"records\": 291200,\n        \"rows\": 0,\n        \"checksum\": 0,\n        \"records_per_s\": 72076.0,\n        \"baseline_mb\": 26.5,\n        \"peak_mb\": 28.8,\n        \"delta_mb\": 2.3,\n        \"output_bytes\": null\n      }\n    ],\n    \"median_seconds\": 4.003,\n    \"median_records_per_s\": 72742.0,\n    \"median_peak_mb\": 28.92,\n    \"median_delta_mb\": 2.29\n  },\n  \"extract\": {\n    \"runs\": [\n      {\n        \"stage\": \"extract\",\n        \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"config\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\configs\\\\six_fields.yaml\",\n        \"format\": \"csv\",\n        \"batch_size\": 5000,\n        \"elapsed_seconds\": 7.942,\n        \"records\": 291200,\n        \"rows\": 0,\n        \"checksum\": 1747200,\n        \"records_per_s\": 36664.4,\n        \"baseline_mb\": 26.41,\n        \"peak_mb\": 28.93,\n        \"delta_mb\": 2.53,\n        \"output_bytes\": null\n      },\n      {\n        \"stage\": \"extract\",\n        \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"config\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\configs\\\\six_fields.yaml\",\n        \"format\": \"csv\",\n        \"batch_size\": 5000,\n        \"elapsed_seconds\": 7.463,\n        \"records\": 291200,\n        \"rows\": 0,\n        \"checksum\": 1747200,\n        \"records_per_s\": 39020.4,\n        \"baseline_mb\": 26.48,\n        \"peak_mb\": 29.21,\n        \"delta_mb\": 2.73,\n        \"output_bytes\": null\n      },\n      {\n        \"stage\": \"extract\",\n        \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"config\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\configs\\\\six_fields.yaml\",\n        \"format\": \"csv\",\n        \"batch_size\": 5000,\n        \"elapsed_seconds\": 8.653,\n        \"records\": 291200,\n        \"rows\": 0,\n        \"checksum\": 1747200,\n        \"records_per_s\": 33651.9,\n        \"baseline_mb\": 26.48,\n        \"peak_mb\": 29.1,\n        \"delta_mb\": 2.62,\n        \"output_bytes\": null\n      }\n    ],\n    \"median_seconds\": 7.942,\n    \"median_records_per_s\": 36664.4,\n    \"median_peak_mb\": 29.1,\n    \"median_delta_mb\": 2.62\n  },\n  \"write\": {\n    \"runs\": [\n      {\n        \"stage\": \"write\",\n        \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"config\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\configs\\\\six_fields.yaml\",\n        \"format\": \"csv\",\n        \"batch_size\": 5000,\n        \"elapsed_seconds\": 8.873,\n        \"records\": 291200,\n        \"rows\": 291200,\n        \"checksum\": 0,\n        \"records_per_s\": 32816.9,\n        \"baseline_mb\": 26.39,\n        \"peak_mb\": 31.93,\n        \"delta_mb\": 5.54,\n        \"output_bytes\": 18928233\n      },\n      {\n        \"stage\": \"write\",\n        \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"config\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\configs\\\\six_fields.yaml\",\n        \"format\": \"csv\",\n        \"batch_size\": 5000,\n        \"elapsed_seconds\": 9.923,\n        \"records\": 291200,\n        \"rows\": 291200,\n        \"checksum\": 0,\n        \"records_per_s\": 29344.8,\n        \"baseline_mb\": 26.4,\n        \"peak_mb\": 31.91,\n        \"delta_mb\": 5.5,\n        \"output_bytes\": 18928233\n      },\n      {\n        \"stage\": \"write\",\n        \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"config\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\configs\\\\six_fields.yaml\",\n        \"format\": \"csv\",\n        \"batch_size\": 5000,\n        \"elapsed_seconds\": 8.63,\n        \"records\": 291200,\n        \"rows\": 291200,\n        \"checksum\": 0,\n        \"records_per_s\": 33744.4,\n        \"baseline_mb\": 26.57,\n        \"peak_mb\": 32.06,\n        \"delta_mb\": 5.49,\n        \"output_bytes\": 18928233\n      }\n    ],\n    \"median_seconds\": 8.873,\n    \"median_records_per_s\": 32816.9,\n    \"median_peak_mb\": 31.93,\n    \"median_delta_mb\": 5.5\n  },\n  \"cli_extract\": {\n    \"command\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\.venv-revamp\\\\Scripts\\\\python.exe -m gigaxml.cli extract E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml -c C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\configs\\\\six_fields.yaml -o E:\\\\labcairn-local\\\\tmp\\\\gigaxml-audit-pnebwwmf\\\\cli.csv --format csv\",\n    \"elapsed_seconds\": 10.497,\n    \"peak_tree_rss_mb\": 39.15,\n    \"exit_code\": 0,\n    \"stdout_bytes\": 332,\n    \"stderr_bytes\": 0,\n    \"stdout_head\": \"{\\n  \\\"source\\\": \\\"E:\\\\\\\\Openoutland.com\\\\\\\\_env\\\\\\\\gigaxml-revamp\\\\\\\\data\\\\\\\\s100.xml\\\",\\n  \\\"output\\\": \\\"E:\\\\\\\\labcairn-local\\\\\\\\tmp\\\\\\\\gigaxml-audit-pnebwwmf\\\\\\\\cli.csv\\\",\\n  \\\"format\\\": \\\"csv\\\",\\n  \\\"record_path\\\": \\\"/catalog/products/product\\\",\\n  \\\"fields\\\": [\\n    \\\"id\\\",\\n    \\\"type\\\",\\n    \\\"name\\\",\\n    \\\"category\\\",\\n    \\\"price\\\",\\n    \\\"manufa\",\n    \"stderr_head\": \"\",\n    \"output_bytes\": 18928233\n  }\n}\n",
+  "stderr_text": "",
+  "result": {
+    "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+    "size_bytes": 105544518,
+    "parse": {
+      "runs": [
+        {
+          "stage": "parse",
+          "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+          "format": "csv",
+          "batch_size": 5000,
+          "elapsed_seconds": 4.003,
+          "records": 291200,
+          "rows": 0,
+          "checksum": 0,
+          "records_per_s": 72742.0,
+          "baseline_mb": 27.13,
+          "peak_mb": 29.03,
+          "delta_mb": 1.9,
+          "output_bytes": null
+        },
+        {
+          "stage": "parse",
+          "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+          "format": "csv",
+          "batch_size": 5000,
+          "elapsed_seconds": 3.972,
+          "records": 291200,
+          "rows": 0,
+          "checksum": 0,
+          "records_per_s": 73312.5,
+          "baseline_mb": 26.63,
+          "peak_mb": 28.92,
+          "delta_mb": 2.29,
+          "output_bytes": null
+        },
+        {
+          "stage": "parse",
+          "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+          "format": "csv",
+          "batch_size": 5000,
+          "elapsed_seconds": 4.04,
+          "records": 291200,
+          "rows": 0,
+          "checksum": 0,
+          "records_per_s": 72076.0,
+          "baseline_mb": 26.5,
+          "peak_mb": 28.8,
+          "delta_mb": 2.3,
+          "output_bytes": null
+        }
+      ],
+      "median_seconds": 4.003,
+      "median_records_per_s": 72742.0,
+      "median_peak_mb": 28.92,
+      "median_delta_mb": 2.29
+    },
+    "extract": {
+      "runs": [
+        {
+          "stage": "extract",
+          "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+          "format": "csv",
+          "batch_size": 5000,
+          "elapsed_seconds": 7.942,
+          "records": 291200,
+          "rows": 0,
+          "checksum": 1747200,
+          "records_per_s": 36664.4,
+          "baseline_mb": 26.41,
+          "peak_mb": 28.93,
+          "delta_mb": 2.53,
+          "output_bytes": null
+        },
+        {
+          "stage": "extract",
+          "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+          "format": "csv",
+          "batch_size": 5000,
+          "elapsed_seconds": 7.463,
+          "records": 291200,
+          "rows": 0,
+          "checksum": 1747200,
+          "records_per_s": 39020.4,
+          "baseline_mb": 26.48,
+          "peak_mb": 29.21,
+          "delta_mb": 2.73,
+          "output_bytes": null
+        },
+        {
+          "stage": "extract",
+          "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+          "format": "csv",
+          "batch_size": 5000,
+          "elapsed_seconds": 8.653,
+          "records": 291200,
+          "rows": 0,
+          "checksum": 1747200,
+          "records_per_s": 33651.9,
+          "baseline_mb": 26.48,
+          "peak_mb": 29.1,
+          "delta_mb": 2.62,
+          "output_bytes": null
+        }
+      ],
+      "median_seconds": 7.942,
+      "median_records_per_s": 36664.4,
+      "median_peak_mb": 29.1,
+      "median_delta_mb": 2.62
+    },
+    "write": {
+      "runs": [
+        {
+          "stage": "write",
+          "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+          "format": "csv",
+          "batch_size": 5000,
+          "elapsed_seconds": 8.873,
+          "records": 291200,
+          "rows": 291200,
+          "checksum": 0,
+          "records_per_s": 32816.9,
+          "baseline_mb": 26.39,
+          "peak_mb": 31.93,
+          "delta_mb": 5.54,
+          "output_bytes": 18928233
+        },
+        {
+          "stage": "write",
+          "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+          "format": "csv",
+          "batch_size": 5000,
+          "elapsed_seconds": 9.923,
+          "records": 291200,
+          "rows": 291200,
+          "checksum": 0,
+          "records_per_s": 29344.8,
+          "baseline_mb": 26.4,
+          "peak_mb": 31.91,
+          "delta_mb": 5.5,
+          "output_bytes": 18928233
+        },
+        {
+          "stage": "write",
+          "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+          "format": "csv",
+          "batch_size": 5000,
+          "elapsed_seconds": 8.63,
+          "records": 291200,
+          "rows": 291200,
+          "checksum": 0,
+          "records_per_s": 33744.4,
+          "baseline_mb": 26.57,
+          "peak_mb": 32.06,
+          "delta_mb": 5.49,
+          "output_bytes": 18928233
+        }
+      ],
+      "median_seconds": 8.873,
+      "median_records_per_s": 32816.9,
+      "median_peak_mb": 31.93,
+      "median_delta_mb": 5.5
+    },
+    "cli_extract": {
+      "command": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli extract E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml -c C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml -o E:\\labcairn-local\\tmp\\gigaxml-audit-pnebwwmf\\cli.csv --format csv",
+      "elapsed_seconds": 10.497,
+      "peak_tree_rss_mb": 39.15,
+      "exit_code": 0,
+      "stdout_bytes": 332,
+      "stderr_bytes": 0,
+      "stdout_head": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n  \"output\": \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-audit-pnebwwmf\\\\cli.csv\",\n  \"format\": \"csv\",\n  \"record_path\": \"/catalog/products/product\",\n  \"fields\": [\n    \"id\",\n    \"type\",\n    \"name\",\n    \"category\",\n    \"price\",\n    \"manufa",
+      "stderr_head": "",
+      "output_bytes": 18928233
+    }
+  },
+  "load_assessment": {
+    "quiet_environment": false,
+    "criterion": "median pre-run and during-run system CPU% < 15 and max during-run < 25",
+    "pre_run_median_cpu_percent": 97.7,
+    "during_run_median_cpu_percent": 91.8
+  }
+}
