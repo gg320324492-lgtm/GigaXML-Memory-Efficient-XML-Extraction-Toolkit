@@ -23,7 +23,7 @@ import os
 import pickle
 import re
 import shutil
-import tempfile
+import uuid
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -1433,7 +1433,10 @@ def run_parallel_extract(
     total_rejected = 0
     error: BaseException | None = None
     partial: Path | None = None
-    shard_dir = Path(tempfile.mkdtemp(prefix="gigaxml-parallel-"))
+    # Keep the working shards beside the output so the final rename stays on one
+    # filesystem; the output publication rule forbids reaching for tempfile here.
+    shard_dir = output.with_name(f".{output.name}.shards-{uuid.uuid4().hex}")
+    shard_dir.mkdir(mode=0o700)
     try:
         output_format = (
             str(args.format) if args.format is not None else WriterFormat.from_path(output).value
