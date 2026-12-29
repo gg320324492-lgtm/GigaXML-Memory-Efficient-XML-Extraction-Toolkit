@@ -249,16 +249,18 @@ def build_parser() -> argparse.ArgumentParser:
             "report every element path it contains, how often each repeats, and which "
             "paths look like repeating records. Memory stays flat: elements are "
             "released as they end. Use --generate-config to turn a candidate into a "
-            "runnable config."
+            "runnable config. Use --cache for an opt-in local report cache (off by "
+            "default); --clear-cache removes cached reports."
         ),
     )
     inspect.add_argument(
         "source",
+        nargs="?",
         help=(
             "Input XML file (optionally gzipped), or - to read the document from "
             "standard input. A stream is walked exactly as a file is, at the same "
             "bounded memory; the reported input size is unknown, because a pipe has "
-            "no length."
+            "no length. Omit the source only with --clear-cache."
         ),
     )
     inspect.add_argument(
@@ -352,6 +354,34 @@ def build_parser() -> argparse.ArgumentParser:
             "Preliminary scan: stop after N occurrences of the first repeating "
             "structured path. The report is marked preliminary and complete: false; "
             "counts and candidates are not a census of the document."
+        ),
+    )
+    inspect.add_argument(
+        "--cache",
+        action="store_true",
+        help=(
+            "Opt in to the local inspect-report cache (default off). The source is "
+            "still streamed and hashed; a repeated inspect with the same content, "
+            "options and tool version reuses the stored report. Off changes no "
+            "files, output or exit codes."
+        ),
+    )
+    inspect.add_argument(
+        "--cache-dir",
+        metavar="DIR",
+        default=None,
+        help=(
+            "Cache directory to use (implies --cache). Defaults to the per-user "
+            "cache directory (LOCALAPPDATA on Windows, ~/Library/Caches on macOS, "
+            "XDG_CACHE_HOME or ~/.cache elsewhere). With --clear-cache, clears DIR."
+        ),
+    )
+    inspect.add_argument(
+        "--clear-cache",
+        action="store_true",
+        help=(
+            "Remove gigaxml inspect cache entries from the cache directory and exit "
+            "without scanning. Only cache files created by gigaxml are removed."
         ),
     )
     inspect.set_defaults(handler=_handle_inspect)
