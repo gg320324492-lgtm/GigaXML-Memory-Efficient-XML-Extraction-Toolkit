@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -53,16 +54,32 @@ def test_every_third_party_action_is_pinned(capsys: pytest.CaptureFixture[str]) 
     assert selfcheck_main(["pins"]) == 0, capsys.readouterr().out
 
 
+#: Locates the SHA-pinned pypa/gh-action-pypi-publish line without naming a version.
+#: Dependabot rewrites the SHA and the `# vX.Y.Z` comment together; a test that hardcoded
+#: either would fail on the bump instead of on the guard it is exercising.
+_PYPA_PIN = re.compile(
+    r"^(?P<indent>[ \t]*)uses: pypa/gh-action-pypi-publish@"
+    r"(?P<sha>[0-9a-f]{40}) # (?P<version>v\S+)[ \t]*$",
+    re.MULTILINE,
+)
+
+
+def _pypa_pin(workflow_text: str) -> re.Match[str]:
+    match = _PYPA_PIN.search(workflow_text)
+    assert match is not None, "package.yml has no SHA-pinned pypa/gh-action-pypi-publish line"
+    return match
+
+
 def test_a_moving_ref_is_refused_and_names_the_offending_action() -> None:
     """Putting a pin back to `@v2` is what the guard exists for, so it is pinned here."""
     from tools.ci_selfcheck import WORKFLOW_DIR, SelfCheckError, check_pins
 
     workflow = WORKFLOW_DIR / "package.yml"
     original = workflow.read_text(encoding="utf-8")
+    match = _pypa_pin(original)
     mutated = original.replace(
-        "        uses: pypa/gh-action-pypi-publish@"
-        "dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2",
-        "        uses: pypa/gh-action-pypi-publish@release/v1",
+        match.group(0),
+        f"{match.group('indent')}uses: pypa/gh-action-pypi-publish@release/v1",
     )
     assert mutated != original, "the pin this test reverts is no longer in the workflow"
     try:
@@ -81,9 +98,10 @@ def test_a_bare_sha_with_no_version_comment_is_refused() -> None:
 
     workflow = WORKFLOW_DIR / "package.yml"
     original = workflow.read_text(encoding="utf-8")
+    match = _pypa_pin(original)
     mutated = original.replace(
-        "@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2",
-        "@dc37677b2e1c63e2034f94d8a5b11f265b73ba33",
+        match.group(0),
+        f"{match.group('indent')}uses: pypa/gh-action-pypi-publish@{match.group('sha')}",
     )
     assert mutated != original, "the comment this test deletes is no longer in the workflow"
     try:
