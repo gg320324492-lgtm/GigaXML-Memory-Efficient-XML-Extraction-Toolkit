@@ -126,6 +126,13 @@ cheaper: `--sample-bytes M` / `--sample-records N` stop at a boundary and mark t
 range and says the types are a starting point to adjust by hand. `--infer-types --json`
 now includes `value_samples` and the `value_sampling` metadata.
 
+For repeated inspections of an unchanged large file, `inspect --cache` opts in to a
+local per-user report cache (off by default; `--cache-dir DIR` selects a location and
+implies `--cache`). The source is still hashed on every run, and cached reports contain
+the source path and schema metadata; entries are capped at 32 MiB / 256 entries with LRU
+eviction and removed with `gigaxml inspect --clear-cache`. Default `inspect` remains an
+uncached full scan with identical output, exit codes and filesystem behaviour.
+
 Measured on the 100 MB `s100.xml` fixture with
 `python docs/audit/measure_infer_types.py --data-dir <data> --source s100.xml --repeat 3`
 (development machine under load): plain `inspect --json` median 14.08 s, `--infer-types`

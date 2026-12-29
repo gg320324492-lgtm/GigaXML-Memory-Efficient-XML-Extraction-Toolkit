@@ -1,6 +1,11 @@
 # WS9 inspect report cache evaluation
 
-Status: **evaluated, not implemented**. No product code or CLI surface changed.
+Status: **evaluated 2026-12-29; later implemented as opt-in on 2026-12-29** — see
+`docs/ws9-cache-implementation.md` for the implementation, privacy review and
+benchmark. The evaluation below is kept as the decision record that set the five
+conditions.
+
+Original status: **evaluated, not implemented**. No product code or CLI surface changed.
 
 ## Proposal under evaluation
 
