@@ -1,7 +1,7 @@
 """G1: the desktop application's own memory while a 403 MB job runs.
 
 **The criterion.** Gate 11 G1: the GUI process must not grow by more than 32 MiB while a
-403 MB document is extracted through it. ``data/s400.xml`` is 423,048,871 bytes = 403.5 MiB,
+403 MB document is extracted through it. ``data/s400.xml`` is 423,048,772 bytes = 403.5 MiB,
 measured rather than assumed, and this file uses that dataset rather than generating one.
 
 **Why the GUI cannot grow much, and why that is worth asserting.** The GUI does not parse

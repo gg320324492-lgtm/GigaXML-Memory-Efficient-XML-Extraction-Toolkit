@@ -30,6 +30,8 @@ import importlib
 import inspect
 import pathlib
 import re
+import shutil
+import subprocess
 import typing
 from typing import Any
 
@@ -39,8 +41,9 @@ import gigaxml
 import gigaxml.errors
 
 #: The document this milestone makes the contract, at the repository root -- **not** under
-#: ``docs/``, which is gitignored (``.gitignore:45``). That is the M1-S-FIX disease: a
-#: specification that lives only on one machine's disk is not a specification.
+#: ``docs/``, which is tracked deliberately (decision D6) alongside the audit material. The
+#: root placement keeps the contract beside the other root contracts and makes it
+#: discoverable without reading the docs tree.
 API_DOC = pathlib.Path(__file__).resolve().parents[2] / "python-api.md"
 
 #: Names whose "annotation" is the standard exception constructor. An exception class has no
@@ -328,13 +331,27 @@ def _documented() -> dict[str, str]:
 def test_the_document_exists_at_the_repository_root_and_is_tracked() -> None:
     """★ **Criterion B's premise, and M1-S-FIX's lesson.**
 
-    ``docs/`` is gitignored, which is exactly how a specification ends up living on one
-    machine. So the document is at the root beside ``CONFIG-FORMAT.md`` and
-    ``RUN-REPORT-FORMAT.md``, the other two contracts this project keeps, and this asserts
-    it is where it is supposed to be before anything reads it.
+    ``docs/`` is tracked deliberately since D6, but the contract still lives at the
+    repository root beside ``CONFIG-FORMAT.md`` and ``RUN-REPORT-FORMAT.md``, the other
+    two contracts this project keeps. A file merely present on disk is not enough: the
+    contract has to be tracked by git so every clone sees it.
     """
     assert API_DOC.is_file(), f"{API_DOC} is missing; the contract has to be in the repository"
-    assert API_DOC.parent.name != "docs", "docs/ is gitignored; the contract cannot live there"
+    assert API_DOC.parent.name != "docs", "the contract belongs at the repository root"
+    git = shutil.which("git")
+    if git is None or not (API_DOC.parent / ".git").exists():
+        pytest.skip("git checkout metadata is unavailable to verify the contract is tracked")
+    completed = subprocess.run(
+        [git, "ls-files", "--error-unmatch", "--", API_DOC.name],
+        cwd=API_DOC.parent,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, (
+        f"{API_DOC.name} is not tracked by git; the contract has to be committed and "
+        "visible to every clone"
+    )
 
 
 def test_the_document_and_the_export_list_name_the_same_things() -> None:

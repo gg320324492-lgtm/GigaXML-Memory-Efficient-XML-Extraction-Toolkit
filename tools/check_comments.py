@@ -53,8 +53,8 @@ SOURCE_DIR = "src"
 EXEMPTIONS = pathlib.Path("tools") / "comment_exemptions.json"
 
 #: A run of adjacent ``#`` lines at one indentation is one comment, and this is how many
-#: lines it may be. Derived from the measured distribution (``--report``): see
-#: ``docs/STAGE3-M18-REPORT.md`` §2 for the numbers this came from.
+#: lines it may be. Derived from the measured distribution (``--report``); run it for
+#: the numbers this limit came from.
 MAX_COMMENT_LINES = 7
 
 #: Characters of prose across a whole comment block -- the ``#`` markers are not

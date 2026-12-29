@@ -18,8 +18,8 @@ measurement:
 sizes the marginal cost is around 1 MiB -- the same order as CPython's allocator
 warm-up -- so a ratio of two such numbers measures arena noise rather than the
 algorithm. Across the 49-pair campaign on record (35 pairs from the Phase 1.6
-probe plus the auditor's independent 14, all in ``docs/PHASE-1.6-REPORT.md``)
-``delta_mb`` for the same 100MB file ranged over **0.152 .. 2.227 MiB**, and for
+probe plus the auditor's independent 14) ``delta_mb`` for the same 100MB file ranged
+over **0.152 .. 2.227 MiB**, and for
 the same 400MB file over **0.383 .. 2.184 MiB**.
 
 Dividing one noisy number by another therefore fails on noise alone, and it did:
@@ -70,7 +70,7 @@ routine test run can afford. The backstop is Phase 7's real 4 GB benchmark, wher
 and therefore visible. Until that benchmark exists, "bounded memory" here means
 "bounded to within ~10 bytes per record", not "no leak at all".
 
-Throughput is reported but never asserted -- see roadmap revision A11.
+Throughput is reported but never asserted.
 """
 
 from __future__ import annotations

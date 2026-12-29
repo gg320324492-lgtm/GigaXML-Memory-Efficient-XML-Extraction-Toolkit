@@ -144,11 +144,10 @@ jobs:
       - name: Check the run was real
         # ★ M14 criterion B, and the reason it is a separate step with `always()`: a
         # report that only prints when the tests passed diagnoses nothing. The floors
-        # here are measured, not chosen for comfort -- 2004 test cases on this
-        # repository's Windows checkout as of 2026-10-02, 0 skipped, so 1700 leaves about
-        # 15% of headroom and a ceiling of 0 skips on that platform is a real claim: the
-        # whole suite runs there, including the sixteen platform guards that skip
-        # themselves on this one.
+        # here are measured, not chosen for comfort -- the suite is well above 1,700
+        # cases, 0 skipped on the Windows checkout, and a ceiling of 0 skips on that
+        # platform is a real claim: the whole suite runs there, including the sixteen
+        # platform guards that skip themselves on this one.
         #
         # 40 is the ceiling for this platform and it is the one number here that is NOT
         # measured: of the 18 skips this platform recorded on 2026-10-02, seven are
@@ -165,7 +164,7 @@ jobs:
         run: python tools/ci_selfcheck.py report ci-report.xml --min-tests 1700 --max-skips 40
 
   # ★ M14: the platform legs. Three facts decided what is in them, and each was measured
-  # rather than assumed (docs/STAGE3-M14-REPORT.md).
+  # rather than assumed.
   #
   # 1. They run the *whole* suite, the same five directories as ubuntu, with no `--ignore`
   #    and no marker. A narrower "core" was considered and rejected: `tools/ci_selfcheck.py
@@ -234,8 +233,8 @@ jobs:
 
       - name: Check the run was real
         # ★ `--max-skips 0`, which is the strongest claim in this file and the reason this
-        # leg is worth its minutes. On a Windows checkout the entire suite runs: 2004 cases
-        # as of 2026-10-02, none skipped. That includes the Windows-only bodies (the two
+        # leg is worth its minutes. On a Windows checkout the entire suite runs, none
+        # skipped. That includes the Windows-only bodies (the two
         # exclusive-handle locks, TerminateProcess, the filesystem tests needing a symlink,
         # a hard link and case folding) and the 150-file FHIR schema set in
         # examples/fhir/xsd/ -- every one of which skips or is impossible on the linux leg.
@@ -441,11 +440,11 @@ jobs:
         shell: bash
         run: python -m tools.spec_check
 
-      # ★ M19. `docs/` is gitignored on purpose -- the comment in .gitignore says the
-      # friction of `git add -f` is the point -- and three milestone reports were added
-      # with exactly that command, so anyone opening the repository could read the
-      # project's internal process vocabulary. A convention nothing checks is a
-      # convention that has already failed once.
+      # ★ M19. `.gitignore` is a boundary, not a suggestion: a tracked path must not
+      # match a committed ignore rule. docs/ is tracked deliberately (decision D6,
+      # 2026-12-27), and the historical friction of `git add -f` is why this guard reads
+      # the index and .gitignore with git itself rather than trusting convention. A
+      # convention nothing checks is a convention that has already failed once.
       #
       # It reads the index and .gitignore with git itself, so it needs nothing installed,
       # and it is here rather than in a test because what it checks is the repository's

@@ -23,10 +23,10 @@ are readable off the module. The two that matter are not:
   replaces the ``extract`` handler with one that raises, which is the same situation a
   genuine bug produces and the only honest way to reach the branch.
 
-**Both mutations in ``docs/AGENT_BRIEF_STAGE3-M6FIX.md`` §1 C are checked here, and
-the load-bearing assertions are named in the comments below** -- the interrupt one at
-:func:`test_a_stopped_run_exits_3_not_1`, and the four ``1`` assertions that a
-user-error code wrongly changed to ``3`` would turn red.
+**Both exit-code mutations are checked here, and the load-bearing assertions are named
+in the comments below** -- the interrupt one at :func:`test_a_stopped_run_exits_3_not_1`,
+and the four ``1`` assertions that a user-error code wrongly changed to ``3`` would turn
+red.
 """
 
 from __future__ import annotations

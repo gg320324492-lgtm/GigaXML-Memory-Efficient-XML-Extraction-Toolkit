@@ -99,7 +99,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
 markers = [
-  "performance: memory / throughput measurement (excluded from CI, see ROADMAP A11)",
+  "performance: memory / throughput measurement (excluded from CI)",
 ]
 
 [tool.ruff]

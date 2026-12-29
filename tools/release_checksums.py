@@ -14,7 +14,7 @@ hash next to it, and nothing says so.
 
 *Being checkable by something else.* The output is GNU ``sha256sum``'s format, so
 ``sha256sum -c SHA256SUMS.txt`` in the download directory verifies it without any of this
-project's code. ``tests/test_release_checksums.py`` checks the format and the round trip;
+project's code. ``tests/unit/test_supply_chain_guards.py`` checks the format and the round trip;
 it does not check that the numbers are right, because the numbers are checked by the two
 implementations of SHA-256 that have no relationship to this one.
 

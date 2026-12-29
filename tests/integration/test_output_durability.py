@@ -223,10 +223,10 @@ def test_every_publish_site_derives_its_partial_path_with_with_name() -> None:
     message that says what to do about it.
 
     The companion runtime check is the ``st_dev`` assertion in
-    :func:`_assert_published_beside`. Neither alone is enough, and the mutation runs in
-    ``docs/STAGE3-M11-REPORT.md`` show why: on this machine the temporary directory and the
-    test directory share a device, so the behavioural check alone would have stayed green
-    against a writer that published from somewhere else entirely.
+    :func:`_assert_published_beside`. Neither alone is enough: on this machine the
+    temporary directory and the test directory share a device, so the behavioural check
+    alone would have stayed green against a writer that published from somewhere else
+    entirely.
     """
     offenders: list[str] = []
     for path in sorted((ROOT / "src" / "gigaxml").rglob("*.py")):
@@ -469,9 +469,9 @@ def _lead(document: pathlib.Path, starts_with: str) -> str:
 
     ★ This exists because a first version of the layer-3 guard searched the whole section
     for the phrase "not promised" and stayed green when the section's opening verdict was
-    deleted, because three *later* sentences used the same words. The mutation runs in
-    ``docs/STAGE3-M11-REPORT.md``: F3a. A verdict belongs at the top of the section that
-    carries it, and the guard now insists on that position rather than on the vocabulary.
+    deleted, because three *later* sentences used the same words. A verdict belongs at the
+    top of the section that carries it, and the guard now insists on that position rather
+    than on the vocabulary.
     """
     raw = next(
         part
@@ -618,8 +618,8 @@ def _shipped_files() -> list[str]:
 #: ★ Per paragraph, not per file. A first version of this guard skipped any file that
 #: mentioned OUTPUT-DURABILITY.md anywhere, so restoring "durable" to one docstring in
 #: ``run.py`` stayed green because four other docstrings in the same file still linked the
-#: boundary -- mutation F5 in ``docs/STAGE3-M11-REPORT.md``. A reader of that docstring sees
-#: its paragraph and nothing else, so the paragraph is the unit that has to hold up.
+#: boundary. A reader of that docstring sees its paragraph and nothing else, so the
+#: paragraph is the unit that has to hold up.
 _BOUNDING_PHRASES = (
     "output-durability.md",
     "not promised",

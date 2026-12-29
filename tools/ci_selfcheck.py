@@ -50,10 +50,8 @@ Six subcommands, and each answers a different way the claim could be false:
 
 ``tracked``
     Static, and about the repository rather than the workflow. A path that ``.gitignore``
-    excludes is meant to be invisible here, and ``git add -f`` is the one command that
-    makes it visible anyway -- so the convention is only as strong as the next time
-    somebody reaches for it. Three milestone reports reached for it, and ``.gitignore``
-    says in as many words that the friction is the point. This asks ``git check-ignore``
+    excludes is meant to be invisible here; a tracked path that still matches a committed
+    rule means the index and the ignore boundary disagree. This asks ``git check-ignore``
     which of its rules each tracked path matches, and fails when the rule that matched is
     a committed ``.gitignore`` and not a machine-local exclude file. The distinction is not
     a detail: see the note in ``check_tracked`` for why the naive form of this check is red
@@ -1453,7 +1451,7 @@ def check_tracked() -> tuple[int, list[str]]:
     files above ``$GIT_DIR/info/exclude`` above ``core.excludesFile``, first level that
     matches decides. That a ``.gitignore`` match is never hidden behind a local one is
     measured rather than assumed: ``.venv/_probe.py`` force-added is matched by both this
-    repository's ``.venv/`` and the local ``/.??*``, and git attributes it to
+    repository's ``.venv*/`` and the local ``/.??*``, and git attributes it to
     ``.gitignore``. The paths only the local rule matches are returned and printed rather
     than counted silently -- there are five here, and they are the whole reason the naive
     form of this check does not work.
@@ -1494,8 +1492,8 @@ def check_tracked() -> tuple[int, list[str]]:
             continue
         problems.append(
             f"{path} is tracked, and {source}:{line} ({pattern}) excludes it. Either the "
-            "path should not be tracked, or .gitignore should not exclude it -- and the "
-            "friction of `git add -f` is the mechanism that makes the first true quietly."
+            "path should not be tracked, or .gitignore should not exclude it; the index "
+            "and the committed ignore rule cannot both be right."
         )
 
     if problems:
