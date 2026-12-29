@@ -1,0 +1,325 @@
+{
+  "spike": "D7 native-extractor",
+  "date": "2026-12-29",
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu_count_logical": 32,
+    "ram_bytes": 134904762368,
+    "python": "3.12.10",
+    "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+    "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+    "binary": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\spikes\\native-extractor\\target\\release\\gigaxml-native-spike.exe",
+    "binary_bytes": 225792,
+    "binary_sha256": "c8bc470803225a2e9c09ddbe4695c873e8db927fc604b6e7ef9a37a6e0c85f48",
+    "cpu_percent_before": 62.6,
+    "data_root": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data",
+    "config": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+    "cpu_percent_after": 58.9
+  },
+  "reference": {
+    "s100_audit_out": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\audit_out.csv",
+    "s100_audit_out_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d",
+    "s400_audit_out": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\audit_s400.csv",
+    "s400_audit_out_sha256": "312ec55b542713c6e310071b54b0d81173361fc869e068f70f433a008c64b55c"
+  },
+  "s100_native_runs": [
+    {
+      "cmd": [
+        "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\spikes\\native-extractor\\target\\release\\gigaxml-native-spike.exe",
+        "--source",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "--output",
+        "C:\\Users\\pc\\.capy\\work\\native-spike-bench\\s100_native_1.csv",
+        "--stats"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.466756,
+      "external_peak_tree_wset_bytes": 6275072,
+      "external_peak_single_wset_bytes": 6275072,
+      "stdout": "",
+      "stderr": "{\"records\":291200,\"bytes_read\":105544518,\"output_bytes\":18928233,\"elapsed_seconds\":0.452979,\"records_per_second\":642855.1,\"peak_memory_bytes\":6275072,\"peak_memory_source\":\"PeakWorkingSetSize\"}\n",
+      "output_exists": true,
+      "output_bytes": 18928233,
+      "output_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d",
+      "native_stats": {
+        "records": 291200,
+        "bytes_read": 105544518,
+        "output_bytes": 18928233,
+        "elapsed_seconds": 0.452979,
+        "records_per_second": 642855.1,
+        "peak_memory_bytes": 6275072,
+        "peak_memory_source": "PeakWorkingSetSize"
+      },
+      "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+      "source_bytes": 105544518,
+      "matches_reference_sha256": true
+    },
+    {
+      "cmd": [
+        "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\spikes\\native-extractor\\target\\release\\gigaxml-native-spike.exe",
+        "--source",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "--output",
+        "C:\\Users\\pc\\.capy\\work\\native-spike-bench\\s100_native_2.csv",
+        "--stats"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.367538,
+      "external_peak_tree_wset_bytes": 6270976,
+      "external_peak_single_wset_bytes": 6270976,
+      "stdout": "",
+      "stderr": "{\"records\":291200,\"bytes_read\":105544518,\"output_bytes\":18928233,\"elapsed_seconds\":0.347570,\"records_per_second\":837815.9,\"peak_memory_bytes\":6270976,\"peak_memory_source\":\"PeakWorkingSetSize\"}\n",
+      "output_exists": true,
+      "output_bytes": 18928233,
+      "output_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d",
+      "native_stats": {
+        "records": 291200,
+        "bytes_read": 105544518,
+        "output_bytes": 18928233,
+        "elapsed_seconds": 0.34757,
+        "records_per_second": 837815.9,
+        "peak_memory_bytes": 6270976,
+        "peak_memory_source": "PeakWorkingSetSize"
+      },
+      "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+      "source_bytes": 105544518,
+      "matches_reference_sha256": true
+    },
+    {
+      "cmd": [
+        "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\spikes\\native-extractor\\target\\release\\gigaxml-native-spike.exe",
+        "--source",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "--output",
+        "C:\\Users\\pc\\.capy\\work\\native-spike-bench\\s100_native_3.csv",
+        "--stats"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.452597,
+      "external_peak_tree_wset_bytes": 6266880,
+      "external_peak_single_wset_bytes": 6266880,
+      "stdout": "",
+      "stderr": "{\"records\":291200,\"bytes_read\":105544518,\"output_bytes\":18928233,\"elapsed_seconds\":0.435888,\"records_per_second\":668062.0,\"peak_memory_bytes\":6266880,\"peak_memory_source\":\"PeakWorkingSetSize\"}\n",
+      "output_exists": true,
+      "output_bytes": 18928233,
+      "output_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d",
+      "native_stats": {
+        "records": 291200,
+        "bytes_read": 105544518,
+        "output_bytes": 18928233,
+        "elapsed_seconds": 0.435888,
+        "records_per_second": 668062.0,
+        "peak_memory_bytes": 6266880,
+        "peak_memory_source": "PeakWorkingSetSize"
+      },
+      "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+      "source_bytes": 105544518,
+      "matches_reference_sha256": true
+    }
+  ],
+  "s100_python_extract_runs": [
+    {
+      "cmd": [
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe",
+        "-m",
+        "gigaxml.cli",
+        "extract",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "-c",
+        "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "-o",
+        "C:\\Users\\pc\\.capy\\work\\native-spike-bench\\s100_python_1.csv"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 7.678807,
+      "external_peak_tree_wset_bytes": 40996864,
+      "external_peak_single_wset_bytes": 36724736,
+      "stdout": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n  \"output\": \"C:\\\\Users\\\\pc\\\\.capy\\\\work\\\\native-spike-bench\\\\s100_python_1.csv\",\n  \"format\": \"csv\",\n  \"record_path\": \"/catalog/products/product\",\n  \"fields\": [\n    \"id\",\n    \"type\",\n    \"name\",\n    \"category\",\n    \"price\",\n    \"manufacturer\"\n  ],\n  \"rows\": 291200\n}\n",
+      "stderr": "",
+      "output_exists": true,
+      "output_bytes": 18928233,
+      "output_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d",
+      "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+      "matches_reference_sha256": true
+    },
+    {
+      "cmd": [
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe",
+        "-m",
+        "gigaxml.cli",
+        "extract",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "-c",
+        "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\docs\\audit\\configs\\six_fields.yaml",
+        "-o",
+        "C:\\Users\\pc\\.capy\\work\\native-spike-bench\\s100_python_2.csv"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 7.285823,
+      "external_peak_tree_wset_bytes": 40853504,
+      "external_peak_single_wset_bytes": 36577280,
+      "stdout": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n  \"output\": \"C:\\\\Users\\\\pc\\\\.capy\\\\work\\\\native-spike-bench\\\\s100_python_2.csv\",\n  \"format\": \"csv\",\n  \"record_path\": \"/catalog/products/product\",\n  \"fields\": [\n    \"id\",\n    \"type\",\n    \"name\",\n    \"category\",\n    \"price\",\n    \"manufacturer\"\n  ],\n  \"rows\": 291200\n}\n",
+      "stderr": "",
+      "output_exists": true,
+      "output_bytes": 18928233,
+      "output_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d",
+      "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+      "matches_reference_sha256": true
+    }
+  ],
+  "plateau": {
+    "s10": {
+      "cmd": [
+        "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\spikes\\native-extractor\\target\\release\\gigaxml-native-spike.exe",
+        "--source",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml",
+        "--output",
+        "C:\\Users\\pc\\.capy\\work\\native-spike-bench\\plateau_s10.csv",
+        "--stats"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.072084,
+      "external_peak_tree_wset_bytes": 6258688,
+      "external_peak_single_wset_bytes": 6258688,
+      "stdout": "",
+      "stderr": "{\"records\":29120,\"bytes_read\":10513833,\"output_bytes\":1864395,\"elapsed_seconds\":0.050692,\"records_per_second\":574445.1,\"peak_memory_bytes\":6258688,\"peak_memory_source\":\"PeakWorkingSetSize\"}\n",
+      "output_exists": true,
+      "output_bytes": 1864395,
+      "output_sha256": "4019a26f43a445eac227a0d72c344a783af4511f39c80815a4286e8dcec01ef6",
+      "native_stats": {
+        "records": 29120,
+        "bytes_read": 10513833,
+        "output_bytes": 1864395,
+        "elapsed_seconds": 0.050692,
+        "records_per_second": 574445.1,
+        "peak_memory_bytes": 6258688,
+        "peak_memory_source": "PeakWorkingSetSize"
+      },
+      "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml",
+      "source_bytes": 10513833
+    },
+    "s100": {
+      "cmd": [
+        "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\spikes\\native-extractor\\target\\release\\gigaxml-native-spike.exe",
+        "--source",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+        "--output",
+        "C:\\Users\\pc\\.capy\\work\\native-spike-bench\\plateau_s100.csv",
+        "--stats"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 0.323359,
+      "external_peak_tree_wset_bytes": 6270976,
+      "external_peak_single_wset_bytes": 6270976,
+      "stdout": "",
+      "stderr": "{\"records\":291200,\"bytes_read\":105544518,\"output_bytes\":18928233,\"elapsed_seconds\":0.304143,\"records_per_second\":957443.7,\"peak_memory_bytes\":6270976,\"peak_memory_source\":\"PeakWorkingSetSize\"}\n",
+      "output_exists": true,
+      "output_bytes": 18928233,
+      "output_sha256": "7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d",
+      "native_stats": {
+        "records": 291200,
+        "bytes_read": 105544518,
+        "output_bytes": 18928233,
+        "elapsed_seconds": 0.304143,
+        "records_per_second": 957443.7,
+        "peak_memory_bytes": 6270976,
+        "peak_memory_source": "PeakWorkingSetSize"
+      },
+      "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+      "source_bytes": 105544518,
+      "matches_reference_sha256": true
+    },
+    "s400": {
+      "cmd": [
+        "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\spikes\\native-extractor\\target\\release\\gigaxml-native-spike.exe",
+        "--source",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+        "--output",
+        "C:\\Users\\pc\\.capy\\work\\native-spike-bench\\plateau_s400.csv",
+        "--stats"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 1.5762,
+      "external_peak_tree_wset_bytes": 6262784,
+      "external_peak_single_wset_bytes": 6262784,
+      "stdout": "",
+      "stderr": "{\"records\":1164800,\"bytes_read\":423048772,\"output_bytes\":76215553,\"elapsed_seconds\":1.560208,\"records_per_second\":746567.2,\"peak_memory_bytes\":6262784,\"peak_memory_source\":\"PeakWorkingSetSize\"}\n",
+      "output_exists": true,
+      "output_bytes": 76215553,
+      "output_sha256": "312ec55b542713c6e310071b54b0d81173361fc869e068f70f433a008c64b55c",
+      "native_stats": {
+        "records": 1164800,
+        "bytes_read": 423048772,
+        "output_bytes": 76215553,
+        "elapsed_seconds": 1.560208,
+        "records_per_second": 746567.2,
+        "peak_memory_bytes": 6262784,
+        "peak_memory_source": "PeakWorkingSetSize"
+      },
+      "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s400.xml",
+      "source_bytes": 423048772,
+      "matches_reference_sha256": true
+    }
+  },
+  "errors": {
+    "missing_source": {
+      "native": {
+        "returncode": 1,
+        "stderr_first_line": "error: cannot open source \"C:\\\\Users\\\\pc\\\\.capy\\\\work\\\\native-spike-bench\\\\fixtures\\\\missing.xml\": \u7cfb\u7edf\u627e\u4e0d\u5230\u6307\u5b9a\u7684\u6587\u4ef6\u3002 (os error 2)",
+        "output_exists": false
+      },
+      "python": {
+        "returncode": 1,
+        "stderr_first_line": "error: [Errno 2] No such file or directory: 'C:\\\\Users\\\\pc\\\\.capy\\\\work\\\\native-spike-bench\\\\fixtures\\\\missing.xml'",
+        "output_exists": false
+      }
+    },
+    "malformed_xml": {
+      "native": {
+        "returncode": 1,
+        "stderr_first_line": "error: malformed XML at byte 23: mismatched closing tag: expected </unclosed>, found </root>",
+        "output_exists": false
+      },
+      "python": {
+        "returncode": 1,
+        "stderr_first_line": "error: Opening and ending tag mismatch: unclosed line 1 and root, line 1, column 24 (file:/C:/Users/pc/.capy/work/native-spike-bench/fixtures/bad.xml, line 1)",
+        "output_exists": false
+      }
+    },
+    "wrong_record_path": {
+      "native": {
+        "returncode": 1,
+        "stderr_first_line": "error: record path \"/catalog/nope\" matched no records",
+        "output_exists": false
+      },
+      "python": {
+        "returncode": 1,
+        "stderr_first_line": "error: record_path '/catalog/nope' matched 0 elements in C:\\Users\\pc\\.capy\\work\\native-spike-bench\\fixtures\\ok.xml (resolved chain: ['catalog', 'nope'], mode: root-anchored). The full ancestor chain must match, not just the final segment; a path starting with '/' must match from the document root, and '//' means any ancestors. If the document uses a namespace, pass `namespaces=` (use '' as the key for a default namespace).",
+        "output_exists": false
+      }
+    },
+    "invalid_float": {
+      "native": {
+        "returncode": 1,
+        "stderr_first_line": "error: field \"price\" value \"abc\" is not a decimal number",
+        "output_exists": false
+      },
+      "python": {
+        "returncode": 1,
+        "stderr_first_line": "error: field 'price' has type 'float' but its text is not convertible: expected a decimal number; raw value 'abc'",
+        "output_exists": false
+      }
+    }
+  },
+  "summary": {
+    "native_s100_wall_median_seconds": 0.452597,
+    "native_s100_internal_median_seconds": 0.435888,
+    "native_s100_records_per_second_median": 668062.0,
+    "python_s100_wall_median_seconds": 7.678807,
+    "speedup_vs_python_extract_median": 16.97,
+    "native_s100_peak_wset_bytes_median": 6270976,
+    "native_s100_output_sha256_all_match": true,
+    "native_s100_rows": 291200
+  }
+}
