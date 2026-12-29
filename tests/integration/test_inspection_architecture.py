@@ -28,12 +28,18 @@ import gigaxml.inspection.models as models_module
 
 INSPECTION = Path(models_module.__file__).parent
 
-#: The four names ``inspect_cmd`` is allowed to reach for. The first three are the
-#: published API; ``DEFAULT_MAX_PATHS`` and ``DEFAULT_MAX_DEPTH`` are the parser's
-#: defaults, which have to come from somewhere the walk also reads.
+#: The names ``inspect_cmd`` is allowed to reach for. The first four are the published
+#: inspection API and defaults; the ``cache.*`` names are the opt-in WS9 storage layer.
 ALLOWED_INSPECT_CMD = {
     "DEFAULT_MAX_DEPTH",
     "DEFAULT_MAX_PATHS",
+    "cache",
+    "cache.cache_key",
+    "cache.clear_cache",
+    "cache.default_cache_dir",
+    "cache.hash_source",
+    "cache.load_cached_report",
+    "cache.store_report",
     "generate_config",
     "inspect_document",
 }
@@ -126,7 +132,7 @@ def test_only_the_scanner_parses_xml() -> None:
 
 
 @pytest.mark.parametrize(
-    "module", ["scanner", "candidates", "inference", "config_generator", "models"]
+    "module", ["scanner", "candidates", "inference", "config_generator", "models", "cache"]
 )
 def test_every_module_in_the_package_parses_and_has_a_docstring(module: str) -> None:
     """A module whose first line is code is a module nobody has read yet.

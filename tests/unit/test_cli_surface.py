@@ -70,7 +70,10 @@ CLI_SURFACE: dict[str, Any] = {
             "-o": True,
         },
         "inspect": {
+            "--cache (no value)": False,
+            "--cache-dir": False,
             "--candidate": False,
+            "--clear-cache (no value)": False,
             "--generate-config": False,
             "--help (no value)": False,
             "--infer-types (no value)": False,

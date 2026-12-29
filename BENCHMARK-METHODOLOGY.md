@@ -4,11 +4,10 @@ Every performance number this project publishes has to answer one question: **wh
 it come from?** Not "it looked reasonable" and not "the README says so" — a commit, a
 machine, a document, a config, and the individual runs behind the summary.
 
-This file is at the repository root on purpose. `docs/` is gitignored here, so a document
-written there is a document nobody cloning the repository can see — the same point
-[`REAL-WORLD-VALIDATION.md`](REAL-WORLD-VALIDATION.md) makes about its own contents, and
-the reason [`SECURITY.md`](SECURITY.md) links to a policy note rather than writing one in
-a directory nobody sees.
+This file lives at the repository root. `docs/` is tracked deliberately since decision D6
+(2026-12-27): audit reports, plans and measurement evidence under `docs/` are visible to
+every clone. [`REAL-WORLD-VALIDATION.md`](REAL-WORLD-VALIDATION.md) and
+[`SECURITY.md`](SECURITY.md) remain at the root beside it.
 
 Three questions get answered below, and each of them has a check behind it in
 [`tests/integration/test_benchmark_provenance.py`](tests/integration/test_benchmark_provenance.py).

@@ -1,0 +1,324 @@
+{
+  "label": "WS9 opt-in inspect cache cold/warm benchmark (s100, plain --json)",
+  "environment": {
+    "timestamp_local": "2026-12-29T18:20:00+0800",
+    "python_executable": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu_logical": 32,
+    "cpu_physical": 16,
+    "ram_total_gib": 125.64,
+    "cwd": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit",
+    "pythonpath": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\src",
+    "data_path": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+    "data_size_bytes": 105544518,
+    "data_sha256": "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+    "git_head": "02e2d3c9395cb4919d4a84edc71804cb1147fa86",
+    "git_branch": "feat/followup-decisions-2026-12-29",
+    "lxml": "6.2.1",
+    "note": "GROMACS was running; no quiet-window pause was requested for this cache benchmark."
+  },
+  "load_before": [
+    71.0,
+    74.4,
+    77.0
+  ],
+  "uncached": [
+    {
+      "wall_seconds": 9.2499,
+      "exit_code": 0,
+      "stdout_bytes": 10035,
+      "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+      "stderr": "",
+      "during_cpu_percent": {
+        "count": 9,
+        "median": 75.4,
+        "max": 79.1,
+        "samples": [
+          72.7,
+          72.4,
+          79.1,
+          73.0,
+          75.4,
+          75.1,
+          75.9,
+          76.1,
+          77.6
+        ]
+      },
+      "available_gib": {
+        "min": 74.44,
+        "median": 74.49
+      }
+    },
+    {
+      "wall_seconds": 9.224,
+      "exit_code": 0,
+      "stdout_bytes": 10035,
+      "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+      "stderr": "",
+      "during_cpu_percent": {
+        "count": 9,
+        "median": 76.2,
+        "max": 81.9,
+        "samples": [
+          81.8,
+          81.9,
+          76.2,
+          79.2,
+          71.5,
+          72.7,
+          76.8,
+          73.5,
+          70.2
+        ]
+      },
+      "available_gib": {
+        "min": 74.47,
+        "median": 74.58
+      }
+    }
+  ],
+  "cold": [
+    {
+      "wall_seconds": 7.924,
+      "exit_code": 0,
+      "stdout_bytes": 10035,
+      "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+      "stderr": "",
+      "during_cpu_percent": {
+        "count": 7,
+        "median": 64.4,
+        "max": 68.0,
+        "samples": [
+          67.9,
+          64.4,
+          64.7,
+          68.0,
+          61.3,
+          60.0,
+          59.4
+        ]
+      },
+      "available_gib": {
+        "min": 74.54,
+        "median": 74.58
+      },
+      "cache_stats_after": {
+        "directory": "C:\\Users\\pc\\.capy\\work\\ws9-bench-cache-1",
+        "entries": 1,
+        "total_bytes": 8658,
+        "entry_sizes": {
+          "954a79a3b523f6f9d5020a790be8ec3937c39a9c65e899edff6011636701cbe1.json": 8658
+        }
+      }
+    },
+    {
+      "wall_seconds": 8.1838,
+      "exit_code": 0,
+      "stdout_bytes": 10035,
+      "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+      "stderr": "",
+      "during_cpu_percent": {
+        "count": 8,
+        "median": 67.5,
+        "max": 75.2,
+        "samples": [
+          61.1,
+          59.2,
+          75.2,
+          64.5,
+          67.9,
+          70.3,
+          67.5,
+          67.4
+        ]
+      },
+      "available_gib": {
+        "min": 74.57,
+        "median": 74.61
+      },
+      "cache_stats_after": {
+        "directory": "C:\\Users\\pc\\.capy\\work\\ws9-bench-cache-2",
+        "entries": 1,
+        "total_bytes": 8658,
+        "entry_sizes": {
+          "954a79a3b523f6f9d5020a790be8ec3937c39a9c65e899edff6011636701cbe1.json": 8658
+        }
+      }
+    }
+  ],
+  "warm": [
+    {
+      "wall_seconds": 0.255,
+      "exit_code": 0,
+      "stdout_bytes": 10035,
+      "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+      "stderr": "",
+      "during_cpu_percent": {
+        "count": 0,
+        "median": null,
+        "max": null,
+        "samples": []
+      },
+      "available_gib": {
+        "min": null,
+        "median": null
+      }
+    },
+    {
+      "wall_seconds": 0.2375,
+      "exit_code": 0,
+      "stdout_bytes": 10035,
+      "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+      "stderr": "",
+      "during_cpu_percent": {
+        "count": 0,
+        "median": null,
+        "max": null,
+        "samples": []
+      },
+      "available_gib": {
+        "min": null,
+        "median": null
+      }
+    },
+    {
+      "wall_seconds": 0.2328,
+      "exit_code": 0,
+      "stdout_bytes": 10035,
+      "stdout_sha256": "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d",
+      "stderr": "",
+      "during_cpu_percent": {
+        "count": 0,
+        "median": null,
+        "max": null,
+        "samples": []
+      },
+      "available_gib": {
+        "min": null,
+        "median": null
+      }
+    }
+  ],
+  "sha256_cost": [
+    {
+      "subprocess_wall_seconds": 0.3311,
+      "returncode": 0,
+      "hash_runs": [
+        [
+          0.0815,
+          "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+          105544518
+        ],
+        [
+          0.0734,
+          "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+          105544518
+        ],
+        [
+          0.0721,
+          "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+          105544518
+        ]
+      ],
+      "stderr": ""
+    },
+    {
+      "subprocess_wall_seconds": 0.3144,
+      "returncode": 0,
+      "hash_runs": [
+        [
+          0.0742,
+          "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+          105544518
+        ],
+        [
+          0.0774,
+          "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+          105544518
+        ],
+        [
+          0.0702,
+          "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+          105544518
+        ]
+      ],
+      "stderr": ""
+    },
+    {
+      "subprocess_wall_seconds": 0.297,
+      "returncode": 0,
+      "hash_runs": [
+        [
+          0.0674,
+          "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+          105544518
+        ],
+        [
+          0.0683,
+          "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+          105544518
+        ],
+        [
+          0.0711,
+          "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4",
+          105544518
+        ]
+      ],
+      "stderr": ""
+    }
+  ],
+  "cache": {
+    "cold_dirs": [
+      {
+        "directory": "C:\\Users\\pc\\.capy\\work\\ws9-bench-cache-1",
+        "entries": 1,
+        "total_bytes": 8658,
+        "entry_sizes": {
+          "954a79a3b523f6f9d5020a790be8ec3937c39a9c65e899edff6011636701cbe1.json": 8658
+        }
+      },
+      {
+        "directory": "C:\\Users\\pc\\.capy\\work\\ws9-bench-cache-2",
+        "entries": 1,
+        "total_bytes": 8658,
+        "entry_sizes": {
+          "954a79a3b523f6f9d5020a790be8ec3937c39a9c65e899edff6011636701cbe1.json": 8658
+        }
+      }
+    ],
+    "warm_dir": {
+      "directory": "C:\\Users\\pc\\.capy\\work\\ws9-bench-cache-1",
+      "entries": 1,
+      "total_bytes": 8658,
+      "entry_sizes": {
+        "954a79a3b523f6f9d5020a790be8ec3937c39a9c65e899edff6011636701cbe1.json": 8658
+      }
+    }
+  },
+  "load_after": [
+    55.0,
+    57.3,
+    60.2
+  ],
+  "summary": {
+    "uncached_median_seconds": 9.237,
+    "cold_median_seconds": 8.0539,
+    "warm_median_seconds": 0.2375,
+    "sha256_hash_median_seconds": 0.0721,
+    "stdout_sha256_sets": {
+      "uncached": [
+        "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d"
+      ],
+      "cold": [
+        "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d"
+      ],
+      "warm": [
+        "c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d"
+      ]
+    },
+    "stdout_identical_all_modes": true,
+    "warm_speedup_vs_uncached": 38.89
+  }
+}

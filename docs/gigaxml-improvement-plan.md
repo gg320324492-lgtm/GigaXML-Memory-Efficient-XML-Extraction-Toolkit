@@ -667,3 +667,67 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 ---
 
 **计划维护**：每完成一个波次，由主指挥在本文档「状态表」更新实际数字、偏差、未决事项与下一步；所有数字必须可追溯至 `docs/audit/` 的原始 JSON 或新产生的基准记录。
+
+---
+
+## 15. 后续决策与执行记录（2026-12-29）
+
+本节记录用户在 2026-12-29 决策弹框中确认的 4 项遗留跟进工作。全部工作位于独立分支
+`feat/followup-decisions-2026-12-29`（基线 `main` @ `4406b32`），按 Part 1→4 顺序提交，
+不合并到主会话分支，完成后由主会话审查。本节只追加记录，不修改前文历史目标、阈值、审查报告或 D1–D7 决策。
+
+### 15.1 Part 1 — WS2 桌面流程安静窗口复测（关闭 §14.3 遗留项 7）
+
+- **环境/方法**：Windows 11 x86_64，16 物理 / 32 逻辑核，125.64 GiB RAM，Python 3.12.10，lxml 6.2.1，PySide6 6.12.1；`PYTHONPATH=<worktree>/src`、`QT_QPA_PLATFORM=offscreen`、数据 `s100.xml`（105,544,518 B，sha `c2ca01aa…`）。原 `docs/audit/measure_desktop.py` 未修改（其在 WS2 后仍按面板隔离驱动 Execution，缺少共享 report 会等待 120s 超时）；改用等价临时脚本驱动真实 `MainWindow` 流程：打开文档 → Structure 分析（唯一一次全量 inspect）→ 选中候选（示例值 `sample -n 1`）→ Fields 从候选重生成（`--infer-types`，200 条有界 `sample`）→ Execution 从共享 report 取总数，并包裹 `CliProcess.start` 统计所有 CLI 子进程。
+- **GROMACS 暂停与恢复（用户授权）**：暂停 WSL Ubuntu-24.04 内 `gmx mdrun`（PID 5808，`SIGSTOP` 于 17:50:58 local，期间状态 `T`；`SIGCONT` 于 17:52:01 local，`paused_seconds=69.2s`）。暂停前负载 69.9/62.9/64.1%（中位 64.1），暂停后 3.7/5.2/33.6/11.0%（中位 8.1），可用内存 71.52→72.01 GiB；恢复后状态 `R`、约 1,335% CPU，负载 62.8/67.0/68.4/63.6%（中位 65.3），可用内存 71.68 GiB。未停止其他用户进程。
+- **残余负载说明**：GROMACS 已确认暂停，但未获授权停止的其他进程（MsMpEng、WPS、Edge、其他 agent 会话）使三次 run 的 pre-run 中位为 13.6/31.8/13.6%、during-run 中位为 25.4/34.8/27.0%（最大 44.4%），harness `quiet_environment=false`；因此口径为「GROMACS 暂停 + 已记录残余负载」，非严格空闲机器。
+- **结果（3 次，s100）**：
+
+| 步骤 | 基线 `desktop.json` | Run 1 | Run 2 | Run 3 | 中位 | 相对基线 |
+|---|---:|---:|---:|---:|---:|---:|
+| Execution 总数探针 | 7.513s（全量 inspect） | 0.000s | 0.000s | 0.000s | **0.000s** | 无子进程，总数 291,200 来自共享 report |
+| Structure 分析 | 7.416s（全量 inspect） | 7.779s | 8.424s | 7.855s | **7.855s** | 唯一一次全量 inspect（+0.439s，残余负载） |
+| 示例值链 | 8.028s（inspect + sample） | 0.295s | 0.293s | 0.294s | **0.294s** | 仅 `sample -n 1` |
+| Fields 重生成（`--infer-types`） | 12.211s（全量 inspect + 采样） | 0.391s | 0.328s | 0.329s | **0.329s** | 仅 200 条有界 `sample` |
+| **流程合计** | **35.168s** | **8.465s** | **9.045s** | **8.478s** | **8.478s** | **-26.690s（4.15x）** |
+| 全量 inspect 次数 | 4 | 1 | 1 | 1 | **1** | 4→1 |
+| sample 次数 / CLI 子进程总数 | -- | 2 / 3 | 2 / 3 | 2 / 3 | **2 / 3** | -- |
+
+- **结论**：三次均满足 WS2 门禁（流程 ≤10s、全量 inspect=1）；中位 8.478s 达成 ~8s 期望（Run 2 为 9.045s，受残余负载影响）。输出/候选/示例值/Fields 校验均正常；未调整门槛或产品代码。原始记录：`docs/audit/ws2-quiet-1.json`、`ws2-quiet-2.json`、`ws2-quiet-3.json`、`ws2-quiet-window.json`；详细记录见 `docs/wave-p1-p2-validation.md`「WS2 desktop quiet re-test (2026-12-29)」。
+- **关闭遗留项**：§14.3 遗留项 7（WS2 `measure_desktop.py` 安静环境复测未包含）由本节关闭（历史条目保留不改）。
+
+### 15.2 Part 2 — WS8 机器说明与文档勘误（只改文档，不补测 WS8）
+
+- `docs/ws8-parallel-benchmark.md`：将机器说明从 “Windows x86_64, 16 logical CPUs, local NVMe, Python 3.12.10, lxml 6.2.1.” 更正为实际环境 “Windows 11 x86_64, 16 physical / 32 logical CPUs, 125.64 GiB RAM, local NVMe, Python 3.12.10, lxml 6.2.1.”；基准数字（`--workers 1` 24.381s / 47,775 rec/s、`--workers 16` 4.171s / 279,276 rec/s、5.85x、sha `312ec55b…`、内存 440.7/459.2 MiB 等）与结论均未改动。
+- `docs/audit/README.md`：修正 D6 之前关于 `.gitignore:60` 忽略 `docs/`、需 `git add -f` 的过时表述（顶部说明与 §5 第 8 条），改为 `.gitignore` 已不忽略 `docs/`、docs 正式跟踪（`.gitignore:54-56`，D6）；历史测量数据未改。
+- `BENCHMARK-METHODOLOGY.md`：同步修正同一过时说法（原第 7 行附近“docs/ 被 gitignore、克隆后不可见”），改为 D6 后 `docs/` 刻意跟踪；基准方法/数字未改。
+- 保留不改：`docs/first-principles-audit.md`（按本卡约束不修改；其中 D6 之前的 docs/ 忽略表述作为历史审查记录保留）、`docs/gigaxml-improvement-plan.md` 前文历史、`docs/wave-p1-p2-validation.md` 历史章节中“16 logical CPUs 待主会话确认”的标注（该差异已在本节确认并修正）。`tests/unit/test_public_api.py` 与 CI 注释中的旧说法不在本卡文档勘误范围内，留待后续治理清理。
+- **未补测 WS8**（按用户 2026-12-29 决策）；WS8 现有基准记录与 opt-in 实现保持不变。
+
+### 15.3 Part 3 — WS9 opt-in inspect 报告缓存（实现 + 隐私/基准记录）
+
+- **决策依据**：按用户 2026-12-29 决策，仅当 `docs/ws9-cache-evaluation.md` 五项条件全部满足才实现；缓存默认关闭，仅 `--cache`/`--cache-dir` 显式启用，未启用时输出、退出码与文件系统行为不变。
+- **实现提交**：`02e2d3c`（`feat: add opt-in inspect report cache (WS9)`）；新增 `src/gigaxml/inspection/cache.py`、扩展 `src/gigaxml/cli_pkg/inspect_cmd.py` 与 `src/gigaxml/cli.py`、新增 `tests/unit/test_inspect_cache.py` 与 `tests/integration/test_inspect_cache_cli.py`；有意更新 `tests/unit/test_cli_surface.py` 固定 CLI 表面表（新增 3 个 inspect flag）与 `tests/integration/test_inspection_architecture.py` 允许列表/参数化模块清单（加入 `cache`）。全部实现仅用标准库，未新增运行时依赖。
+- **CLI 与默认不变性**：`inspect --cache`、`inspect --cache-dir DIR`（隐含 `--cache`）、`inspect --clear-cache`（不接 source；与 source 组合退出 2）；空 `--cache-dir` 退出 2；stdin 与非普通文件跳过缓存并输出 stderr 警告；默认路径不调用缓存模块、不创建目录/文件；命中/未命中均无额外输出，`--json`、文本与 `--generate-config` 与未缓存运行逐字节一致。
+- **键/存储/并发/隐私**：内容寻址键 = source 字符串 + 流式 SHA-256 + 大小 + inspect 选项（`max_paths`/`max_depth`/`collect_values`/`value_sample_records`/`sample_bytes`/`sample_records`/`namespaces`）+ cache/report/tool 版本；报告以完整浮点精度往返；兄弟临时文件 + `Path.replace`（`with_name`，不使用 `tempfile`）、LRU 上限（默认 32 MiB / 256 条）、损坏/缺失回退、`--clear-cache` 仅删除 gigaxml 缓存匹配文件；POSIX 目录 0700/文件 0600，Windows 权限依赖用户私有目录 ACL；内容、位置、权限、保留/清理与残余风险详见 `docs/ws9-cache-implementation.md`。
+- **五项条件核对**：1 显式 opt-in/默认关闭（测试断言关闭时不创建文件且不调用默认目录）；2 内容寻址键与内容/选项/版本失效测试、输出字节一致；3 并发/损坏/锁/上限/清理测试；4 单元 + CLI 集成测试与 s100 cold/warm/uncached 基准；5 隐私审查文档。五项均满足。
+- **基准（s100，提交 `02e2d3c` 干净工作树，GROMACS 运行中，非安静口径）**：raw `docs/audit/ws9-cache-benchmark.json`；uncached 9.2499/9.2240s 中位 **9.2370s**；cold 7.9240/8.1838s 中位 **8.0539s**（本次运行期间系统负载由 71–77% 降至 55–60%，cold 与 uncached 的差异不作为加速结论）；warm 0.2550/0.2375/0.2328s 中位 **0.2375s**（相对 uncached **38.89x**）；纯 SHA-256 0.0674–0.0815s 中位 **0.0721s**；三种模式 stdout 均 10,035 B / sha256 `c8cf195cc85bf2c0620f24dcb94a6af772f03c621cfefe3f8cabae47c384265d` 完全一致；缓存条目 8,658 B（1 条）。
+- **验证**：缓存单元 + CLI 集成测试 49 passed in 3.57s；受影响定向套件 170 passed in 13.93s；`tests/unit tests/golden tests/security tests/web` 1015 passed, 1 skipped（`test_version` 在 HEAD 非 tag 时跳过）；完整 `tests/integration` 1285 passed, 7 warnings in 639.92s（7 个为既有 Qt drag 事件弃用警告）；`ruff check .`、`ruff format --check .`、`tools/check_comments.py`、`tools/ci_selfcheck.py shape/tracked/deps` 均通过。完整 integration 跑在实现代码上；其后仅对两个新测试文件做了 ruff 格式化与文档改动，无逻辑改动。
+- **文档**：`docs/ws9-cache-implementation.md`（设计/隐私/基准/验证）、`README.md` 增补 opt-in 用法、`docs/ws9-cache-evaluation.md` 顶部状态注记、`docs/audit/ws9-cache-benchmark.json`（干净提交重跑）；未修改默认 `src/` 行为或任何基准阈值。
+- **风险/留待主会话**：默认关闭故默认路径无行为变化；显式启用后才有磁盘/隐私面；跨平台 CI 未运行（Windows 锁文件/POSIX 模式以本机与模拟测试覆盖）；键包含 source 字符串，同内容文件移动路径会重新冷算；残余风险（同用户可读明文、缓存非完整性认证、原地同大小同 mtime 修改窗口、显式 world-readable cache-dir）已记录于实现文档。
+
+### 15.4 Part 4 — D7 编译型流式核心 1–2 周 spike（仅原型，不接产品）
+
+- **范围与约束**：按用户 2026-12-29 决策，D7 只做限时可行性 spike，不改变产品默认路径、`src/` 行为或任何基准阈值，不新增运行时依赖；原型完全隔离在 `spikes/native-extractor/`，报告为 `docs/rd-native-spike-report.md`，原始数据 `docs/audit/d7-native-spike-benchmark.json`。
+- **原型**：仅用 Rust 标准库（无 crate）的单一二进制，支持固定六字段审计配置（`docs/audit/configs/six_fields.yaml`）：记录 `/catalog/products/product`，字段 `id`（`@id`）、`type`（`@type`）、`name`、`category`、`price`（float）、`manufacturer/name`；`src/main.rs` 1,041 行；`cargo build --release --offline` 约 2s；release 二进制 225,792 B（sha256 `c8bc4708…`）。流式 `BufReader`/`BufWriter`（各 1 MiB）+ 复用缓冲；输出写兄弟临时文件成功后 rename（Windows 上非崩溃原子）；支持 `--source`/`--output`/`--record-path`/`--stats`。
+- **输出等价性**：s100 三次基准运行及 plateau 运行均输出 291,200 条记录（含表头 291,201 行）、18,928,233 B、sha256 `7a7e080d2eaa7fbeb68a7973be59fa9a4f3d9a9a052348e7c8ed9f61a05ffb0d`，与 `data/audit_out.csv` 逐字节一致（3/3）；s400 输出 1,164,800 条、76,215,553 B、sha256 `312ec55b542713c6e310071b54b0d81173361fc869e068f70f433a008c64b55c`，与 `data/audit_s400.csv` 一致；验证了表头、CRLF、字段顺序、嵌套 `manufacturer/name` 及 Python `str(float)` 格式（Rust Display 对 `1.0` 输出 `1`，原型在无小数点/指数时补 `.0`）。
+- **性能/内存（非安静环境：GROMACS 运行中，未为 D7 暂停任何进程；原生 harness 前后负载 62.6%/58.9%，WS9 窗口 55–77%；可用内存约 74.5 GiB）**：
+  - s100 原生 3 次：wall 0.4668/0.3675/0.4526s，中位 **0.4526s**；内部计时中位 0.4359s；吞吐中位 **668,062 rec/s**（范围 642,855–837,816）；峰值 **6,270,976 B（5.98 MiB）**，自读 `PeakWorkingSetSize` 与外部 2 ms 进程树采样一致。
+  - s100 Python `gigaxml extract` 2 次：7.6788/7.2858s，中位 **7.6788s**；进程树峰值 40,996,864 B（39.1 MiB），单进程峰值 36,724,736 B（35.0 MiB）；原生中位 wall 加速 **16.97x**，峰值约为 Python 进程树的 1/6.5。
+  - 内存平台期（原生各 1 次）：s10 10.5 MB → 0.0721s / 574,445 rec/s / 6,258,688 B；s100 105.5 MB → 0.3234s / 957,444 rec/s / 6,270,976 B；s400 423.0 MB → 1.5762s / 746,567 rec/s / 6,262,784 B。输入与记录数各增 40x，峰值波动 <0.3%（≤16 KiB），确认有界流式内存。
+  - 对照 D7 原型门槛：≥300k rec/s 达标（中位 668k，最低 643k，约 2.1–2.8x 余量）；≤35 MiB 达标（约 5.98 MiB，约 5.8x 余量）；输出字节/行数一致达标；错误语义在退出码与不产生输出文件上达标。
+- **错误语义（4 个夹具）**：缺失源文件、畸形 XML、记录路径不匹配、非法 float 四种情况下，原生与 Python 均退出 1 且不产生输出文件；stderr 文案不同（原生缺失文件含本地化 OS 错误；原生畸形 XML/路径/字段错误为自定义英文）。产品化前需稳定英文错误映射、结构化错误码与跨引擎错误夹具套件。
+- **构建链/打包评估**：当前产品为 Python 3.11–3.13 纯 Python 包 + 三个 PyInstaller GUI 产物（windows-latest、macos-15 arm64、ubuntu-22.04 x64），CI 未安装 Rust 也未构建原生二进制；接入原生后端需在 CI 增加 Rust 工具链与三平台目标构建、签名/公证/校验和/SBOM 更新、PyInstaller sidecar 打包（或 PyO3 扩展，但会新增 crate/maturin 依赖）、跨引擎 parity 测试、FFI/unsafe 与解析器安全审查、以及 Python+Rust 双实现长期维护。原型仅验证 Windows MSVC 构建与 `psapi`/`kernel32` FFI，Linux `/proc/self/status` 与 macOS fallback 未编译测试。
+- **Go/no-go 建议**：**技术 spike：GO**（原型四项技术门槛全部有裕量达成）；**产品接入 `--engine native`：当前 NO-GO**（不建议本周期接入：构建/签名/打包链成本高、CI 无 Rust、需双引擎 parity 与安全审查，而现有 Python 路径已满足 WS2/WS1/WS8 预算，且无原始吞吐为核心卖点的需求证据）。重新评审触发条件：原始吞吐成为核心卖点，或真实负载在 Python 路径超时/超内存且 opt-in 并行路径不适用；届时另立实现项目，本原型仅保留为参考，`src/` 不导入 `spikes/` 任何代码。
+- **能力边界/风险**：仅固定六字段配置；仅简单根锚定记录路径；仅 UTF-8，不支持 gzip/stdin、命名空间、`//`/`*`/谓词、DTD/实体声明、quarantine/on-error、checkpoint/resume、进度/UI；极端数量级 float 格式与 Python 指数阈值可能不同；错误文案不同；仅 Windows 测试且非安静环境；Python 基线仅 2 次；合成审计数据、无 fuzzing/安全审计；输出替换在 Windows 非崩溃原子；`spikes/` 不在产品测试/CI 内。
+- **验证与隔离**：`cargo build --release --offline` 通过；s100/s400 输出 sha 与行数核对通过；Part 4 只新增 `spikes/native-extractor/`（README、Cargo.toml、Cargo.lock、`.gitignore`、`src/main.rs`）、`docs/rd-native-spike-report.md`、`docs/audit/d7-native-spike-benchmark.json` 与本计划 §15.4；未修改 `src/`、默认 CLI、测试、阈值或依赖。Part 4 后再次运行 `ruff check .`、`ruff format --check .`、`tools/check_comments.py`、`tools/ci_selfcheck.py shape/tracked/deps` 应保持通过（见提交记录）。

@@ -1,0 +1,176 @@
+{
+  "note": "WS2 desktop quiet re-test: user-authorized temporary SIGSTOP of WSL gmx mdrun and SIGCONT afterwards; no other process stopped.",
+  "started_local": "2026-12-29T17:50:55",
+  "steps": [
+    {
+      "run": 1,
+      "out": "ws2-quiet-1.json",
+      "returncode": 0,
+      "stdout": "{\r\n  \"out\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\ws2-quiet-1.json\",\r\n  \"wall_seconds\": 8.886,\r\n  \"exit_code\": 0,\r\n  \"load_assessment\": {\r\n    \"quiet_environment\": false,\r\n    \"criterion\": \"median pre-run and during-run system CPU% < 15 and max during-run < 25\",\r\n    \"pre_run_median_cpu_percent\": 13.6,\r\n    \"during_run_median_cpu_percent\": 25.4\r\n  }\r\n}\r\n",
+      "stderr": ""
+    },
+    {
+      "run": 2,
+      "out": "ws2-quiet-2.json",
+      "returncode": 0,
+      "stdout": "{\r\n  \"out\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\ws2-quiet-2.json\",\r\n  \"wall_seconds\": 9.453,\r\n  \"exit_code\": 0,\r\n  \"load_assessment\": {\r\n    \"quiet_environment\": false,\r\n    \"criterion\": \"median pre-run and during-run system CPU% < 15 and max during-run < 25\",\r\n    \"pre_run_median_cpu_percent\": 31.8,\r\n    \"during_run_median_cpu_percent\": 34.8\r\n  }\r\n}\r\n",
+      "stderr": ""
+    },
+    {
+      "run": 3,
+      "out": "ws2-quiet-3.json",
+      "returncode": 0,
+      "stdout": "{\r\n  \"out\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\ws2-quiet-3.json\",\r\n  \"wall_seconds\": 8.869,\r\n  \"exit_code\": 0,\r\n  \"load_assessment\": {\r\n    \"quiet_environment\": false,\r\n    \"criterion\": \"median pre-run and during-run system CPU% < 15 and max during-run < 25\",\r\n    \"pre_run_median_cpu_percent\": 13.6,\r\n    \"during_run_median_cpu_percent\": 27.0\r\n  }\r\n}\r\n",
+      "stderr": ""
+    }
+  ],
+  "gmx_pids": [
+    5808
+  ],
+  "gmx_before_pause": [
+    "PID S %CPU COMMAND\n   5808 R 1368 /root/miniforge3/envs/s155-gmx/bin.AVX2_256/gmx mdrun -deffnm prod -s prod.tpr -cpi test.cpt -noappend -nb gpu -pme gpu -bonded gpu -ntmpi 1 -ntomp 16 -pin off -px pullx_prod.xvg -pf pullf_prod.xvg"
+  ],
+  "load_before_pause_cpu_percent": [
+    69.9,
+    62.9,
+    64.1
+  ],
+  "available_before_pause_gib": 71.52,
+  "paused_local": "2026-12-29T17:50:58",
+  "gmx_while_paused": [
+    "PID S %CPU COMMAND\n   5808 T 1361 /root/miniforge3/envs/s155-gmx/bin.AVX2_256/gmx mdrun -deffnm prod -s prod.tpr -cpi test.cpt -noappend -nb gpu -pme gpu -bonded gpu -ntmpi 1 -ntomp 16 -pin off -px pullx_prod.xvg -pf pullf_prod.xvg"
+  ],
+  "load_while_paused_cpu_percent": [
+    3.7,
+    5.2,
+    33.6,
+    11.0
+  ],
+  "available_while_paused_gib": 72.01,
+  "load_after_resume_cpu_percent": [
+    62.8,
+    67.0,
+    68.4,
+    63.6
+  ],
+  "available_after_resume_gib": 71.68,
+  "paused_seconds": 69.2,
+  "resumed_local": "2026-12-29T17:52:07",
+  "gmx_after_resume": [
+    "PID S %CPU COMMAND\n   5808 R 1333 /root/miniforge3/envs/s155-gmx/bin.AVX2_256/gmx mdrun -deffnm prod -s prod.tpr -cpi test.cpt -noappend -nb gpu -pme gpu -bonded gpu -ntmpi 1 -ntomp 16 -pin off -px pullx_prod.xvg -pf pullf_prod.xvg"
+  ],
+  "summary": {
+    "baseline_desktop_json": {
+      "workflow_sum_seconds": 35.168,
+      "inspect_invocations": 4
+    },
+    "target": {
+      "workflow_sum_seconds_lte": 10.0,
+      "inspect_invocations": 1
+    },
+    "runs": [
+      {
+        "run": 1,
+        "file": "ws2-quiet-1.json",
+        "harness_wall_seconds": 8.886,
+        "structure_analyze_seconds": 7.779,
+        "execution_probe_seconds": 0.0,
+        "execution_total": 291200,
+        "structure_example_chain_seconds": 0.295,
+        "fields_regenerate_infer_types_seconds": 0.391,
+        "desktop_workflow_sum_seconds": 8.465,
+        "workflow_wall_seconds": 8.471,
+        "inspect_invocation_count": 1,
+        "sample_invocation_count": 2,
+        "total_cli_invocation_count": 3,
+        "pre_run_median_cpu_percent": 13.6,
+        "during_run_median_cpu_percent": 25.4,
+        "during_run_max_cpu_percent": 33.9,
+        "during_run_min_available_gib": 71.42,
+        "quiet_environment_flag": false,
+        "pre_run_top_processes": [
+          "System Idle Process",
+          "python.exe",
+          "msedge.exe",
+          "System",
+          "AsusFanControlService.exe",
+          "vmmemWSL"
+        ]
+      },
+      {
+        "run": 2,
+        "file": "ws2-quiet-2.json",
+        "harness_wall_seconds": 9.453,
+        "structure_analyze_seconds": 8.424,
+        "execution_probe_seconds": 0.0,
+        "execution_total": 291200,
+        "structure_example_chain_seconds": 0.293,
+        "fields_regenerate_infer_types_seconds": 0.328,
+        "desktop_workflow_sum_seconds": 9.045,
+        "workflow_wall_seconds": 9.049,
+        "inspect_invocation_count": 1,
+        "sample_invocation_count": 2,
+        "total_cli_invocation_count": 3,
+        "pre_run_median_cpu_percent": 31.8,
+        "during_run_median_cpu_percent": 34.8,
+        "during_run_max_cpu_percent": 44.4,
+        "during_run_min_available_gib": 71.15,
+        "quiet_environment_flag": false,
+        "pre_run_top_processes": [
+          "System Idle Process",
+          "wpp.exe",
+          "wpscloudsvr.exe",
+          "nvcontainer.exe",
+          "MsMpEng.exe",
+          "claude.exe"
+        ]
+      },
+      {
+        "run": 3,
+        "file": "ws2-quiet-3.json",
+        "harness_wall_seconds": 8.869,
+        "structure_analyze_seconds": 7.855,
+        "execution_probe_seconds": 0.0,
+        "execution_total": 291200,
+        "structure_example_chain_seconds": 0.294,
+        "fields_regenerate_infer_types_seconds": 0.329,
+        "desktop_workflow_sum_seconds": 8.478,
+        "workflow_wall_seconds": 8.481,
+        "inspect_invocation_count": 1,
+        "sample_invocation_count": 2,
+        "total_cli_invocation_count": 3,
+        "pre_run_median_cpu_percent": 13.6,
+        "during_run_median_cpu_percent": 27.0,
+        "during_run_max_cpu_percent": 43.0,
+        "during_run_min_available_gib": 71.1,
+        "quiet_environment_flag": false,
+        "pre_run_top_processes": [
+          "System Idle Process",
+          "wpscloudsvr.exe",
+          "python.exe",
+          "msedge.exe",
+          "System",
+          "MsMpEng.exe"
+        ]
+      }
+    ],
+    "median": {
+      "structure_analyze_seconds": 7.855,
+      "execution_probe_seconds": 0.0,
+      "structure_example_chain_seconds": 0.294,
+      "fields_regenerate_infer_types_seconds": 0.329,
+      "desktop_workflow_sum_seconds": 8.478,
+      "workflow_wall_seconds": 8.481,
+      "harness_wall_seconds": 8.886
+    },
+    "speedup_vs_baseline_sum": 4.15,
+    "inspect_invocation_count_all_runs": [
+      1
+    ],
+    "sample_invocation_count_all_runs": [
+      2
+    ],
+    "conclusion": "WS2 gate met: desktop workflow sum 8.465/9.045/8.478s (median 8.478s) <= 10s target; 1 full inspect per run (was 4); sample children 2 per run.",
+    "residual_load_note": "GROMACS gmx mdrun PID 5808 was confirmed SIGSTOPped (state T) for the whole measurement window and resumed afterwards (state R, ~1335% CPU). The harness quiet_environment flag is false because unrelated processes not covered by the authorization (MsMpEng, WPS, Edge, other agent sessions) kept system CPU at 13.6-34.8% median during the runs; they were not stopped. All three runs still met the <=10s gate under that residual load."
+  }
+}

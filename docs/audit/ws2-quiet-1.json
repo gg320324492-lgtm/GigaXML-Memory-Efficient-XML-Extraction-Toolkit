@@ -1,0 +1,592 @@
+{
+  "label": "WS2 desktop workflow (s100, quiet run 1, Qt offscreen)",
+  "command": [
+    "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe",
+    "C:\\Users\\pc\\.capy\\work\\ws2_desktop_counted.py",
+    "--data-dir",
+    "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data",
+    "--source",
+    "s100.xml"
+  ],
+  "priority_mode": "high",
+  "environment": {
+    "timestamp_local": "2026-12-29T17:51:15+0800",
+    "hostname": "DESKTOP-BJJHSDF",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_executable": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe",
+    "python_version": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "cpu_logical": 32,
+    "cpu_physical": 16,
+    "ram_total_gib": 125.64,
+    "psutil": "7.2.2",
+    "cwd": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit",
+    "pythonpath": "C:\\Users\\pc\\.capy\\worktrees\\jam_01MB0K10Z7R10AWKNYGVQMNQ79\\gigaxml-memory-efficient-xml-extraction-toolkit\\src",
+    "lxml": "6.2.1",
+    "pyarrow": "27.0.0",
+    "PySide6": "6.12.1",
+    "git_head": "4406b323904ef917a3fb865ddfef68fbcaec3c4e",
+    "git_branch": "feat/followup-decisions-2026-12-29",
+    "git_subject": "Merge branch 'docs/quiet-revalidation-2026-12-29'",
+    "data_path": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+    "data_size_bytes": 105544518,
+    "data_sha256": "c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4"
+  },
+  "pre_run": {
+    "cpu_percent": {
+      "count": 3,
+      "min": 7.4,
+      "median": 13.6,
+      "max": 23.0,
+      "mean": 14.7,
+      "samples": [
+        23.0,
+        13.6,
+        7.4
+      ]
+    },
+    "available_memory": {
+      "count": 3,
+      "min_gib": 71.95,
+      "median_gib": 71.96,
+      "max_gib": 72.04,
+      "samples_gib": [
+        71.95,
+        72.04,
+        71.96
+      ]
+    },
+    "top_processes": [
+      {
+        "pid": 0,
+        "name": "System Idle Process",
+        "cpu_percent": 2918.7,
+        "cmdline": ""
+      },
+      {
+        "pid": 17784,
+        "name": "python.exe",
+        "cpu_percent": 100.0,
+        "cmdline": "E:\\LabCairn\\.local\\uv-python\\cpython-3.12-windows-x86_64-none\\python.exe -m mypy --strict ."
+      },
+      {
+        "pid": 61736,
+        "name": "msedge.exe",
+        "cpu_percent": 27.7,
+        "cmdline": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe --type=renderer --pdf-upsell-enabled --disable-gpu-compositing --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1.75 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=326 --ssd-skip-r"
+      },
+      {
+        "pid": 4,
+        "name": "System",
+        "cpu_percent": 18.5,
+        "cmdline": ""
+      },
+      {
+        "pid": 7080,
+        "name": "AsusFanControlService.exe",
+        "cpu_percent": 18.5,
+        "cmdline": "C:\\Program Files (x86)\\ASUS\\AsusFanControlService\\2.05.06\\AsusFanControlService.exe"
+      },
+      {
+        "pid": 35180,
+        "name": "vmmemWSL",
+        "cpu_percent": 18.5,
+        "cmdline": ""
+      },
+      {
+        "pid": 15380,
+        "name": "asus_framework.exe",
+        "cpu_percent": 13.8,
+        "cmdline": "C:\\Program Files (x86)\\ASUS\\ArmouryDevice\\asus_framework.exe --type=utility --utility-sub-type=node.mojom.NodeService --lang=en-US --service-sandbox-type=none --user-data-dir=C:\\Users\\pc\\AppData\\Roaming\\asus_framework --field-trial-handle=2780,i,15931995843219822689,18315695306521043770,262144 --ena"
+      },
+      {
+        "pid": 1284,
+        "name": "com.docker.backend.exe",
+        "cpu_percent": 12.3,
+        "cmdline": "C:\\Program Files\\Docker\\Docker\\resources\\com.docker.backend.exe services"
+      },
+      {
+        "pid": 7392,
+        "name": "MsMpEng.exe",
+        "cpu_percent": 9.2,
+        "cmdline": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26110.10-0\\MsMpEng.exe"
+      },
+      {
+        "pid": 39892,
+        "name": "Antigravity.exe",
+        "cpu_percent": 6.2,
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\antigravity\\Antigravity.exe --type=renderer --user-data-dir=C:\\Users\\pc\\AppData\\Roaming\\Antigravity --standard-schemes=plugin,agy-favicon,agy-browser-stream,agy-mcp-app --secure-schemes=plugin,agy-favicon,agy-browser-stream,agy-mcp-app --cors-schemes=plugin --fetch"
+      },
+      {
+        "pid": 44024,
+        "name": "msedge.exe",
+        "cpu_percent": 6.2,
+        "cmdline": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe --type=renderer --pdf-upsell-enabled --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1.75 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=21 --ssd-skip-read-main-dll --launch-time-"
+      },
+      {
+        "pid": 3060,
+        "name": "dwm.exe",
+        "cpu_percent": 4.6,
+        "cmdline": "dwm.exe"
+      }
+    ]
+  },
+  "during_run": {
+    "wall_seconds": 8.886,
+    "exit_code": 0,
+    "system_cpu_percent": {
+      "count": 9,
+      "min": 0.0,
+      "median": 25.4,
+      "max": 33.9,
+      "mean": 21.7,
+      "samples": [
+        0.0,
+        25.6,
+        17.7,
+        22.3,
+        25.4,
+        33.9,
+        26.9,
+        17.7,
+        26.2
+      ]
+    },
+    "available_memory": {
+      "count": 9,
+      "min_gib": 71.42,
+      "median_gib": 71.93,
+      "max_gib": 72.47,
+      "samples_gib": [
+        71.42,
+        71.45,
+        71.44,
+        71.45,
+        72.47,
+        72.34,
+        72.32,
+        72.28,
+        71.93
+      ]
+    },
+    "samples": [
+      {
+        "t_rel_s": 1.01,
+        "system_cpu_percent": 0.0,
+        "available_gib": 71.42,
+        "used_percent": 43.2,
+        "benchmark_tree_rss_mb": 109.2,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 58616,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55876,
+            "name": "python.exe",
+            "rss_mb": 75.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4876,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36432,
+            "name": "python.exe",
+            "rss_mb": 25.2,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 2.0,
+        "system_cpu_percent": 25.6,
+        "available_gib": 71.45,
+        "used_percent": 43.1,
+        "benchmark_tree_rss_mb": 109.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 58616,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55876,
+            "name": "python.exe",
+            "rss_mb": 75.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4876,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36432,
+            "name": "python.exe",
+            "rss_mb": 25.5,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 3.04,
+        "system_cpu_percent": 17.7,
+        "available_gib": 71.44,
+        "used_percent": 43.1,
+        "benchmark_tree_rss_mb": 109.6,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 58616,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55876,
+            "name": "python.exe",
+            "rss_mb": 75.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4876,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36432,
+            "name": "python.exe",
+            "rss_mb": 25.6,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 4.02,
+        "system_cpu_percent": 22.3,
+        "available_gib": 71.45,
+        "used_percent": 43.1,
+        "benchmark_tree_rss_mb": 109.2,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 58616,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55876,
+            "name": "python.exe",
+            "rss_mb": 75.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4876,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36432,
+            "name": "python.exe",
+            "rss_mb": 25.2,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 5.02,
+        "system_cpu_percent": 25.4,
+        "available_gib": 72.47,
+        "used_percent": 42.3,
+        "benchmark_tree_rss_mb": 109.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 58616,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55876,
+            "name": "python.exe",
+            "rss_mb": 75.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4876,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36432,
+            "name": "python.exe",
+            "rss_mb": 25.5,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 6.0,
+        "system_cpu_percent": 33.9,
+        "available_gib": 72.34,
+        "used_percent": 42.4,
+        "benchmark_tree_rss_mb": 109.3,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 58616,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55876,
+            "name": "python.exe",
+            "rss_mb": 75.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4876,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36432,
+            "name": "python.exe",
+            "rss_mb": 25.3,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 7.0,
+        "system_cpu_percent": 26.9,
+        "available_gib": 72.32,
+        "used_percent": 42.4,
+        "benchmark_tree_rss_mb": 109.7,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 58616,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55876,
+            "name": "python.exe",
+            "rss_mb": 75.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4876,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36432,
+            "name": "python.exe",
+            "rss_mb": 25.7,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 8.0,
+        "system_cpu_percent": 17.7,
+        "available_gib": 72.28,
+        "used_percent": 42.5,
+        "benchmark_tree_rss_mb": 109.5,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": [
+          {
+            "pid": 58616,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 55876,
+            "name": "python.exe",
+            "rss_mb": 75.4,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 4876,
+            "name": "python.exe",
+            "rss_mb": 4.3,
+            "cpu_percent": 0.0
+          },
+          {
+            "pid": 36432,
+            "name": "python.exe",
+            "rss_mb": 25.5,
+            "cpu_percent": 0.0
+          }
+        ]
+      },
+      {
+        "t_rel_s": 8.88,
+        "system_cpu_percent": 26.2,
+        "available_gib": 71.93,
+        "used_percent": 42.8,
+        "benchmark_tree_rss_mb": 0.0,
+        "benchmark_tree_cpu_percent": 0.0,
+        "processes": []
+      }
+    ],
+    "observed_children": [
+      {
+        "pid": 55876,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe C:\\Users\\pc\\.capy\\work\\ws2_desktop_counted.py --data-dir E:\\Openoutland.com\\_env\\gigaxml-revamp\\data --source s100.xml",
+        "first_seen_rel_s": 0.03,
+        "last_seen_rel_s": 8.73,
+        "samples": 33
+      },
+      {
+        "pid": 4876,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --json",
+        "first_seen_rel_s": 0.57,
+        "last_seen_rel_s": 7.89,
+        "samples": 28
+      },
+      {
+        "pid": 36432,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m gigaxml.cli inspect E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml --json",
+        "first_seen_rel_s": 0.57,
+        "last_seen_rel_s": 7.89,
+        "samples": 28
+      },
+      {
+        "pid": 42044,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli sample E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml -c E:\\labcairn-local\\tmp\\gigaxml-examples-wl50of2e\\config.yaml -n 1 -o E:\\labcairn-local\\tmp\\gigaxml-examples-wl50of2e\\sample.csv",
+        "first_seen_rel_s": 8.16,
+        "last_seen_rel_s": 8.16,
+        "samples": 1
+      },
+      {
+        "pid": 21952,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m gigaxml.cli sample E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml -c E:\\labcairn-local\\tmp\\gigaxml-examples-wl50of2e\\config.yaml -n 1 -o E:\\labcairn-local\\tmp\\gigaxml-examples-wl50of2e\\sample.csv",
+        "first_seen_rel_s": 8.16,
+        "last_seen_rel_s": 8.16,
+        "samples": 1
+      },
+      {
+        "pid": 59796,
+        "name": "python.exe",
+        "cmdline": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\.venv-revamp\\Scripts\\python.exe -m gigaxml.cli sample E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml -c E:\\labcairn-local\\tmp\\gigaxml-generate-2rbiie0c\\config.yaml -n 200 -o E:\\labcairn-local\\tmp\\gigaxml-generate-2rbiie0c\\sample.csv",
+        "first_seen_rel_s": 8.73,
+        "last_seen_rel_s": 8.73,
+        "samples": 1
+      },
+      {
+        "pid": 53968,
+        "name": "python.exe",
+        "cmdline": "C:\\Users\\pc\\AppData\\Local\\Programs\\Python\\Python312\\python.exe -m gigaxml.cli sample E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml -c E:\\labcairn-local\\tmp\\gigaxml-generate-2rbiie0c\\config.yaml -n 200 -o E:\\labcairn-local\\tmp\\gigaxml-generate-2rbiie0c\\sample.csv",
+        "first_seen_rel_s": 8.73,
+        "last_seen_rel_s": 8.73,
+        "samples": 1
+      }
+    ]
+  },
+  "stdout_text": "{\n  \"source\": \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n  \"record_path\": \"/catalog/products/product\",\n  \"document_open_seconds\": 0.006,\n  \"document_opened\": true,\n  \"structure_analyze\": {\n    \"seconds\": 7.779,\n    \"candidates\": 5,\n    \"paths\": 18\n  },\n  \"execution_probe\": {\n    \"seconds\": 0.0,\n    \"total\": 291200,\n    \"probe_child_started\": false,\n    \"report_shared\": true\n  },\n  \"selected_candidate_row\": 3,\n  \"structure_example_chain\": {\n    \"seconds\": 0.295,\n    \"has_values\": true,\n    \"failure\": \"\"\n  },\n  \"fields_regenerate_infer_types\": {\n    \"seconds\": 0.391,\n    \"message\": \"this is a config the CLI accepts — 7 fields · types inferred from 200 sampled records\",\n    \"ok\": true,\n    \"report_shared\": true\n  },\n  \"execution_total_after_selection\": 291200,\n  \"desktop_workflow_sum_seconds\": 8.465,\n  \"workflow_wall_seconds\": 8.471,\n  \"cli_invocations\": [\n    {\n      \"argv\": [\n        \"inspect\",\n        \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"--json\"\n      ],\n      \"subcommand\": \"inspect\"\n    },\n    {\n      \"argv\": [\n        \"sample\",\n        \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"-c\",\n        \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-examples-wl50of2e\\\\config.yaml\",\n        \"-n\",\n        \"1\",\n        \"-o\",\n        \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-examples-wl50of2e\\\\sample.csv\"\n      ],\n      \"subcommand\": \"sample\"\n    },\n    {\n      \"argv\": [\n        \"sample\",\n        \"E:\\\\Openoutland.com\\\\_env\\\\gigaxml-revamp\\\\data\\\\s100.xml\",\n        \"-c\",\n        \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-generate-2rbiie0c\\\\config.yaml\",\n        \"-n\",\n        \"200\",\n        \"-o\",\n        \"E:\\\\labcairn-local\\\\tmp\\\\gigaxml-generate-2rbiie0c\\\\sample.csv\"\n      ],\n      \"subcommand\": \"sample\"\n    }\n  ],\n  \"inspect_invocation_count\": 1,\n  \"sample_invocation_count\": 2,\n  \"total_cli_invocation_count\": 3\n}\n",
+  "stderr_text": "",
+  "result": {
+    "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+    "record_path": "/catalog/products/product",
+    "document_open_seconds": 0.006,
+    "document_opened": true,
+    "structure_analyze": {
+      "seconds": 7.779,
+      "candidates": 5,
+      "paths": 18
+    },
+    "execution_probe": {
+      "seconds": 0.0,
+      "total": 291200,
+      "probe_child_started": false,
+      "report_shared": true
+    },
+    "selected_candidate_row": 3,
+    "structure_example_chain": {
+      "seconds": 0.295,
+      "has_values": true,
+      "failure": ""
+    },
+    "fields_regenerate_infer_types": {
+      "seconds": 0.391,
+      "message": "this is a config the CLI accepts — 7 fields · types inferred from 200 sampled records",
+      "ok": true,
+      "report_shared": true
+    },
+    "execution_total_after_selection": 291200,
+    "desktop_workflow_sum_seconds": 8.465,
+    "workflow_wall_seconds": 8.471,
+    "cli_invocations": [
+      {
+        "argv": [
+          "inspect",
+          "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "--json"
+        ],
+        "subcommand": "inspect"
+      },
+      {
+        "argv": [
+          "sample",
+          "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "-c",
+          "E:\\labcairn-local\\tmp\\gigaxml-examples-wl50of2e\\config.yaml",
+          "-n",
+          "1",
+          "-o",
+          "E:\\labcairn-local\\tmp\\gigaxml-examples-wl50of2e\\sample.csv"
+        ],
+        "subcommand": "sample"
+      },
+      {
+        "argv": [
+          "sample",
+          "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s100.xml",
+          "-c",
+          "E:\\labcairn-local\\tmp\\gigaxml-generate-2rbiie0c\\config.yaml",
+          "-n",
+          "200",
+          "-o",
+          "E:\\labcairn-local\\tmp\\gigaxml-generate-2rbiie0c\\sample.csv"
+        ],
+        "subcommand": "sample"
+      }
+    ],
+    "inspect_invocation_count": 1,
+    "sample_invocation_count": 2,
+    "total_cli_invocation_count": 3
+  },
+  "load_assessment": {
+    "quiet_environment": false,
+    "criterion": "median pre-run and during-run system CPU% < 15 and max during-run < 25",
+    "pre_run_median_cpu_percent": 13.6,
+    "during_run_median_cpu_percent": 25.4
+  }
+}
