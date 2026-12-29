@@ -742,3 +742,16 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 - **范围**：WS10-A 将 `gigaxml.web` 与 `gigaxml.gui` 解耦；共享 Qt-free 模块（`cli_process`、`progress`、`run_state`、`sampling`、`settings`、`document_info`、`job_history`、`recent_files`、`saved_configs`，以及因 `document_info` 依赖而一并迁出的 `i18n`）迁至 `gigaxml.workbench`。桌面 GUI 内部改用规范 workbench 路径；`gigaxml.gui.*` 保留兼容 shim（`run_state` 用代理模块保留 `__file__` 与属性写透）。web 不再导入 `gigaxml.gui`。
 - **提交/合并**：分支 `feat/ws10a-web-decouple-gui`（基线 `9f6b5f7`）提交 `6228985`（重构）与 `0ec025d`（架构守卫测试）；已合并并推送到 `origin/main`，`main` 与 `origin/main` 均为 `0ec025d`。
 - **验证**：完整 CI 测试集 `2354 passed, 1 skipped`；`ruff check .`、`ruff format --check .`、`tools/check_comments.py`、`tools/ci_selfcheck.py shape/tracked/deps` 通过；屏蔽 PySide6 后 `import gigaxml.web.server` 成功且不加载 `gigaxml.gui`。
+
+## 16. 后续决策记录（2026-12-29）
+
+本节记录用户对审查遗留 6 项决策的选择。除第 6 项按选择执行低优先清理外，其余均为保持现状/接受结论，不改产品代码、门槛或默认行为。
+
+| # | 决策项 | 用户决定 | 记录/执行 |
+|---|---|---|---|
+| 1 | WS10 使用数据 | **不引入遥测**：保持零遥测现状，继续维护双端，不做使用数据收集 | 无代码/配置变更；双端继续维护，不收集桌面/安装器使用数据 |
+| 2 | WS6 性能结论 | **接受「部分达标/边界」结论**：保留记录，不改门槛，不再投入微优化 | 保留 §14.2 WS6 记录与 `docs/wave-p1-p2-validation.md`；不调整 writer 门槛 |
+| 3 | D7 原生核心 | **保持 NO-GO/观察点**：原型仅作参考，不接产品，仅在触发条件出现时重新评审 | 保持 §15.4 结论；`spikes/native-extractor/` 仅作原型，`src/` 不导入；不新增 `--engine native` |
+| 4 | WS8 并行抽取 | **保持跳过安静复测**：沿用现有 WS8 基准记录，不再复测 | 沿用 `docs/ws8-parallel-benchmark.md` 与现有 opt-in `--workers N`；不追加安静复测 |
+| 5 | 测试套件耗时 | **暂缓，不投入**：维持现状，等 CI 成本或开发节奏成为问题时再评估 | 不拆分/裁剪测试套件，不改 CI 测试目录；后续仅在触发条件出现时评估 |
+| 6 | 低优先清理（assets 小图标与历史 audit JSON） | **两者都清理**：同时移除未引用小图标和重复历史 audit JSON，并更新相关脚本与文档 | 见同分支清理提交：删除 `assets/gigaxml-{16,32,64,128,256,512}.png`，保留 `gigaxml.png`/`gigaxml-1024.png`/`.ico`/`.icns`，更新 `tools/make_icon.py`；删除 `docs/audit/optimized-{1,2,3,rn-1,rn-2}.json`，保留 `optimized.json`，更新 `docs/audit/README.md` 与 `docs/first-principles-audit.md` 引用 |
