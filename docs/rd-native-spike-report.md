@@ -7,7 +7,7 @@ measurements: `docs/audit/d7-native-spike-benchmark.json`. Plan record: §15.4 o
 
 Recommendation in one line: **technical feasibility GO as a spike; product
 integration of an opt-in `--engine native` is NO-GO for now** (see
-[Go/no-go recommendation](#gonogo-recommendation)).
+[Go/no-go recommendation](#gono-go-recommendation)).
 
 ## Prototype
 
