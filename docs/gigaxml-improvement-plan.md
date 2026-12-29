@@ -667,3 +667,31 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 ---
 
 **计划维护**：每完成一个波次，由主指挥在本文档「状态表」更新实际数字、偏差、未决事项与下一步；所有数字必须可追溯至 `docs/audit/` 的原始 JSON 或新产生的基准记录。
+
+---
+
+## 15. 后续决策与执行记录（2026-12-29）
+
+本节记录用户在 2026-12-29 决策弹框中确认的 4 项遗留跟进工作。全部工作位于独立分支
+`feat/followup-decisions-2026-12-29`（基线 `main` @ `4406b32`），按 Part 1→4 顺序提交，
+不合并到主会话分支，完成后由主会话审查。本节只追加记录，不修改前文历史目标、阈值、审查报告或 D1–D7 决策。
+
+### 15.1 Part 1 — WS2 桌面流程安静窗口复测（关闭 §14.3 遗留项 7）
+
+- **环境/方法**：Windows 11 x86_64，16 物理 / 32 逻辑核，125.64 GiB RAM，Python 3.12.10，lxml 6.2.1，PySide6 6.12.1；`PYTHONPATH=<worktree>/src`、`QT_QPA_PLATFORM=offscreen`、数据 `s100.xml`（105,544,518 B，sha `c2ca01aa…`）。原 `docs/audit/measure_desktop.py` 未修改（其在 WS2 后仍按面板隔离驱动 Execution，缺少共享 report 会等待 120s 超时）；改用等价临时脚本驱动真实 `MainWindow` 流程：打开文档 → Structure 分析（唯一一次全量 inspect）→ 选中候选（示例值 `sample -n 1`）→ Fields 从候选重生成（`--infer-types`，200 条有界 `sample`）→ Execution 从共享 report 取总数，并包裹 `CliProcess.start` 统计所有 CLI 子进程。
+- **GROMACS 暂停与恢复（用户授权）**：暂停 WSL Ubuntu-24.04 内 `gmx mdrun`（PID 5808，`SIGSTOP` 于 17:50:58 local，期间状态 `T`；`SIGCONT` 于 17:52:01 local，`paused_seconds=69.2s`）。暂停前负载 69.9/62.9/64.1%（中位 64.1），暂停后 3.7/5.2/33.6/11.0%（中位 8.1），可用内存 71.52→72.01 GiB；恢复后状态 `R`、约 1,335% CPU，负载 62.8/67.0/68.4/63.6%（中位 65.3），可用内存 71.68 GiB。未停止其他用户进程。
+- **残余负载说明**：GROMACS 已确认暂停，但未获授权停止的其他进程（MsMpEng、WPS、Edge、其他 agent 会话）使三次 run 的 pre-run 中位为 13.6/31.8/13.6%、during-run 中位为 25.4/34.8/27.0%（最大 44.4%），harness `quiet_environment=false`；因此口径为「GROMACS 暂停 + 已记录残余负载」，非严格空闲机器。
+- **结果（3 次，s100）**：
+
+| 步骤 | 基线 `desktop.json` | Run 1 | Run 2 | Run 3 | 中位 | 相对基线 |
+|---|---:|---:|---:|---:|---:|---:|
+| Execution 总数探针 | 7.513s（全量 inspect） | 0.000s | 0.000s | 0.000s | **0.000s** | 无子进程，总数 291,200 来自共享 report |
+| Structure 分析 | 7.416s（全量 inspect） | 7.779s | 8.424s | 7.855s | **7.855s** | 唯一一次全量 inspect（+0.439s，残余负载） |
+| 示例值链 | 8.028s（inspect + sample） | 0.295s | 0.293s | 0.294s | **0.294s** | 仅 `sample -n 1` |
+| Fields 重生成（`--infer-types`） | 12.211s（全量 inspect + 采样） | 0.391s | 0.328s | 0.329s | **0.329s** | 仅 200 条有界 `sample` |
+| **流程合计** | **35.168s** | **8.465s** | **9.045s** | **8.478s** | **8.478s** | **-26.690s（4.15x）** |
+| 全量 inspect 次数 | 4 | 1 | 1 | 1 | **1** | 4→1 |
+| sample 次数 / CLI 子进程总数 | -- | 2 / 3 | 2 / 3 | 2 / 3 | **2 / 3** | -- |
+
+- **结论**：三次均满足 WS2 门禁（流程 ≤10s、全量 inspect=1）；中位 8.478s 达成 ~8s 期望（Run 2 为 9.045s，受残余负载影响）。输出/候选/示例值/Fields 校验均正常；未调整门槛或产品代码。原始记录：`docs/audit/ws2-quiet-1.json`、`ws2-quiet-2.json`、`ws2-quiet-3.json`、`ws2-quiet-window.json`；详细记录见 `docs/wave-p1-p2-validation.md`「WS2 desktop quiet re-test (2026-12-29)」。
+- **关闭遗留项**：§14.3 遗留项 7（WS2 `measure_desktop.py` 安静环境复测未包含）由本节关闭（历史条目保留不改）。

@@ -311,3 +311,81 @@ to SMT/memory contention from the 16-thread GROMACS job).
 | WS6 writer-only >=0.2-0.4s estimate | **Partially met / borderline** (formats single: -0.237 / -0.246 / -0.229s; 3-repeat median: -0.150 / -0.141 / -0.266s; Parquet meets, CSV/JSONL slightly below 0.2s on the median) |
 
 No product code or thresholds were changed by this re-test.
+
+---
+
+## WS2 desktop quiet re-test (2026-12-29) — WS2 桌面流程安静窗口复测
+
+This section records the WS2 desktop-workflow re-test requested in the
+2026-12-29 follow-up card. It is appended to the history above and does not
+change earlier numbers or thresholds.
+
+### Environment and method
+
+- Windows 11 x86_64, 16 physical / 32 logical CPUs, 125.64 GiB RAM, Python
+  3.12.10, lxml 6.2.1, PySide6 6.12.1, psutil 7.2.2.
+- Worktree branch `feat/followup-decisions-2026-12-29` based on `main` @
+  `4406b32`; interpreter
+  `E:/Openoutland.com/_env/gigaxml-revamp/.venv-revamp/Scripts/python.exe` with
+  `PYTHONPATH=<worktree>/src`; `QT_QPA_PLATFORM=offscreen`.
+- Data: `E:/Openoutland.com/_env/gigaxml-revamp/data/s100.xml`
+  (105,544,518 bytes, sha256
+  `c2ca01aa9da30724ec30da95f0045e0139b10b6eed90be73855db78596f8d6b4`).
+- The original `docs/audit/measure_desktop.py` drives the three panels in
+  isolation and was **not modified**. After WS2 the Execution panel no longer
+  starts an `inspect` child without a shared report (`_probe_total` only reads
+  the shared report), so the isolated script would wait for its 120 s timeout
+  on `execution.total()`. An equivalent scratch harness
+  (`~/.capy/work/ws2_desktop_counted.py`) therefore drives the real
+  `MainWindow` wiring: document open -> Structure analyze (the single full
+  inspect) -> select `/catalog/products/product` (example-values sample) ->
+  Fields regenerate from candidate with `--infer-types` (bounded 200-record
+  sample) -> Execution total from the shared report. It wraps
+  `CliProcess.start` to count every CLI child and records per-step times.
+
+### Quiet window: GROMACS pause and load samples
+
+With the user's explicit authorization, the WSL GROMACS process (`gmx mdrun`,
+PID 5808 in the Ubuntu-24.04 distro, state `R`, ~1,368% CPU) was paused with
+`SIGSTOP` at 17:50:58 local and resumed with `SIGCONT` at 17:52:01 local
+(69.2 s pause; 8 s settle plus load sampling, three desktop runs, and 2 s
+post-resume settle). No other process was stopped.
+
+| Phase | System CPU% samples (median) | Available RAM (GiB) |
+|---|---|---:|
+| Before pause (GROMACS running) | 69.9 / 62.9 / 64.1 (64.1) | 71.52 |
+| While paused (GROMACS state `T` confirmed) | 3.7 / 5.2 / 33.6 / 11.0 (8.1) | 72.01 |
+| After resume (GROMACS state `R`, ~1,335% CPU) | 62.8 / 67.0 / 68.4 / 63.6 (65.3) | 71.68 |
+
+Residual load: the harness `quiet_environment` flag is `false` for all three
+runs because unrelated processes not covered by the pause authorization
+(MsMpEng, WPS/`wpp.exe`/`wpscloudsvr.exe`, Edge, other agent sessions) kept
+system CPU at pre-run medians 13.6 / 31.8 / 13.6% and during-run medians
+25.4 / 34.8 / 27.0% (max 44.4%) while GROMACS itself was confirmed paused.
+They were not stopped. The measurements are therefore "GROMACS-paused with
+documented residual background load", not a strictly idle machine; the WS2
+gate is nevertheless met.
+
+### Results
+
+| Step | Audit baseline (`desktop.json`, 4 full inspects) | Run 1 | Run 2 | Run 3 | Median | Median Δ vs baseline |
+|---|---:|---:|---:|---:|---:|---:|
+| Execution total probe | 7.513 s (full inspect) | 0.000 s | 0.000 s | 0.000 s | **0.000 s** | -7.513 s (no child; total 291,200 from shared report) |
+| Structure analyze | 7.416 s (full inspect) | 7.779 s | 8.424 s | 7.855 s | **7.855 s** | +0.439 s (single full inspect, residual load) |
+| Structure example chain | 8.028 s (`inspect --generate-config` + `sample -n 1`) | 0.295 s | 0.293 s | 0.294 s | **0.294 s** | -7.734 s (one `sample -n 1` child only) |
+| Fields regenerate (`--infer-types`) | 12.211 s (full inspect + value sampling) | 0.391 s | 0.328 s | 0.329 s | **0.329 s** | -11.882 s (one bounded 200-record `sample` child) |
+| **Workflow sum** | **35.168 s** | **8.465 s** | **9.045 s** | **8.478 s** | **8.478 s** | **-26.690 s (4.15x faster)** |
+| Workflow wall (open -> finish) | -- | 8.471 s | 9.049 s | 8.481 s | 8.481 s | -- |
+| Harness child wall | -- | 8.886 s | 9.453 s | 8.869 s | 8.886 s | -- |
+| Full `inspect` children | 4 | 1 | 1 | 1 | **1** | 4 -> 1 |
+| `sample` children | -- | 2 | 2 | 2 | **2** | -- |
+| Total CLI children | -- | 3 | 3 | 3 | **3** | -- |
+
+All three runs returned 5 candidates, 18 paths, execution total 291,200,
+example values present, and a valid Fields result ("7 fields · types inferred
+from 200 sampled records"). The target (`measure_desktop` workflow <=10 s and
+1 full inspect) is **met** in every run; the plan's ~8 s expectation is met on
+the median (8.478 s) and run 1/3, with run 2 at 9.045 s under higher residual
+load. No threshold, product code or baseline file was changed. Raw records:
+`docs/audit/ws2-quiet-1.json`, `ws2-quiet-2.json`, `ws2-quiet-3.json`, and the
+orchestration/summary record `docs/audit/ws2-quiet-window.json`.
