@@ -63,8 +63,8 @@ PYTHONPATH=src python docs/audit/measure_optimized.py --data-dir <data> --output
 # Web API / Job 延迟
 PYTHONPATH=src python docs/audit/measure_ui.py --data-dir <data> --repeat 2
 
-# 桌面面板延迟（Qt offscreen）
-QT_QPA_PLATFORM=offscreen PYTHONPATH=src python docs/audit/measure_desktop.py --data-dir <data>
+# 桌面真实窗口共享 report 流程（Qt offscreen；打开文档→Structure 分析→候选示例值→Fields 重生成→Execution 取共享 report）
+QT_QPA_PLATFORM=offscreen PYTHONPATH=src python docs/audit/measure_desktop.py --data-dir <data> --source s100.xml
 
 # checkpoint / resume
 PYTHONPATH=src python docs/audit/measure_checkpoint.py --data-dir <data>
@@ -87,7 +87,10 @@ PYTHONPATH=src python docs/audit/measure_checkpoint.py --data-dir <data>
 | `parallel_s400.json` | `s400` 并行 4/8/16（extract/write） | 16 workers write 3.176s / 366,698 rec/s；extract 2.280s / 510,981 rec/s；write 树峰值 558.35 MiB |
 | `optimized*.json` | 单核原型重复测量 | baseline 7.071s → both 5.808s（-17.9%）；输出 sha256 均为 `7a7e080d...`；reader 6.601s；normalize 5.819s |
 | `ui.json` | Web API/Job 延迟（`s100`） | state 0.018s；open 0.0027s；inspect 7.41s；sample 0.322s；configs/generate 0.0018s；extract 7.226s；poll 1.7–1.8ms |
-| `desktop.json` | 桌面面板延迟（`s100`，Qt offscreen） | execution_probe 7.513s；structure_analyze 7.416s；structure_example_chain 8.028s；fields_regenerate_infer_types 12.211s；合计 35.168s（4 次全量 inspect） |
+| `desktop.json` | 改造前基线：桌面面板隔离驱动（`s100`，Qt offscreen） | execution_probe 7.513s；structure_analyze 7.416s；structure_example_chain 8.028s；fields_regenerate_infer_types 12.211s；合计 35.168s（4 次全量 inspect）；旧脚本已重写，复测见 `ws2-quiet-*.json` / plan §15.1 |
+| `ws2-quiet-1.json` / `-2` / `-3` | WS2 桌面安静窗口复测（`s100`，3 次） | 流程合计 8.465 / 9.045 / 8.478s（中位 8.478s）；每次 1 次全量 inspect、2 次 sample、3 个 CLI 子进程；详见 `ws2-quiet-window.json` 与 plan §15.1 |
+| `ws2-quiet-window.json` | WS2 安静窗口编排与汇总 | 中位 8.478s（相对 `desktop.json` 35.168s 为 4.15x）；GROMACS 暂停 69.2s（17:50:58–17:52:07），residual load `quiet_environment=false` |
+| `ws2-repro-s10.json` / `ws2-repro-s100.json` | 重写后 `measure_desktop.py` 脚本化复现（GROMACS 未暂停，非安静口径） | s10：流程 3.249s；s100：流程 14.885s；均 1 inspect / 2 sample / 3 CLI，无 120s 超时，Fields `ok=true` |
 | `checkpoint.json` | checkpoint 中断 + resume（`s100`） | 100k 处中断 2.912s；resume 8.189s；最终 3 parts / 291,200 行 |
 | `profile.json` | cProfile 热点 | 14.543s（含剖析开销）；`streaming.__iter__` 4.417s、`_matches_for` 1.812s、`extract_record` 1.290s、`normalize_text` 1.019s、`_render` 0.606s |
 | `data_manifest.json` | 数据大小/记录数/sha256 | 见上表 |
@@ -103,7 +106,7 @@ PYTHONPATH=src python docs/audit/measure_checkpoint.py --data-dir <data>
    - `parallel` 的 sha256 只证明“并行直接抽取 == 顺序直接抽取”，不证明与完整流水线等价；7.1x/12.7x 是乐观上限，完整字段层估算 6–8x。
    - `tag_filtered_*` 仍泄漏非记录兄弟子树（`s100` 约 94 MiB，`s400` 约 374 MiB），不能作为默认路径。
 5. **并行切块**：`measure_limits.py` 的切块器是 fixture-specific 的（按行首 `    <product ` / `    </product>\n` 切分，无命名空间/DTD/实体）；`ChunkReader` 外包 `<root>...</root>`，worker 用 `iterparse(events=("end",), tag="product")`。通用 XML 需要命名空间注入、边界扫描、错误/恢复语义；并行仅作为 opt-in 候选，默认仍单进程。
-6. **桌面结果**：`desktop.json` 已转换为 UTF-8；`measure_desktop.py` 在 Windows 重定向时显式将 stdout 设为 UTF-8，避免 GBK 编码。桌面流程的 35.168s 是四个面板步骤的串行和，包含 4 次全量 inspect；不是单次 CLI 时间。
+6. **桌面结果**：`desktop.json` 是 WS2 之前的改造前基线（面板隔离驱动；35.168s 是四个面板步骤的串行和，包含 4 次全量 inspect，不是单次 CLI 时间）。旧脚本在 WS2 后会等待 120s 超时；`measure_desktop.py` 已重写为驱动真实 `MainWindow` 共享 report 流程：打开文档 → Structure 分析（唯一一次全量 inspect）→ 选中候选（`sample -n 1`）→ Fields 从候选重生成（`--infer-types`，200 条有界 `sample`）→ Execution 从共享 report 取总数，并包裹 `CliProcess.start` 统计所有 CLI 子进程。WS2 安静窗口复测结果见 `ws2-quiet-1.json`、`ws2-quiet-2.json`、`ws2-quiet-3.json`、`ws2-quiet-window.json` 与 `docs/gigaxml-improvement-plan.md` §15.1；本次脚本化复现（GROMACS 未暂停，非安静口径）见 `ws2-repro-s10.json` / `ws2-repro-s100.json`，均无 120s 超时且为 1 inspect / 2 sample / 3 CLI。脚本在 Windows 重定向时显式将 stdout 设为 UTF-8，避免 GBK 编码。
 7. **测试日志**：`pytest.log` 记录的是首次全量非性能测试运行，其中 `tests/integration/test_benchmark_provenance.py` 的 2 个失败由当前 worktree 缺少 `v0.9.0`/`v1.0.0`/`v1.1.0`/`v1.2.0`/`v1.2.1` 标签导致；执行 `git fetch origin --tags` 后单独重跑 2 passed。1 个 skip 是 `tests/unit/test_version.py:137`（HEAD 不是 release tag）。
 8. **docs/ 跟踪（D6）**：`.gitignore` 已不再忽略 `docs/`（`.gitignore:54-56` 注明 docs/ 正式跟踪，决策 D6，2026-12-27）；本目录的脚本与原始 JSON 随分支正常提交，不再需要 `git add -f`。本地 `data/`、`.venv*` 等目录仍被忽略；若后续调整 `.gitignore`，请确认不会把本地目录带入版本库。
 

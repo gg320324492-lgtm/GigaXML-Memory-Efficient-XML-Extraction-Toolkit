@@ -1,0 +1,71 @@
+{
+  "source": "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml",
+  "record_path": "/catalog/products/product",
+  "document_open_seconds": 0.013,
+  "document_opened": true,
+  "structure_analyze": {
+    "seconds": 1.88,
+    "candidates": 5,
+    "paths": 18
+  },
+  "execution_probe": {
+    "seconds": 0.0,
+    "total": 29120,
+    "probe_child_started": false,
+    "report_shared": true
+  },
+  "selected_candidate_row": 3,
+  "structure_example_chain": {
+    "seconds": 0.607,
+    "has_values": true,
+    "failure": ""
+  },
+  "fields_regenerate_infer_types": {
+    "seconds": 0.762,
+    "message": "this is a config the CLI accepts — 7 fields · types inferred from 200 sampled records",
+    "ok": true,
+    "report_shared": true
+  },
+  "execution_total_after_selection": 29120,
+  "desktop_workflow_sum_seconds": 3.249,
+  "workflow_wall_seconds": 3.263,
+  "cli_invocations": [
+    {
+      "argv": [
+        "inspect",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml",
+        "--json"
+      ],
+      "subcommand": "inspect"
+    },
+    {
+      "argv": [
+        "sample",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml",
+        "-c",
+        "E:\\labcairn-local\\tmp\\gigaxml-examples-cb27txu4\\config.yaml",
+        "-n",
+        "1",
+        "-o",
+        "E:\\labcairn-local\\tmp\\gigaxml-examples-cb27txu4\\sample.csv"
+      ],
+      "subcommand": "sample"
+    },
+    {
+      "argv": [
+        "sample",
+        "E:\\Openoutland.com\\_env\\gigaxml-revamp\\data\\s10.xml",
+        "-c",
+        "E:\\labcairn-local\\tmp\\gigaxml-generate-k9fv8tbb\\config.yaml",
+        "-n",
+        "200",
+        "-o",
+        "E:\\labcairn-local\\tmp\\gigaxml-generate-k9fv8tbb\\sample.csv"
+      ],
+      "subcommand": "sample"
+    }
+  ],
+  "inspect_invocation_count": 1,
+  "sample_invocation_count": 2,
+  "total_cli_invocation_count": 3
+}
