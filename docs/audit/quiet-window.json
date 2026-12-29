@@ -1,0 +1,59 @@
+{
+  "note": "Quiet-window orchestration record: GROMACS paused with user authorization (SIGSTOP 17:21:56, SIGCONT 17:25:08 local, ~192s; paused_seconds=197.8s includes post-resume load sampling through 17:25:14) while the quiet re-test suite ran at HIGH priority, then resumed with SIGCONT.",
+  "started_local": "2026-12-29T17:21:53",
+  "resumed_local": "2026-12-29T17:25:14",
+  "paused_seconds": 197.8,
+  "gmx_pids": [
+    5808
+  ],
+  "load_before_pause_cpu_percent": [
+    55.8,
+    58.0,
+    55.9
+  ],
+  "load_while_paused_cpu_percent": [
+    3.6,
+    3.2,
+    5.8,
+    4.2
+  ],
+  "load_after_resume_cpu_percent": [
+    58.3,
+    55.1,
+    59.6,
+    64.7
+  ],
+  "gmx_after_resume": "    PID S %CPU COMMAND\n   5808 R 1153 /root/miniforge3/envs/s155-gmx/bin.AVX2_256/gmx mdrun -deffnm prod -s prod.tpr -cpi test.cpt -noappend -nb gpu -pme gpu -bonded gpu -ntmpi 1 -ntomp 16 -pin off -px pullx_prod.xvg -pf pullf_prod.xvg\n",
+  "steps": [
+    {
+      "out": "quiet-baseline.json",
+      "returncode": 0,
+      "stdout": "{\r\n  \"out\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\quiet-baseline.json\",\r\n  \"wall_seconds\": 42.792,\r\n  \"exit_code\": 0,\r\n  \"load_assessment\": {\r\n    \"quiet_environment\": true,\r\n    \"criterion\": \"median pre-run and during-run system CPU% < 15 and max during-run < 25\",\r\n    \"pre_run_median_cpu_percent\": 2.8,\r\n    \"during_run_median_cpu_percent\": 9.7\r\n  }\r\n}\r\n",
+      "stderr": ""
+    },
+    {
+      "out": "quiet-infer-types.json",
+      "returncode": 0,
+      "stdout": "{\r\n  \"out\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\quiet-infer-types.json\",\r\n  \"wall_seconds\": 29.186,\r\n  \"exit_code\": 0,\r\n  \"load_assessment\": {\r\n    \"quiet_environment\": true,\r\n    \"criterion\": \"median pre-run and during-run system CPU% < 15 and max during-run < 25\",\r\n    \"pre_run_median_cpu_percent\": 9.9,\r\n    \"during_run_median_cpu_percent\": 10.8\r\n  }\r\n}\r\n",
+      "stderr": ""
+    },
+    {
+      "out": "quiet-formats.json",
+      "returncode": 0,
+      "stdout": "{\r\n  \"out\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\quiet-formats.json\",\r\n  \"wall_seconds\": 31.371,\r\n  \"exit_code\": 0,\r\n  \"load_assessment\": {\r\n    \"quiet_environment\": true,\r\n    \"criterion\": \"median pre-run and during-run system CPU% < 15 and max during-run < 25\",\r\n    \"pre_run_median_cpu_percent\": 2.9,\r\n    \"during_run_median_cpu_percent\": 10.6\r\n  }\r\n}\r\n",
+      "stderr": ""
+    },
+    {
+      "out": "quiet-writer-only.json",
+      "returncode": 0,
+      "stdout": "{\r\n  \"out\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\quiet-writer-only.json\",\r\n  \"wall_seconds\": 49.839,\r\n  \"exit_code\": 0,\r\n  \"load_assessment\": {\r\n    \"quiet_environment\": true,\r\n    \"criterion\": \"median pre-run and during-run system CPU% < 15 and max during-run < 25\",\r\n    \"pre_run_median_cpu_percent\": 9.6,\r\n    \"during_run_median_cpu_percent\": 10.2\r\n  }\r\n}\r\n",
+      "stderr": ""
+    },
+    {
+      "out": "quiet-startup.json",
+      "returncode": 0,
+      "stdout": "{\r\n  \"out\": \"C:\\\\Users\\\\pc\\\\.capy\\\\worktrees\\\\jam_01MB0DZSEW0A38F6T5CZK7VSXT\\\\gigaxml-memory-efficient-xml-extraction-toolkit\\\\docs\\\\audit\\\\quiet-startup.json\",\r\n  \"wall_seconds\": 0.393,\r\n  \"exit_code\": 0,\r\n  \"load_assessment\": {\r\n    \"quiet_environment\": true,\r\n    \"criterion\": \"median pre-run and during-run system CPU% < 15 and max during-run < 25\",\r\n    \"pre_run_median_cpu_percent\": 5.0,\r\n    \"during_run_median_cpu_percent\": 13.9\r\n  }\r\n}\r\n",
+      "stderr": ""
+    }
+  ]
+}
