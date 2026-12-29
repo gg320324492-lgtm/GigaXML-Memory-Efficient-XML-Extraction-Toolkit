@@ -762,5 +762,6 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 - **远端分支**：Dependabot PR #12（`softprops/action-gh-release` 3.0.3 → 3.1.0）合并为 `bbac118`；PR #7（`pypa/gh-action-pypi-publish` 1.14.2 → 1.14.3）原先因 `tests/unit/test_supply_chain_guards.py` 硬编码旧 pin 而 CI 失败，测试改为动态发现当前 SHA pin 与版本注释（`723c6a3`）后合并为 `521e714`；两个远端分支均已删除，`origin` 仅保留 `main`。
 - **本地缓存整理**：清理三个 worktree 的 `.pytest_cache`、`.ruff_cache`、`.hypothesis`、`__pycache__` 与 `web/static/node_modules/.vite-temp`；保留 `.venv-revamp/`、`data/`、`state/`、`web/static/node_modules/`、`src/gigaxml.egg-info/`。主检出工作树干净。
 - **历史分支说明**：前文出现的分支名（`feat/web-workbench`、`audit/first-principles`、`docs/quiet-revalidation-2026-12-29`、`feat/followup-decisions-2026-12-29`、`feat/gigaxml-p1-p2-completion`、`feat/ws10a-web-decouple-gui` 等）均为历史记录；相关分支已合并进 `main` 并清理，提交号保留可追溯。
-- **当前 `main` / `origin/main`**：`521e714`。
+- **当前 `main` / `origin/main`**：`fefc76a`。
 - **已知问题（已修复）**：`test` 工作流在 Ubuntu 覆盖率任务失败——基线测试全部通过（2338 passed），但总覆盖率 93.35% 低于 `--cov-fail-under=95`（自 2026-12-27 波次起；Windows 任务通过）。已由 `c61cf86` 修复（新增并行扫描/worker/合并内部测试与 parser-free 辅助测试）：本地按 CI 同款完整覆盖率命令运行 `2409 passed, 1 skipped`，总覆盖率 **96.20%**（432/11,365 未覆盖，门槛 95%）；未修改 CI 配置或覆盖率门槛。
+- **CI 验证（2026-12-29，run 52594329167，`fefc76a`）**：已执行的 job 全部通过——`test (3.11)`、`test (3.12)`、`test (3.13)`（含 95% 覆盖率门禁）、`test (windows-latest, 3.13)`、`performance-baseline`、`runtime dependency vulnerabilities`、`the workflow's own claims`；`test (macos-15, 3.13)` 两次尝试（attempt 1/2）均在 15 分钟内未分配到 runner 被 GitHub 取消（0 steps），属 runner 排队/基础设施问题，非代码失败，待后续重跑确认。
