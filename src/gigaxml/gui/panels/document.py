@@ -23,7 +23,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent
+from PySide6.QtGui import (
+    QDragEnterEvent,
+    QDragLeaveEvent,
+    QDragMoveEvent,
+    QDropEvent,
+    QShowEvent,
+)
 from PySide6.QtWidgets import (
     QFileDialog,
     QFrame,
@@ -163,9 +169,9 @@ class DocumentPanel(QWidget):
         # wrapped description into the button and cut the button's own text in half. Pin
         # the frame to the height its contents ask for; the page scrolls instead.
         self._hero.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._hero.setMinimumHeight(self._hero.sizeHint().height())
-        self._open.setMinimumHeight(self._open.sizeHint().height())
-        self._open.setMinimumWidth(self._open.sizeHint().width() + 8)
+        self._hero.setMinimumHeight(232)
+        self._open.setMinimumHeight(36)
+        self._open.setMinimumWidth(125)
         layout.addWidget(self._hero)
 
         self._info_card = SectionCard(self, title=tr("Current document"))
@@ -232,6 +238,22 @@ class DocumentPanel(QWidget):
         self._configs_card.add_widget(self._config_note)
         recent_row.addWidget(self._configs_card, 1)
         layout.addLayout(recent_row, 1)
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 (Qt naming)
+        super().showEvent(event)
+        self._pin_hero_size()
+
+    def _pin_hero_size(self) -> None:
+        """Re-pin the drop zone once the application style sheet has set its metrics.
+
+        Before the style sheet is applied the wrapped labels and the button report a
+        smaller size hint (198 px / 26 px on Windows), so pinning the pre-style hint still
+        let the scrolling column squeeze the description under the button and clip the
+        button's text. The styled hint is the one that has to hold.
+        """
+        self._hero.setMinimumHeight(max(232, self._hero.sizeHint().height()))
+        self._open.setMinimumHeight(max(36, self._open.sizeHint().height()))
+        self._open.setMinimumWidth(max(125, self._open.sizeHint().width() + 8))
 
     # -- opening -----------------------------------------------------------
 

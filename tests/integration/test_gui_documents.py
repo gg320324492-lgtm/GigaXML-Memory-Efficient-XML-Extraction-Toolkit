@@ -765,7 +765,10 @@ def test_the_drop_zone_keeps_its_height_and_button_text(window: MainWindow, qtbo
     qtbot.wait(50)
     panel = window.document_panel()
     hero = panel._hero
+    assert hero.minimumHeight() >= 232
     assert hero.height() >= hero.sizeHint().height()
+    assert panel._open.minimumHeight() >= 36
+    assert panel._open.minimumWidth() >= 125
     assert panel._open.height() >= panel._open.sizeHint().height()
     assert panel._open.width() >= panel._open.sizeHint().width()
 
