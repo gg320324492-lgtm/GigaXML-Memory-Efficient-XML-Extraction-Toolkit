@@ -110,7 +110,6 @@ QMenu::icon {{ padding-left: 8px; }}
 
 QLabel#brand_mark {{
     background: transparent;
-    margin: 0 8px 4px 4px;
 }}
 QTabWidget::pane {{
     border: 1px solid {line};

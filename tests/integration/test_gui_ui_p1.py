@@ -9,6 +9,7 @@ import pytest
 
 pytest.importorskip("PySide6", reason="the desktop application is an optional extra")
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
@@ -115,3 +116,17 @@ def test_page_headers_translate(app: QApplication, tmp_path: pathlib.Path) -> No
 def test_shortcuts_text_lists_page_keys() -> None:
     text = shortcuts_text()
     assert "Ctrl+1" in text and "Ctrl+O" in text
+
+
+def test_the_brand_mark_is_drawn_square_in_its_corner(window: MainWindow) -> None:
+    """The mark used to be squeezed by a style-sheet margin on a scaled label."""
+    mark = window.tabs().cornerWidget(Qt.Corner.TopLeftCorner)
+    assert mark is not None
+    assert mark.hasScaledContents() is False
+    pixmap = mark.pixmap()
+    assert not pixmap.isNull()
+    logical = pixmap.size() / pixmap.devicePixelRatio()
+    contents = mark.contentsRect()
+    assert contents.width() >= logical.width()
+    assert contents.height() >= logical.height()
+    assert contents.width() == mark.width()

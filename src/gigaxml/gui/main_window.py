@@ -215,9 +215,10 @@ class MainWindow(QMainWindow):
         # header row above it.
         mark = QLabel(self)
         mark.setObjectName("brand_mark")
-        mark.setPixmap(logo_pixmap(24))
-        mark.setFixedSize(24, 24)
-        mark.setScaledContents(True)
+        mark.setPixmap(logo_pixmap(26))
+        mark.setFixedSize(38, 52)
+        mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        mark.setContentsMargins(0, 0, 0, 6)
         self._tabs.setCornerWidget(mark, Qt.Corner.TopLeftCorner)
         self.setCentralWidget(self._tabs)
         self._toast_host = ToastHost(self._tabs)
