@@ -70,3 +70,16 @@ def test_unresolved_placeholders_are_not_left_in_the_output() -> None:
 
 def test_dark_and_light_stylesheets_differ() -> None:
     assert stylesheet(False) != stylesheet(True)
+
+
+def test_the_selected_tab_border_is_complete_on_every_side() -> None:
+    """A transparent bottom border made the selected pill look cut off at the bottom."""
+    for dark in (False, True):
+        qss = stylesheet(dark)
+        tab_rule = qss[qss.index("QTabBar::tab {") : qss.index("QTabBar::tab:hover:!selected")]
+        selected_rule = qss[
+            qss.index("QTabBar::tab:selected {") : qss.index("QTabBar::tab:selected:hover")
+        ]
+        assert "border-bottom" not in tab_rule
+        assert "border-bottom" not in selected_rule
+        assert f"border-color: {tokens(dark)['acc_border']};" in selected_rule

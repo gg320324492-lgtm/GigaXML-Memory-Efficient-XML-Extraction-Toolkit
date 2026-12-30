@@ -123,7 +123,6 @@ QTabBar::tab {{
     background: transparent;
     color: {muted};
     border: 1px solid transparent;
-    border-bottom: 3px solid transparent;
     border-radius: 14px;
     padding: 22px 14px 8px 14px;
     margin: 0 2px 6px 2px;
@@ -133,7 +132,6 @@ QTabBar::tab:pressed {{ background: {acc_soft}; }}
 QTabBar::tab:selected {{
     background: {acc_soft};
     border-color: {acc_border};
-    border-bottom: 3px solid transparent;
     color: {acc};
     font-weight: 600;
 }}
