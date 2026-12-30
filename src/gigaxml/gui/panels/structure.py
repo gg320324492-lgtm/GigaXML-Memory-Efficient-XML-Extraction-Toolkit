@@ -248,10 +248,10 @@ class StructurePanel(QWidget):
         self._candidates.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._candidates.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._candidates.itemSelectionChanged.connect(self._show_selected_candidate)
-        self._candidates.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        self._candidates.horizontalHeader().setSectionResizeMode(
-            4, QHeaderView.ResizeMode.ResizeToContents
-        )
+        candidates_header = self._candidates.horizontalHeader()
+        candidates_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for column in range(1, len(CANDIDATE_HEADERS)):
+            candidates_header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
         self._candidates_card.add_widget(self._candidates, 1)
         splitter.addWidget(self._candidates_card)
 
@@ -273,7 +273,10 @@ class StructurePanel(QWidget):
         self._paths.setHorizontalHeaderLabels(_headers(PATH_HEADERS))
         self._paths.setSortingEnabled(True)
         self._paths.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self._paths.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        paths_header = self._paths.horizontalHeader()
+        paths_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for column in range(1, len(PATH_HEADERS)):
+            paths_header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
         self._paths_card.add_widget(self._paths, 1)
 
         export_row = QHBoxLayout()

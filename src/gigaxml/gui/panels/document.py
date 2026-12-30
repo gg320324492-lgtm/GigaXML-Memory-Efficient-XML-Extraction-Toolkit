@@ -155,8 +155,9 @@ class DocumentPanel(QWidget):
         hero_description.setObjectName("hero_description")
         hero_description.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hero_description.setWordWrap(True)
-        hero_description.setMaximumWidth(520)
+        hero_description.setFixedWidth(520)
         hero_layout.addWidget(hero_description, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._hero_description = hero_description
         self._open = make_button(tr("Open document…"), self._hero, kind="primary", icon_name="open")
         self._open.clicked.connect(self.choose_document)
         hero_layout.addWidget(self._open, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -250,8 +251,29 @@ class DocumentPanel(QWidget):
         smaller size hint (198 px / 26 px on Windows), so pinning the pre-style hint still
         let the scrolling column squeeze the description under the button and clip the
         button's text. The styled hint is the one that has to hold.
+
+        The wrapped description is measured at its fixed width rather than from
+        ``sizeHint()``: Qt reports a narrow wrapped width there, which made a longer
+        translation wrap onto a third line the layout then clipped. Summing the laid-out
+        heights keeps the drop zone tall enough for any language.
         """
-        self._hero.setMinimumHeight(max(232, self._hero.sizeHint().height()))
+        layout = self._hero.layout()
+        margins = layout.contentsMargins()
+        description_height = self._hero_description.heightForWidth(self._hero_description.width())
+        self._hero_description.setMinimumHeight(description_height)
+        heights = []
+        for index in range(layout.count()):
+            item = layout.itemAt(index)
+            widget = item.widget() if item is not None else None
+            if widget is None:
+                continue
+            if widget is self._hero_description:
+                heights.append(description_height)
+            else:
+                heights.append(widget.sizeHint().height())
+        spacing = layout.spacing() * max(0, len(heights) - 1)
+        needed = margins.top() + margins.bottom() + sum(heights) + spacing
+        self._hero.setMinimumHeight(max(232, needed))
         self._open.setMinimumHeight(max(36, self._open.sizeHint().height()))
         self._open.setMinimumWidth(max(125, self._open.sizeHint().width() + 8))
 

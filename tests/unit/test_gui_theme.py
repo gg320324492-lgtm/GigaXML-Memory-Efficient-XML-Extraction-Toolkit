@@ -83,3 +83,23 @@ def test_the_selected_tab_border_is_complete_on_every_side() -> None:
         assert "border-bottom" not in tab_rule
         assert "border-bottom" not in selected_rule
         assert f"border-color: {tokens(dark)['acc_border']};" in selected_rule
+
+
+def test_inner_tabs_are_compact_pills_not_the_old_top_navigation() -> None:
+    """The preview tabs inherited 22px top padding from the retired top navigation.
+
+    That padding was for the old grouped tab bar, which is no longer on screen. The
+    preview panel's tabs are the only visible QTabBar left, so they must be compact
+    pills sized to their label, with a lighter pane inside the output card.
+    """
+    for dark in (False, True):
+        qss = stylesheet(dark)
+        tab_rule = qss[qss.index("QTabBar::tab {") : qss.index("QTabBar::tab:hover:!selected")]
+        assert "padding: 5px 12px;" in tab_rule
+        assert "border-radius: 9px;" in tab_rule
+        assert "22px" not in tab_rule
+        preview_pane = qss[
+            qss.index("QTabWidget#preview_tabs::pane {") : qss.index("QTabBar::tab {")
+        ]
+        assert "border-radius: 12px;" in preview_pane
+        assert f"background: {tokens(dark)['card2']};" in preview_pane

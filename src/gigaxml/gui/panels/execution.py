@@ -189,6 +189,7 @@ class ExecutionPanel(QWidget):
 
         self._source_card = SectionCard(self, title=tr("Source"))
         source_form = QFormLayout()
+        source_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self._source = QLineEdit(self._source_card)
         self._source.setPlaceholderText(tr("an .xml or .xml.gz file"))
         browse = make_button(tr("Browse…"), self._source_card, kind="secondary", icon_name="folder")
@@ -228,6 +229,7 @@ class ExecutionPanel(QWidget):
 
         self._output_card = SectionCard(self, title=tr("Output"))
         output_form = QFormLayout()
+        output_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         self._output = QLineEdit(self._output_card)
         self._output.setPlaceholderText(tr("where to write the rows"))
         output_browse = make_button(

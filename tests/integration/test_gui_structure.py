@@ -948,3 +948,22 @@ def test_restoring_a_report_fills_the_panel_without_an_inspect_child(
     assert replacement.report() is report
     assert replacement._candidates.rowCount() == len(report.candidates)
     assert replacement.selected_candidate_index() == 0
+
+
+def test_every_candidate_column_fits_its_header(window: MainWindow, qtbot: QtBot) -> None:
+    """Only the path column stretches; the rest size to their headers and contents.
+
+    Fixed 100 px columns cut "shape consistency" off as "hope consistenc" in English.
+    """
+    from PySide6.QtWidgets import QHeaderView
+
+    window.resize(1100, 720)
+    window.show()
+    qtbot.wait(50)
+    table = window.structure_panel()._candidates
+    header = table.horizontalHeader()
+    assert header.sectionResizeMode(0) == QHeaderView.ResizeMode.Stretch
+    for column in range(1, table.columnCount()):
+        assert header.sectionResizeMode(column) == QHeaderView.ResizeMode.ResizeToContents
+        text = table.horizontalHeaderItem(column).text()
+        assert header.sectionSize(column) >= header.fontMetrics().horizontalAdvance(text)

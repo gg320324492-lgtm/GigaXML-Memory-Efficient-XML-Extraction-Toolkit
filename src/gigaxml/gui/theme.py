@@ -193,13 +193,21 @@ QTabWidget::pane {{
     top: 0px;
     padding: 6px;
 }}
+QTabWidget#preview_tabs::pane {{
+    border: 1px solid {line};
+    border-radius: 12px;
+    background: {card2};
+    top: 0px;
+    padding: 6px;
+}}
 QTabBar::tab {{
     background: transparent;
     color: {muted};
     border: 1px solid transparent;
-    border-radius: 14px;
-    padding: 22px 14px 8px 14px;
-    margin: 0 2px 6px 2px;
+    border-radius: 9px;
+    padding: 5px 12px;
+    margin: 0 4px 0 0;
+    min-height: 18px;
 }}
 QTabBar::tab:hover:!selected {{ color: {ink}; background: {hover}; }}
 QTabBar::tab:pressed {{ background: {acc_soft}; }}

@@ -14,6 +14,7 @@ import sys
 
 import pytest
 from PySide6.QtWidgets import QApplication
+from pytestqt.qtbot import QtBot
 
 from gigaxml.gui.main_window import MainWindow
 
@@ -427,3 +428,20 @@ def test_the_notice_is_re_derived_even_when_the_value_does_not_change(
 
     assert panel.current_on_error() == "quarantine"
     assert not panel.is_override_noted()
+
+
+def test_path_fields_are_wide_enough_for_their_placeholders(
+    window: MainWindow, qtbot: QtBot
+) -> None:
+    """Side-by-side cards left the path fields ~60 px wide and cut placeholders to "an...".
+
+    The labels sit above the fields now, so each line edit can show its whole placeholder.
+    """
+    window.resize(1100, 720)
+    window.show()
+    window.tabs().setCurrentIndex(4)
+    qtbot.wait(50)
+    panel = window.execution_panel()
+    for field in (panel._source, panel._config, panel._output, panel._record_path):
+        assert field.width() >= 160
+        assert field.width() >= panel._source_card.width() * 0.4

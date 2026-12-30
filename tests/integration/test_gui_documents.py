@@ -778,3 +778,6 @@ def test_the_drop_zone_keeps_its_height_and_button_text(window: MainWindow, qtbo
     assert description is not None
     assert description.geometry().bottom() < panel._open.geometry().top()
     assert panel._open.geometry().bottom() < panel._drag_hint.geometry().top()
+    # The English description wrapped to a third line that was clipped inside its own
+    # label while the geometry still sat above the button. Measure the wrapped text.
+    assert description.height() >= description.heightForWidth(description.width())
