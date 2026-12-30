@@ -102,6 +102,16 @@ def default_static_dir() -> Path:
     return Path(__file__).resolve().parent / "static"
 
 
+def _strict_bool(body: dict[str, Any], key: str, default: bool = False) -> bool:
+    """Read a JSON boolean without Python's truthiness coercing strings to True."""
+    if key not in body:
+        return default
+    value = body[key]
+    if type(value) is not bool:
+        raise ApiError(400, f"{key} must be true or false")
+    return value
+
+
 def _read_json(path: Path) -> dict[str, Any] | None:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
@@ -219,7 +229,7 @@ class Workbench:
     def generate_config(self, body: dict[str, Any]) -> dict[str, Any]:
         candidate = body.get("candidate")
         paths = body.get("paths")
-        infer_types = bool(body.get("infer_types", False))
+        infer_types = _strict_bool(body, "infer_types")
         try:
             config, warnings = config_from_candidate(candidate, paths=paths)
             yaml_text = render_candidate_config(candidate, paths=paths)
@@ -391,15 +401,15 @@ class Workbench:
             type(checkpoint_every) is not int or checkpoint_every < 1
         ):
             raise ApiError(400, "checkpoint_every must be a positive integer")
-        resume = bool(body.get("resume", False))
+        resume = _strict_bool(body, "resume")
         if resume and checkpoint_every is None:
             raise ApiError(400, "--resume needs --checkpoint-every too")
 
-        out_dir = self.workspace.validate_out_dir(body.get("out_dir"))
         checkpointing = checkpoint_every is not None
         output_name = self.workspace.output_name(
             body.get("output_name"), source, output_format, checkpointing=checkpointing
         )
+        out_dir = self.workspace.validate_out_dir(body.get("out_dir"))
         output = out_dir / output_name
         # The CLI's own placement rule: a checkpointed run's report lives inside its parts
         # directory, which is what `JobHistory.scan` looks in for a run that was stopped
@@ -567,7 +577,11 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             provided = values[0] if values else None
         if not provided:
             return False
-        return hmac.compare_digest(provided, self.server.workbench.token)
+        try:
+            candidate = provided.encode("utf-8")
+        except UnicodeEncodeError:
+            return False
+        return hmac.compare_digest(candidate, self.server.workbench.token.encode("utf-8"))
 
     # -- HTTP verbs --------------------------------------------------------
 
@@ -590,6 +604,21 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             self._dispatch("GET", path, {})
             return
         self._serve_static(path)
+
+    def _method_not_allowed(self) -> None:
+        self._send_json(405, {"error": "method not allowed"})
+
+    def do_PUT(self) -> None:
+        self._method_not_allowed()
+
+    def do_DELETE(self) -> None:
+        self._method_not_allowed()
+
+    def do_PATCH(self) -> None:
+        self._method_not_allowed()
+
+    def do_OPTIONS(self) -> None:
+        self._method_not_allowed()
 
     def do_POST(self) -> None:
         split = urlsplit(self.path)
@@ -660,16 +689,17 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             )
             return
         relative = path.lstrip("/")
-        if not relative:
+        if not relative or "\x00" in relative:
             self._send_text(404, "not found")
             return
         try:
             target = (root / relative).resolve()
             root_resolved = root.resolve()
-        except OSError:
+            is_file = target.is_file()
+        except (OSError, ValueError):
             self._send_text(404, "not found")
             return
-        if not target.is_relative_to(root_resolved) or not target.is_file():
+        if not target.is_relative_to(root_resolved) or not is_file:
             self._send_text(404, "not found")
             return
         content_type = mimetypes.guess_type(str(target))[0] or "application/octet-stream"

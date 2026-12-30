@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -65,6 +65,14 @@ PUMP_INTERVAL_MS = 50
 #: panel has a line per field, and the point is to show what a value *looks like* rather
 #: than to describe the column.
 EXAMPLE_ROWS = 1
+
+#: The path column never shrinks below this: at the minimum window width the other
+#: columns would otherwise squeeze it to a few characters and hide what the row is.
+_PATH_MIN_WIDTH = 160
+
+#: Nested paths can be long enough to crowd out the path column. The cell elides its
+#: text and carries the full value in a tooltip.
+_NESTED_COLUMN_WIDTH = 140
 
 #: Where the report's own index is kept on a candidate row.
 #:
@@ -249,9 +257,12 @@ class StructurePanel(QWidget):
         self._candidates.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._candidates.itemSelectionChanged.connect(self._show_selected_candidate)
         candidates_header = self._candidates.horizontalHeader()
-        candidates_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for column in range(1, len(CANDIDATE_HEADERS)):
+        candidates_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
+        for column in range(1, len(CANDIDATE_HEADERS) - 1):
             candidates_header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
+        candidates_header.setSectionResizeMode(4, QHeaderView.ResizeMode.Interactive)
+        self._candidates.setColumnWidth(4, _NESTED_COLUMN_WIDTH)
+        self._candidates.viewport().installEventFilter(self)
         self._candidates_card.add_widget(self._candidates, 1)
         splitter.addWidget(self._candidates_card)
 
@@ -274,9 +285,10 @@ class StructurePanel(QWidget):
         self._paths.setSortingEnabled(True)
         self._paths.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         paths_header = self._paths.horizontalHeader()
-        paths_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        paths_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
         for column in range(1, len(PATH_HEADERS)):
             paths_header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
+        self._paths.viewport().installEventFilter(self)
         self._paths_card.add_widget(self._paths, 1)
 
         export_row = QHBoxLayout()
@@ -291,6 +303,26 @@ class StructurePanel(QWidget):
         splitter.addWidget(self._paths_card)
 
         layout.addWidget(splitter, 1)
+
+    def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802 (Qt naming)
+        if event.type() == QEvent.Type.Resize:
+            if watched is self._candidates.viewport():
+                self._fit_path_column(self._candidates)
+            elif watched is self._paths.viewport():
+                self._fit_path_column(self._paths)
+        return super().eventFilter(watched, event)  # type: ignore[arg-type]
+
+    @staticmethod
+    def _fit_path_column(table: QTableWidget) -> None:
+        """Keep the path column readable while letting it absorb spare width."""
+        viewport = table.viewport().width()
+        if viewport <= 0:
+            return
+        header = table.horizontalHeader()
+        others = sum(header.sectionSize(column) for column in range(1, table.columnCount()))
+        width = max(_PATH_MIN_WIDTH, viewport - others - 1)
+        if table.columnWidth(0) != width:
+            table.setColumnWidth(0, width)
 
     # -- what is being analysed -------------------------------------------
 
@@ -530,6 +562,7 @@ class StructurePanel(QWidget):
         # sub-paths above the record path. The best-scoring candidate belongs at the top.
         self._candidates.sortItems(1, Qt.SortOrder.DescendingOrder)
         self._apply_filter()
+        self._fit_path_column(self._candidates)
 
     def _fill_paths(self, report: InspectReport) -> None:
         self._paths.setSortingEnabled(False)
@@ -546,6 +579,7 @@ class StructurePanel(QWidget):
             for column, item in enumerate(cells):
                 self._paths.setItem(row, column, item)
         self._paths.setSortingEnabled(True)
+        self._fit_path_column(self._paths)
         self._apply_filter()
 
     def _fill_namespaces(self, report: InspectReport) -> None:

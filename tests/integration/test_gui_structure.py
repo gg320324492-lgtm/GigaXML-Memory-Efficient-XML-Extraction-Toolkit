@@ -951,19 +951,42 @@ def test_restoring_a_report_fills_the_panel_without_an_inspect_child(
 
 
 def test_every_candidate_column_fits_its_header(window: MainWindow, qtbot: QtBot) -> None:
-    """Only the path column stretches; the rest size to their headers and contents.
+    """The path column keeps room; the rest size to their headers, nested paths are capped.
 
-    Fixed 100 px columns cut "shape consistency" off as "hope consistenc" in English.
+    Fixed 100 px columns cut "shape consistency" off as "hope consistenc" in English, and
+    letting nested-inside size to its longest value squeezed the path column away.
     """
     from PySide6.QtWidgets import QHeaderView
 
     window.resize(1100, 720)
     window.show()
+    window.tabs().setCurrentIndex(1)
+    window._finish_fade()
     qtbot.wait(50)
     table = window.structure_panel()._candidates
     header = table.horizontalHeader()
-    assert header.sectionResizeMode(0) == QHeaderView.ResizeMode.Stretch
-    for column in range(1, table.columnCount()):
+    assert header.sectionResizeMode(0) == QHeaderView.ResizeMode.Interactive
+    for column in (1, 2, 3):
         assert header.sectionResizeMode(column) == QHeaderView.ResizeMode.ResizeToContents
         text = table.horizontalHeaderItem(column).text()
         assert header.sectionSize(column) >= header.fontMetrics().horizontalAdvance(text)
+    assert header.sectionResizeMode(4) == QHeaderView.ResizeMode.Interactive
+    assert table.columnWidth(4) == 140
+    assert table.columnWidth(0) >= 160
+
+
+def test_the_path_column_stays_readable_at_the_minimum_window_width(
+    window: MainWindow, qtbot: QtBot
+) -> None:
+    """At 900 px the path column used to collapse to ~34 px (the header read "ath")."""
+    window.resize(900, 720)
+    window.show()
+    window.tabs().setCurrentIndex(1)
+    window._finish_fade()
+    qtbot.wait(50)
+    panel = window.structure_panel()
+    for table in (panel._candidates, panel._paths):
+        assert table.columnWidth(0) >= 160
+        header = table.horizontalHeader()
+        text = table.horizontalHeaderItem(0).text()
+        assert header.sectionSize(0) >= header.fontMetrics().horizontalAdvance(text)

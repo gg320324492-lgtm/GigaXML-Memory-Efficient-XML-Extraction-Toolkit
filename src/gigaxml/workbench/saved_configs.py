@@ -112,8 +112,13 @@ class ConfigLibrary:
         return SavedConfig(target)
 
     def load(self, name: str) -> SavedConfig:
-        """The saved config called ``name``. The file need not exist yet; reading it will raise."""
-        return SavedConfig(self._dir / f"{pathlib.Path(name).stem}.yaml")
+        """The saved config called ``name``. The file need not exist yet; reading it will raise.
+
+        The name maps to ``<name>.yaml`` exactly as :meth:`save` writes it. Using
+        ``Path(name).stem`` here made names containing a dot (``a.b``, ``v1.2``) resolve
+        to a different file than the one that was saved.
+        """
+        return SavedConfig(self._dir / f"{name.strip()}.yaml")
 
     def names(self) -> tuple[str, ...]:
         """Every saved config, sorted, so a menu does not reorder itself between openings."""
@@ -123,7 +128,7 @@ class ConfigLibrary:
 
     def remove(self, name: str) -> None:
         """Forget a saved config. The user asking is the only reason to delete a file."""
-        target = self._dir / f"{pathlib.Path(name).stem}.yaml"
+        target = self._dir / f"{name.strip()}.yaml"
         with contextlib.suppress(OSError):
             target.unlink()
 

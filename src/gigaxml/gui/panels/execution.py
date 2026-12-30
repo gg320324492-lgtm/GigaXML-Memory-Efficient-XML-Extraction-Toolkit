@@ -22,8 +22,9 @@ import tempfile
 from pathlib import Path
 
 from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, QTimer, Signal
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QCloseEvent, QResizeEvent
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QCheckBox,
     QFileDialog,
     QFormLayout,
@@ -64,6 +65,10 @@ from gigaxml.workbench.settings import FORMATS, ON_ERROR
 #: updates. The brief measured an idle Qt timer firing at 78% of its nominal rate at this
 #: interval, so nothing here assumes it fires on schedule.
 PUMP_INTERVAL_MS = 50
+
+#: Below this panel width the Source and Output cards stack vertically instead of sharing
+#: one row, so their path fields stay readable at the 900 px minimum window size.
+_STACK_BREAKPOINT = 700
 
 #: The name every temporary config this panel writes begins with. See
 #: :func:`_discard_effective_config` for why it is a named constant rather than a literal
@@ -314,6 +319,7 @@ class ExecutionPanel(QWidget):
         settings_row.setAlignment(Qt.AlignmentFlag.AlignTop)
         settings_row.addWidget(self._source_card, 1)
         settings_row.addWidget(self._output_card, 1)
+        self._settings_layout = settings_row
         layout.addLayout(settings_row)
 
         # The two things that decide whether there is anything to resume: which directory,
@@ -385,6 +391,26 @@ class ExecutionPanel(QWidget):
 
         layout.addWidget(self._progress_card)
         layout.addStretch(1)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 (Qt naming)
+        super().resizeEvent(event)
+        self._apply_responsive_layout()
+
+    def _apply_responsive_layout(self) -> None:
+        """Stack the Source and Output cards when the window is too narrow.
+
+        Side by side, the minimum 900 px window left each path field ~90 px wide and
+        cut its placeholder and path down to a few characters. Stacked, each card gets
+        the full content width; the page already scrolls vertically.
+        """
+        direction = (
+            QBoxLayout.Direction.TopToBottom
+            if self.width() < _STACK_BREAKPOINT
+            else QBoxLayout.Direction.LeftToRight
+        )
+        if self._settings_layout.direction() != direction:
+            self._settings_layout.setDirection(direction)
+            self._settings_layout.invalidate()
 
     def effective_config(self) -> Path:
         """The config to run with, with the panel's ``on_error`` choice applied.

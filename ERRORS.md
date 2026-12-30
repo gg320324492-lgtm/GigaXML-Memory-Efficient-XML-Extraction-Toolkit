@@ -54,6 +54,7 @@ GigaXMLError
 ├── FieldPathError          a field path is not a valid relative path
 ├── FieldTypeError          a value could not be converted to its declared type
 ├── MissingRequiredFieldError   a field marked required was absent
+├── InputError              a document or command input could not be read or used
 ├── InspectionError         inspect cannot produce what was asked
 ├── CheckpointError         a checkpointed run cannot be continued as asked
 ├── WriterError             an output could not be set up or written
@@ -75,6 +76,7 @@ value was handed over that could have been rejected.
 | `FieldPathError` | a field path is not a valid relative path | remove a leading `/`, `..`, a predicate or a wildcard. |
 | `FieldTypeError` | a value could not be converted | fix the value, or change the field's declared `type:`. |
 | `MissingRequiredFieldError` | a required field was absent | fix the document, or drop `required: true`. |
+| `InputError` | a compressed document is corrupt or truncated, or a `generate` argument is invalid | fix or replace the input; for gzip, recompress it from the original document. |
 | `InspectionError` | `inspect` found no usable candidate | check the document; it may genuinely have no repeating structure. |
 | `CheckpointError` | the checkpoint cannot be resumed | the manifest is missing, unreadable, or describes a different run. Start a fresh run, or resume against the source and config it was made from. |
 | `WriterError` | the output could not be written | check the path and permissions. For Parquet, install the extra: `pip install "gigaxml[parquet]"`. |

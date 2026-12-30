@@ -24,6 +24,7 @@ __all__ = [
     "FieldPathError",
     "FieldTypeError",
     "GigaXMLError",
+    "InputError",
     "InspectionError",
     "InternalError",
     "MissingRequiredFieldError",
@@ -112,6 +113,16 @@ class MissingRequiredFieldError(GigaXMLError, ValueError):
     def __init__(self, message: str, *, field: str) -> None:
         super().__init__(message)
         self.field = field
+
+
+class InputError(GigaXMLError, ValueError):
+    """A document or command input could not be read or used.
+
+    Raised for a compressed document that is corrupt or truncated, and for a
+    ``generate`` argument that cannot produce a dataset. These are problems with
+    what the caller supplied rather than with the tool, so they take the ordinary
+    exit 1 path instead of the internal-error one.
+    """
 
 
 class InspectionError(GigaXMLError, ValueError):

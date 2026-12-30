@@ -33,6 +33,8 @@ from typing import IO, Final
 
 from gigaxml import __version__
 from gigaxml.checkpoint import (
+    CHECKPOINT_FILENAME,
+    PART_NAME_PATTERN,
     PartRecord,
     config_identity,
     source_identity,
@@ -438,7 +440,15 @@ def write_run_report(
     )
 
 
-def reject_output_that_is_the_input(args: argparse.Namespace, source: str) -> None:
+def _is_checkpoint_part_name(name: str) -> bool:
+    """Whether ``name`` is a part file (or its temporary) the checkpoint run will write."""
+    base = name[: -len(PARTIAL_SUFFIX)] if name.endswith(PARTIAL_SUFFIX) else name
+    return PART_NAME_PATTERN.match(base) is not None
+
+
+def reject_output_that_is_the_input(
+    args: argparse.Namespace, source: str, *, checkpoint: bool = False
+) -> None:
     """Refuse to write over the document being read.
 
     **The worst failure this tool can have, and the quietest.** The source is the one
@@ -464,19 +474,90 @@ def reject_output_that_is_the_input(args: argparse.Namespace, source: str) -> No
     those the two artefacts overwrite *each other*, and which of them survives would
     depend on the order the run happens to finish in.
 
+    **Every reserved artefact is checked, not only an explicit ``--report``.** A run
+    writes the output, its ``.tmp``, the run report, the rejection log and -- in
+    checkpoint mode -- the manifest, its temporary and the numbered parts. Naming the
+    output ``run-report.json`` or ``rejected.jsonl``, or pointing ``--report`` at
+    ``checkpoint.json`` or ``rejected.jsonl``, otherwise let one artefact overwrite
+    another with no error at all. All of them are checked before anything is created.
+
     Raises:
         GigaXMLError: two of the paths this run will write name the same file.
     """
+    output = Path(args.output)
+    report = run_report_path(args, checkpoint=checkpoint)
+    report_label = "--report" if getattr(args, "report", None) is not None else "the run report"
+    rejection_dir = output if checkpoint else output.parent
+    rejection = rejection_dir / DEFAULT_REJECTION_FILENAME
+    partial = (
+        output / (CHECKPOINT_FILENAME + PARTIAL_SUFFIX)
+        if checkpoint
+        else partial_output_path(output)
+    )
+
     # The output-versus-input check is skipped for a stream, which has no path to
     # collide with. The report checks are not: a report can still land on the output
     # when the document is being read from a pipe, and that collision has nothing to
     # do with where the input came from.
     if not is_stdin(source):
-        reject_same_file(args.output, source, "--output", "the input document")
-    if getattr(args, "report", None) is not None:
-        if not is_stdin(source):
-            reject_same_file(args.report, source, "--report", "the input document")
-        reject_same_file(args.report, args.output, "--report", "--output")
+        reject_same_file(output, source, "--output", "the input document")
+        reject_same_file(report, source, report_label, "the input document")
+        reject_same_file(rejection, source, "the rejection log", "the input document")
+        if checkpoint:
+            reject_same_file(
+                output / CHECKPOINT_FILENAME,
+                source,
+                "the checkpoint manifest",
+                "the input document",
+            )
+
+    # Two artefacts of one run must never name the same file either: whichever is
+    # written last would win, and the order depends on how the run finishes.
+    _reject_artifact_collision(report, output, report_label, "--output")
+    _reject_artifact_collision(report, rejection, report_label, "the rejection log")
+    _reject_artifact_collision(output, rejection, "--output", "the rejection log")
+    _reject_artifact_collision(
+        report,
+        partial,
+        report_label,
+        "the checkpoint manifest's temporary file" if checkpoint else "the partial output",
+    )
+    if checkpoint:
+        manifest = output / CHECKPOINT_FILENAME
+        _reject_artifact_collision(report, manifest, report_label, "the checkpoint manifest")
+        _reject_artifact_collision(
+            report,
+            output / (CHECKPOINT_FILENAME + PARTIAL_SUFFIX),
+            report_label,
+            "the checkpoint manifest's temporary file",
+        )
+        _reject_artifact_collision(output, manifest, "--output", "the checkpoint manifest")
+        _reject_artifact_collision(
+            manifest, rejection, "the checkpoint manifest", "the rejection log"
+        )
+        try:
+            same_directory = report.parent.resolve() == output.resolve()
+        except OSError:  # pragma: no cover - resolve() is documented to be tolerant
+            same_directory = False
+        if same_directory and _is_checkpoint_part_name(report.name):
+            raise SecurityError(
+                f"refusing to write {report_label} to {str(report)!r}: it is a checkpoint "
+                f"part name inside the parts directory {str(output)!r}, and the run would "
+                f"overwrite it with its own report. Pass a different --report path."
+            )
+
+
+def _reject_artifact_collision(
+    first: str | Path, second: str | Path, first_label: str, second_label: str
+) -> None:
+    """Refuse when two artefacts a run writes would land on the same file."""
+    if not same_file(first, second):
+        return
+    raise SecurityError(
+        f"refusing to write {first_label} to {str(first)!r}: it is the same file as "
+        f"{second_label} {str(second)!r}. One would overwrite the other, so this run "
+        f"would lose one of its own files. Pass a different path."
+    )
 
 
 def reject_same_file(

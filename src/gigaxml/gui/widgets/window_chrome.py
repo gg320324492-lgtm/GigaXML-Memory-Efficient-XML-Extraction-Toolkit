@@ -8,6 +8,8 @@ and double-clicking toggles maximised.
 
 from __future__ import annotations
 
+import sys
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QMenuBar, QToolButton, QWidget
@@ -23,7 +25,11 @@ __all__ = [
     "HTTOP",
     "HTTOPLEFT",
     "HTTOPRIGHT",
+    "WS_POPUP",
+    "WS_THICKFRAME",
     "TopBar",
+    "enable_native_resize",
+    "resizable_frame_style",
     "start_window_move",
     "toggle_maximized",
     "windows_hit_test",
@@ -37,6 +43,16 @@ HTTOPRIGHT = 14
 HTBOTTOM = 15
 HTBOTTOMLEFT = 16
 HTBOTTOMRIGHT = 17
+
+#: Win32 window style bits needed for a frameless window to be resizable.
+GWL_STYLE = -16
+WS_POPUP = 0x80000000
+WS_THICKFRAME = 0x00040000
+SWP_NOSIZE = 0x0001
+SWP_NOMOVE = 0x0002
+SWP_NOZORDER = 0x0004
+SWP_NOACTIVATE = 0x0010
+SWP_FRAMECHANGED = 0x0020
 
 
 def windows_hit_test(x: int, y: int, width: int, height: int, border: int = 6) -> int | None:
@@ -66,6 +82,68 @@ def windows_hit_test(x: int, y: int, width: int, height: int, border: int = 6) -
     if bottom:
         return HTBOTTOM
     return None
+
+
+def resizable_frame_style(style: int) -> int:
+    """The style bits that make a frameless popup accept native edge resizing.
+
+    ``FramelessWindowHint`` creates a ``WS_POPUP`` window without ``WS_THICKFRAME``.
+    ``WM_NCHITTEST`` can report ``HTRIGHT`` all day, but Windows only performs the
+    resize when the window style says it is resizable.
+    """
+    return (style | WS_THICKFRAME) & ~WS_POPUP
+
+
+def enable_native_resize(window: QWidget) -> bool:
+    """Give a frameless top-level window ``WS_THICKFRAME`` so edge dragging resizes it.
+
+    The custom hit-test still supplies the resize borders and the title bar stays gone;
+    only the style bit that permits resizing is added.
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        hwnd = int(window.winId())
+        if not hwnd:
+            return False
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        get_style = user32.GetWindowLongPtrW
+        get_style.argtypes = [wintypes.HWND, ctypes.c_int]
+        get_style.restype = ctypes.c_ssize_t
+        set_style = user32.SetWindowLongPtrW
+        set_style.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+        set_style.restype = ctypes.c_ssize_t
+        style = int(get_style(hwnd, GWL_STYLE))
+        new_style = resizable_frame_style(style)
+        if new_style == style:
+            return True
+        set_style(hwnd, GWL_STYLE, new_style)
+        set_window_pos = user32.SetWindowPos
+        set_window_pos.argtypes = [
+            wintypes.HWND,
+            wintypes.HWND,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_uint,
+        ]
+        set_window_pos.restype = wintypes.BOOL
+        set_window_pos(
+            hwnd,
+            0,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+        )
+        return True
+    except Exception:
+        return False
 
 
 def start_window_move(widget: QWidget) -> bool:

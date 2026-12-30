@@ -404,7 +404,7 @@ def _handle_extract(args: argparse.Namespace) -> int:
     progress = _progress_reporter(args)
 
     reject_stdin_if_unsupported(args, args.source)
-    reject_output_that_is_the_input(args, args.source)
+    reject_output_that_is_the_input(args, args.source, checkpoint=checkpointing)
     if args.resume and args.checkpoint_every is None:
         raise CheckpointError(
             "--resume needs --checkpoint-every too: the part size is a parameter of "

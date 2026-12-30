@@ -412,7 +412,7 @@ QTableView::item:selected, QTableWidget::item:selected {{
 QHeaderView::section {{
     background: {card2};
     color: {muted};
-    padding: 8px 10px;
+    padding: 8px 6px;
     border: 0;
     border-bottom: 1px solid {line};
     font-size: 11px;

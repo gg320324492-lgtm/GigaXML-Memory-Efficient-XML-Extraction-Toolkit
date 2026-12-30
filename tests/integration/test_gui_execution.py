@@ -445,3 +445,25 @@ def test_path_fields_are_wide_enough_for_their_placeholders(
     for field in (panel._source, panel._config, panel._output, panel._record_path):
         assert field.width() >= 160
         assert field.width() >= panel._source_card.width() * 0.4
+
+
+def test_the_narrow_window_stacks_the_source_and_output_cards(
+    window: MainWindow, qtbot: QtBot
+) -> None:
+    """At 900 px the side-by-side cards left path fields only ~90 px wide."""
+    from PySide6.QtWidgets import QBoxLayout
+
+    window.resize(900, 720)
+    window.show()
+    window.tabs().setCurrentIndex(4)
+    window._finish_fade()
+    qtbot.wait(50)
+    panel = window.execution_panel()
+    assert panel._settings_layout.direction() == QBoxLayout.Direction.TopToBottom
+    assert panel._source.width() >= panel.width() * 0.5
+    assert panel._output.width() >= panel.width() * 0.5
+    assert panel._source.width() >= 300
+
+    window.resize(1100, 720)
+    qtbot.wait(50)
+    assert panel._settings_layout.direction() == QBoxLayout.Direction.LeftToRight

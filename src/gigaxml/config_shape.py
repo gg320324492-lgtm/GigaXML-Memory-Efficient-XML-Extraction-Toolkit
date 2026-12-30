@@ -59,6 +59,49 @@ _DEFAULT_FIELD_TYPE: Final = FieldType.STRING
 _TYPE_NAMES: Final = {field_type.value: field_type for field_type in FieldType}
 
 
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """A SafeLoader that refuses duplicate mapping keys instead of keeping the last.
+
+    PyYAML's default constructor silently overwrites a repeated key. A copied config
+    block with the same field name twice would then extract the wrong path with no
+    warning at all -- exactly the silent data corruption the strict key rules exist
+    to prevent.
+    """
+
+    def construct_mapping(self, node: object, deep: bool = False) -> dict[object, object]:
+        if not isinstance(node, yaml.MappingNode):
+            raise yaml.constructor.ConstructorError(
+                None, None, f"expected a mapping node, but found {type(node).__name__}", None
+            )
+        self.flatten_mapping(node)
+        mapping: dict[object, object] = {}
+        for key_node, value_node in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            try:
+                hash(key)
+            except TypeError as exc:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping",
+                    node.start_mark,
+                    f"found unhashable key {key!r}",
+                    key_node.start_mark,
+                ) from exc
+            if key in mapping:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping",
+                    node.start_mark,
+                    f"found duplicate key {key!r}",
+                    key_node.start_mark,
+                )
+            mapping[key] = self.construct_object(value_node, deep=deep)
+        return mapping
+
+
+def load_yaml_text(text: str) -> object:
+    """Parse YAML text with duplicate mapping keys refused."""
+    return yaml.load(text, Loader=_UniqueKeyLoader)
+
+
 class ConfigValidationError(ConfigError):
     """A config mapping or YAML document the web workbench will not hand to the CLI."""
 
@@ -148,11 +191,13 @@ def load_config(path: str | Path) -> ExtractionConfig:
         # U+FEFF and turn the first key into "\ufeffrecord", producing a baffling
         # "unknown key" error on a file that looks perfectly fine.
         text = location.read_text(encoding="utf-8-sig")
+    except UnicodeError as exc:
+        raise ConfigError(f"config file {str(location)!r} is not valid UTF-8: {exc}") from exc
     except OSError as exc:
         raise ConfigError(f"cannot read config file {str(location)!r}: {exc}") from exc
 
     try:
-        data = yaml.safe_load(text)
+        data = load_yaml_text(text)
     except yaml.YAMLError as exc:
         raise ConfigError(f"config file {str(location)!r} is not valid YAML: {exc}") from exc
 
@@ -310,7 +355,7 @@ def parse_config_text(text: str) -> dict[str, object]:
     if not isinstance(text, str) or not text.strip():
         raise ConfigValidationError("config is empty")
     try:
-        payload = yaml.safe_load(text)
+        payload = load_yaml_text(text)
     except yaml.YAMLError as exc:
         raise ConfigValidationError(f"invalid YAML: {exc}") from exc
     if payload is None:

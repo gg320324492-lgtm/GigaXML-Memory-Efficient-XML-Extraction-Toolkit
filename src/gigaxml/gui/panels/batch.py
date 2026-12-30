@@ -661,12 +661,28 @@ class BatchPanel(QWidget):
                 elif column == 2 and text:
                     item.setToolTip(text)
                 self._table.setItem(index, column, item)
-            pill = QLabel(tr(state), self._table)
-            pill.setObjectName("status_pill")
+            # Reuse the cell's label across refreshes. Creating a new one and handing it
+            # to setCellWidget left the previous label alive as a child of the table, so
+            # repeated refreshes stacked identical pills on top of one another -- and a
+            # hidden-page refresh left a stale label painted over a neighbouring cell.
+            existing = self._table.cellWidget(index, 1)
+            if isinstance(existing, QLabel) and existing.objectName() == "status_pill":
+                pill = existing
+            else:
+                pill = QLabel(self._table)
+                pill.setObjectName("status_pill")
+                pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                pill.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+                self._table.setCellWidget(index, 1, pill)
+            pill.setText(tr(state))
             pill.setProperty("state", _STATE_PILL.get(state, "idle"))
-            pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            pill.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-            self._table.setCellWidget(index, 1, pill)
+            pill.style().unpolish(pill)
+            pill.style().polish(pill)
+        live = {id(self._table.cellWidget(row, 1)) for row in range(len(rows))}
+        for label in self._table.findChildren(QLabel, "status_pill"):
+            if id(label) not in live:
+                label.setParent(None)
+                label.deleteLater()
         counts = self._queue.counts()
         stopped = counts["skipped"] + counts["cancelled"]
         finished = counts["done"] + counts["failed"] + stopped

@@ -35,6 +35,7 @@ building on it. The two beta names below are the whole beta tier.
 | `ConfigError` | stable | The config is missing, unreadable, or does not parse. |
 | `FieldPathError` | stable | A field path in the config is malformed. |
 | `FieldTypeError` | stable | A value could not be converted to the field's declared type. |
+| `InputError` | stable | A document or command input could not be read or used (for example a corrupt gzip archive or an invalid `generate` argument). |
 | `InspectionError` | stable | An inspection run could not complete. |
 | `InternalError` | stable | gigaxml failed in a way its own code did not expect. **Nothing raises this in 1.2.1** — it exists so the boundary is nameable. |
 | `MissingRequiredFieldError` | stable | A `required: true` field had no value in a record. |

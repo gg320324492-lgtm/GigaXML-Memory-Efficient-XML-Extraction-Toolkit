@@ -25,7 +25,14 @@ from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import QEasingCurve, QEvent, QPoint, QPropertyAnimation, Qt
-from PySide6.QtGui import QAction, QCloseEvent, QDragEnterEvent, QDropEvent, QKeySequence
+from PySide6.QtGui import (
+    QAction,
+    QCloseEvent,
+    QDragEnterEvent,
+    QDropEvent,
+    QKeySequence,
+    QShowEvent,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QGraphicsOpacityEffect,
@@ -80,7 +87,7 @@ from gigaxml.gui.widgets import (
     ToastHost,
     TopBar,
 )
-from gigaxml.gui.widgets.window_chrome import windows_hit_test
+from gigaxml.gui.widgets.window_chrome import enable_native_resize, windows_hit_test
 from gigaxml.workbench.i18n import current_language, set_language, tr
 from gigaxml.workbench.job_history import HistoryEntry, JobHistory
 from gigaxml.workbench.recent_files import RecentFiles, default_state_dir
@@ -179,6 +186,7 @@ class MainWindow(QMainWindow):
         set_language(self._settings_store.read().language)
 
         self.setWindowFlags(self.windowFlags() | Qt.WindowType.FramelessWindowHint)
+        self._native_resize_enabled = False
         self._tabs = QTabWidget(self)
         self._tabs.setObjectName("content_tabs")
         self._tabs.tabBar().hide()
@@ -1147,6 +1155,11 @@ class MainWindow(QMainWindow):
             self.showMinimized()
         elif choice == "close":
             self.close()
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 (Qt naming)
+        super().showEvent(event)
+        if not self._native_resize_enabled:
+            self._native_resize_enabled = enable_native_resize(self)
 
     def changeEvent(self, event: QEvent) -> None:  # noqa: N802 (Qt naming)
         if event.type() == QEvent.Type.WindowStateChange:

@@ -172,6 +172,43 @@ def test_batch_cards_progress_and_status_pills(window: MainWindow, tmp_path: pat
     assert panel._table.cellWidget(2, 1).property("state") == "warning"
 
 
+def test_batch_refreshes_reuse_status_pills_without_stacking(
+    window: MainWindow, tmp_path: pathlib.Path
+) -> None:
+    """Every refresh used to create another QLabel and leave the old one as an orphan."""
+    panel = window._batch
+    docs = []
+    for name in ("a.xml", "b.xml"):
+        path = tmp_path / name
+        path.write_text("<root/>", encoding="utf-8")
+        docs.append(path)
+    panel.add_documents(docs)
+    for _ in range(3):
+        panel.refresh()
+
+    def live_pills() -> list[QLabel]:
+        return panel._table.findChildren(QLabel, "status_pill")
+
+    assert len(live_pills()) == 2
+    assert {id(pill) for pill in live_pills()} == {
+        id(panel._table.cellWidget(row, 1)) for row in range(2)
+    }
+
+    panel.queue().note_finished(panel.queue().jobs[0], ok=True)
+    panel.refresh()
+    panel.refresh()
+    assert len(live_pills()) == 2
+    assert panel._table.cellWidget(0, 1).text() == tr("done")
+    assert panel._table.cellWidget(1, 1).text() == tr("waiting")
+
+    panel._table.setCurrentCell(0, 0)
+    assert panel.remove_selected() is True
+    panel.refresh()
+    assert panel._table.rowCount() == 1
+    assert len(live_pills()) == 1
+    assert panel._table.cellWidget(0, 1).text() == tr("waiting")
+
+
 def test_batch_drop_accepts_multiple_documents(window: MainWindow, tmp_path: pathlib.Path) -> None:
     panel = window._batch
     docs = []

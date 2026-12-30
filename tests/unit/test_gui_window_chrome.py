@@ -23,7 +23,11 @@ from gigaxml.gui.widgets.window_chrome import (
     HTTOP,
     HTTOPLEFT,
     HTTOPRIGHT,
+    WS_POPUP,
+    WS_THICKFRAME,
     TopBar,
+    enable_native_resize,
+    resizable_frame_style,
     start_window_move,
     toggle_maximized,
     windows_hit_test,
@@ -115,3 +119,41 @@ def test_sidebar_groups_select_pages_and_switch_theme(
     assert sidebar.is_dark() is True
     sidebar.set_dark(False)
     assert sidebar.is_dark() is False
+
+
+def test_resizable_frame_style_adds_thickframe_and_drops_popup() -> None:
+    """A frameless WS_POPUP window needs WS_THICKFRAME for native edge resizing."""
+    original = WS_POPUP | 0x10000000 | 0x00080000
+    styled = resizable_frame_style(original)
+    assert styled & WS_THICKFRAME
+    assert not styled & WS_POPUP
+    assert styled & 0x10000000
+    assert styled & 0x00080000
+
+
+def test_enable_native_resize_is_a_noop_off_windows(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    del app
+    monkeypatch.setattr("gigaxml.gui.widgets.window_chrome.sys.platform", "linux")
+    assert enable_native_resize(QWidget()) is False
+
+
+def test_the_shown_window_has_a_native_resizable_frame(
+    app: QApplication, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    """On the real Windows platform plugin the window carries WS_THICKFRAME."""
+    del app
+    if sys.platform != "win32" or QApplication.platformName() != "windows":
+        pytest.skip("needs the real Windows platform plugin")
+    import ctypes
+
+    window = MainWindow(state_dir=tmp_path / "state")
+    qtbot.addWidget(window)
+    window.show()
+    qtbot.wait(50)
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
+    style = int(user32.GetWindowLongPtrW(int(window.winId()), -16))
+    assert style & WS_THICKFRAME
+    assert not style & WS_POPUP

@@ -39,7 +39,7 @@ from gigaxml.config_shape import (
 from gigaxml.errors import InspectionError
 from gigaxml.field_shape import FieldType
 from gigaxml.inspection import candidate_config
-from gigaxml.run_shape import DEFAULT_RUN_REPORT_FILENAME
+from gigaxml.run_shape import DEFAULT_REJECTION_FILENAME, DEFAULT_RUN_REPORT_FILENAME
 from gigaxml.workbench.document_info import describe, looks_like_document
 from gigaxml.workbench.job_history import HistoryEntry, JobHistory
 from gigaxml.workbench.recent_files import RecentFiles, default_state_dir
@@ -82,6 +82,13 @@ TEMP_PREFIX = "gigaxml-webui-"
 
 #: The CLI's default run-report name, shared with the parser-free run-shape module.
 RUN_REPORT_NAME = DEFAULT_RUN_REPORT_FILENAME
+
+#: Default files the CLI writes beside the output. A single-file run may not use one of
+#: these as its output name: the report or rejection log would overwrite the output (or
+#: the other way round) before the job finished.
+_RESERVED_OUTPUT_NAMES = frozenset(
+    {DEFAULT_REJECTION_FILENAME.casefold(), DEFAULT_RUN_REPORT_FILENAME.casefold()}
+)
 
 #: The field types ``CONFIG-FORMAT.md`` accepts, derived from the shared enum.
 FIELD_TYPES = tuple(member.value for member in FieldType)
@@ -322,6 +329,12 @@ class Workspace:
             return name
         if not name.lower().endswith(f".{output_format}"):
             name = f"{name}.{output_format}"
+        if name.rstrip(" .").casefold() in _RESERVED_OUTPUT_NAMES:
+            raise ApiError(
+                400,
+                f"output_name {name!r} conflicts with the run's own "
+                f"{name.rstrip(' .')!r}; choose a different output name",
+            )
         return name
 
     # -- configs -----------------------------------------------------------
@@ -354,6 +367,15 @@ class Workspace:
             raise ApiError(404, f"no saved config named {name!r}")
         try:
             text = saved.read()
+        except UnicodeError as exc:
+            return {
+                "name": saved.name,
+                "path": str(saved.path),
+                "text": "",
+                "yaml": "",
+                "config": None,
+                "error": f"{saved.path} is not valid UTF-8: {exc}",
+            }
         except OSError as exc:
             raise ApiError(404, f"could not read {saved.path}: {exc}") from exc
         self.configs.note_opened(saved.path)
@@ -387,7 +409,7 @@ class Workspace:
             error: str | None = None
             try:
                 parsed = parse_config_text(saved.read())
-            except (OSError, ConfigValidationError) as exc:
+            except (OSError, UnicodeError, ConfigValidationError) as exc:
                 error = str(exc)
             else:
                 record = str(parsed.get("record", ""))

@@ -67,6 +67,7 @@ an artefact of a scan that quietly did nothing.
 from __future__ import annotations
 
 import gzip
+import zlib
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import ExitStack, closing
 from pathlib import Path
@@ -74,7 +75,7 @@ from typing import IO, Final
 
 from lxml import etree
 
-from gigaxml.errors import RecordPathError
+from gigaxml.errors import InputError, RecordPathError
 from gigaxml.record_path import (
     RecordPathSpec,
     parse_record_path,
@@ -91,6 +92,22 @@ __all__ = [
 
 #: Suffixes treated as gzip-compressed input.
 _GZIP_SUFFIXES: Final = (".gz", ".gzip")
+
+
+def _iter_events(context: object, source: Path) -> Iterator[tuple[str, etree._Element]]:
+    """Yield iterparse events, turning corrupt gzip reads into a user-facing InputError.
+
+    ``zlib.error`` and ``EOFError`` are what a damaged or truncated gzip stream raises
+    from inside libxml's read callback. They are not ``OSError`` and not an XML syntax
+    error, so without this boundary they reach the CLI as an unexpected internal error.
+    """
+    try:
+        yield from context  # type: ignore[misc]
+    except (zlib.error, EOFError, gzip.BadGzipFile) as exc:
+        raise InputError(
+            f"could not read compressed document {str(source)!r}: {exc}. "
+            "The file may be truncated or not a valid gzip archive."
+        ) from exc
 
 
 def _parser_options() -> dict[str, bool]:
@@ -333,7 +350,7 @@ class StreamingRecordReader:
                 record_depth = 0
                 mismatch_depth = 0
                 depth = 0
-                for event, elem in context:
+                for event, elem in _iter_events(context, self._source):
                     if event == "start":
                         depth += 1
                         if record_depth == 0 and depth <= chain_len:
@@ -367,7 +384,7 @@ class StreamingRecordReader:
                 # element and the stack stays aligned with the document structure.
                 # Memory: O(document depth).
                 stack: list[str] = []
-                for event, elem in context:
+                for event, elem in _iter_events(context, self._source):
                     if event == "start":
                         stack.append(elem.tag)
                         if record_depth == 0 and self._matches(stack):

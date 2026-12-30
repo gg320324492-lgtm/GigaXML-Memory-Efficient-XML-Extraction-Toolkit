@@ -445,6 +445,8 @@ class _FastScanner:
     def _start_offset(self) -> int:
         with self._source.open("rb") as handle:
             head = handle.read(4096)
+        if head.startswith((b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")):
+            raise ConfigError("--workers >1 does not support UTF-16/UTF-32 input")
         start = 3 if head.startswith(b"\xef\xbb\xbf") else 0
         if head[start : start + 5] == b"<?xml":
             end = head.find(b"?>", start)
