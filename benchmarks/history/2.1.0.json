@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "recorded": false,
+  "version": "2.1.0",
+  "why_there_is_no_record": "2.1.0 is the feature release prepared after the 2.0.0 sweep. No benchmark sweep has been run at this version, and the 2.0.0 figures must not be borrowed for it: the tree since 2.0.0 adds the web workbench, opt-in parallel extraction, the opt-in inspect cache and a rebuilt desktop shell.",
+  "no_numbers_were_fabricated_here": "Deliberately empty of numbers. A recorded entry is written from an actual sweep with its own identity block and raw runs; this file says only that no measurement exists yet.",
+  "what_would_close_this": "Run benchmarks/perf_baseline.py and benchmarks/compare/run_comparison.py on an idle machine at the v2.1.0 tree, then write a recorded entry from that sweep's identity block and headline figures."
+}

@@ -18,7 +18,7 @@ The window does the same things: **GigaXML**
 
 | | |
 |---|---|
-| **Version** | 2.0.0 — the version in this build's file properties, and the one the package reports |
+| **Version** | 2.1.0 — the version in this build's file properties, and the one the package reports |
 | **Platforms** | Windows x64 · **macOS Apple Silicon** · Linux x86_64 — see [the macOS note](#macos) before you download |
 | **Licence** | MIT |
 | **Signed** | **No Developer ID certificate — read [Unsigned binaries](#unsigned-binaries) before you install** |
@@ -33,6 +33,38 @@ The window does the same things: **GigaXML**
   the packaged application is the same program.
 - The interface runs in English or Chinese, chosen in the settings panel — see
   [Languages](#languages).
+
+### What changed in 2.1.0
+
+**A feature release on the 2.0 promise: the CLI, config, report, checkpoint and Python API
+surfaces stay compatible, with a web workbench, opt-in parallel extraction and a rebuilt
+desktop shell.**
+
+- **Web workbench.** `python -m gigaxml.web.server` serves a token-protected browser
+  workbench built on a standard-library server and a bundled React front end: open a
+  document by path, inspect it, build and validate a config, preview rows, run extraction,
+  browse history and adjust settings. The web package never parses the document; inspection
+  and extraction run in the same child CLI process as the desktop application.
+- **Opt-in parallel extraction.** `gigaxml extract --parallel N` splits a large document
+  into chunks and publishes the shards beside the output so the final files stay on one
+  filesystem. The default remains the single-process streaming path, and UTF-16 input is
+  refused with a clear message rather than mis-split.
+- **Opt-in inspect cache.** `gigaxml inspect --cache` (or `--cache-dir DIR`) reuses a local
+  per-user report for an unchanged document after hashing the source; `--clear-cache`
+  removes it. Uncached `inspect` output and exit codes are unchanged.
+- **Desktop shell and icon.** The window now uses a frameless sidebar navigation layout with
+  the GX monogram across desktop, web and packaging, light and dark themes, live
+  Chinese/English switching that keeps the open document and unsaved work, and native edge
+  resizing on Windows.
+- **Reliability and UI fixes.** Output and checkpoint path collisions are refused before
+  writing, malformed XML and bad YAML are reported as input errors rather than internal
+  failures, duplicate YAML keys are rejected, web config names containing dots resolve to
+  the exact file, invalid web methods/booleans/tokens return proper HTTP responses, batch
+  status pills no longer accumulate, and the structure, execute and preview pages fit the
+  900 px window without clipped headers or horizontal scrolling.
+- **Version and packaging.** `pyproject.toml`, `gigaxml.__version__`, these notes and the
+  `v2.1.0` tag name the same version; the Windows installer and frozen executable are built
+  from this tree.
 
 ### What changed in 2.0.0
 
@@ -308,7 +340,7 @@ are. The other fifty readings are unaffected.
    `%APPDATA%\GigaXML`.
 3. Run `gigaxml-gui\gigaxml-gui.exe`.
 
-There is also an installer, `GigaXML-Setup-2.0.0.exe`, built by the same pipeline as the
+There is also an installer, `GigaXML-Setup-2.1.0.exe`, built by the same pipeline as the
 zip — its version comes from the package, not from a hand-typed file. It installs per
 user, so there is no administrator prompt: no services, no drivers, just the application
 into a folder you own, with a Start-menu shortcut and an optional desktop one. Its

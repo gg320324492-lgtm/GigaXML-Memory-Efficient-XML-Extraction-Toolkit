@@ -990,3 +990,65 @@ def test_the_path_column_stays_readable_at_the_minimum_window_width(
         header = table.horizontalHeader()
         text = table.horizontalHeaderItem(0).text()
         assert header.sectionSize(0) >= header.fontMetrics().horizontalAdvance(text)
+
+
+def test_the_structure_tables_fit_a_narrow_viewport_without_horizontal_scrolling(
+    window: MainWindow, qtbot: QtBot
+) -> None:
+    """D-3 residual: at 900 px English neither structure table shows a horizontal scrollbar.
+
+    The viewport is derived from the live header metrics, so the fitting decisions are
+    exercised at any platform font scale rather than only at the reporter's 175% DPI.
+    """
+    window.resize(1100, 720)
+    window.show()
+    window.tabs().setCurrentIndex(1)
+    window._finish_fade()
+    qtbot.wait(50)
+    panel = window.structure_panel()
+
+    candidates = panel._candidates
+    candidate_header = candidates.horizontalHeader()
+    candidate_overhead = candidates.width() - candidates.viewport().width()
+    others = sum(candidate_header.width_for(c, panel._candidate_labels[c]) for c in (1, 2, 3))
+    nested_header = candidate_header.width_for(4, panel._candidate_labels[4])
+    candidate_viewport = (
+        structure_module._PATH_MIN_WIDTH
+        + others
+        + max(structure_module._NESTED_COLUMN_WIDTH, nested_header)
+        + 20
+    )
+    candidates.setFixedWidth(candidate_viewport + candidate_overhead)
+    qtbot.wait(50)
+    panel._fit_candidates()
+    qtbot.wait(50)
+    assert candidates.horizontalScrollBar().maximum() == 0
+    assert candidates.columnWidth(0) >= structure_module._PATH_MIN_WIDTH
+    for column in (0, 1, 2, 3):
+        text = candidates.horizontalHeaderItem(column).text()
+        assert candidate_header.sectionSize(column) >= candidate_header.width_for(column, text)
+
+    paths = panel._paths
+    path_header = paths.horizontalHeader()
+    path_overhead = paths.width() - paths.viewport().width()
+    single = [path_header.width_for(c, panel._path_labels[c]) for c in range(1, 6)]
+    wrapped = [
+        path_header.width_for(c, structure_module._wrapped_header(panel._path_labels[c]))
+        for c in range(1, 6)
+    ]
+    expected = wrapped if sum(wrapped) < sum(single) else single
+    path_viewport = structure_module._PATH_MIN_WIDTH + sum(expected) + 20
+    paths.setFixedWidth(path_viewport + path_overhead)
+    qtbot.wait(50)
+    panel._fit_paths()
+    qtbot.wait(50)
+    assert paths.horizontalScrollBar().maximum() == 0
+    assert paths.columnWidth(0) >= structure_module._PATH_MIN_WIDTH
+    if sum(wrapped) < sum(single):
+        assert "\n" in paths.horizontalHeaderItem(4).text()
+        assert "\n" in paths.horizontalHeaderItem(5).text()
+    else:
+        assert "\n" not in paths.horizontalHeaderItem(4).text()
+    for column in range(paths.columnCount()):
+        text = paths.horizontalHeaderItem(column).text()
+        assert path_header.sectionSize(column) >= path_header.width_for(column, text)

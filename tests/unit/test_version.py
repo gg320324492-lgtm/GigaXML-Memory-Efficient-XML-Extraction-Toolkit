@@ -40,7 +40,7 @@ BENCHMARK_HISTORY = REPO_ROOT / "benchmarks" / "history"
 #: This release's version, spelled the way the tag spells it. The tag itself is pushed by
 #: a human step outside the test suite, but everything the tag names has to match this
 #: string, and this constant is where "what are we releasing" is written down once.
-RELEASE_VERSION = "2.0.0"
+RELEASE_VERSION = "2.1.0"
 
 
 def test_the_package_version_and_the_import_version_agree() -> None:

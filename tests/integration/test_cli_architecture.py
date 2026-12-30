@@ -203,6 +203,16 @@ def test_the_cli_package_does_not_import_the_gui() -> None:
     )
 
 
+def test_the_command_handler_package_has_a_package_marker() -> None:
+    """PyInstaller's ``collect_submodules`` only collects regular packages.
+
+    Without ``cli_pkg/__init__.py`` this is a namespace package: source checkouts import
+    it fine, but the frozen executable misses every command handler and fails with
+    ``ModuleNotFoundError: gigaxml.cli_pkg``.
+    """
+    assert (PACKAGE / "cli_pkg" / "__init__.py").is_file()
+
+
 @pytest.mark.parametrize("name", ["main", "build_parser"])
 def test_the_public_import_path_still_works(name: str) -> None:
     """判据 B: ``from gigaxml.cli import main`` is what the desktop application does.

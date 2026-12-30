@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -29,6 +29,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QSplitter,
+    QStyle,
+    QStyleOptionHeader,
     QTableWidget,
     QTableWidgetItem,
     QTextBrowser,
@@ -124,6 +126,65 @@ class _CandidateScoreItem(_NumericItem):
         if isinstance(other, _CandidateScoreItem):
             return self._composite < other._composite
         return super().__lt__(other)
+
+
+class _StructureHeader(QHeaderView):
+    """Size each section to its own header, not to a sort-arrow gutter in every column.
+
+    ``QHeaderView`` reserves the sort indicator's width in every section while sorting is
+    enabled. At 175% scaling that added roughly 30 px per column, which pushed the path
+    table past the 900 px viewport even after the long headers were wrapped. Only the
+    sorted section actually paints an indicator, so only that section asks for its width.
+    """
+
+    def _header_option(self, logical_index: int, text: str) -> QStyleOptionHeader:
+        option = QStyleOptionHeader()
+        option.initFrom(self)
+        option.text = text
+        option.section = logical_index
+        option.orientation = self.orientation()
+        option.position = QStyleOptionHeader.SectionPosition.Middle
+        option.selectedPosition = QStyleOptionHeader.SelectedPosition.NotAdjacent
+        if self.isSortIndicatorShown() and logical_index == self.sortIndicatorSection():
+            option.sortIndicator = (
+                QStyleOptionHeader.SortIndicator.SortDown
+                if self.sortIndicatorOrder() == Qt.SortOrder.DescendingOrder
+                else QStyleOptionHeader.SortIndicator.SortUp
+            )
+        return option
+
+    def _text_width(self, text: str) -> int:
+        metrics = self.fontMetrics()
+        lines = text.splitlines() or [""]
+        return max(metrics.horizontalAdvance(line) for line in lines)
+
+    def width_for(self, logical_index: int, text: str) -> int:
+        """The section width ``text`` needs, including the indicator when it is sorted."""
+        option = self._header_option(logical_index, text)
+        size = self.style().sizeFromContents(
+            QStyle.ContentsType.CT_HeaderSection, option, QSize(0, 0), self
+        )
+        return max(size.width(), self._text_width(text))
+
+    def sectionSizeFromContents(self, logical_index: int) -> QSize:  # noqa: N802 (Qt naming)
+        model = self.model()
+        text = ""
+        if model is not None:
+            text = str(
+                model.headerData(logical_index, self.orientation(), Qt.ItemDataRole.DisplayRole)
+                or ""
+            )
+        option = self._header_option(logical_index, text)
+        size = self.style().sizeFromContents(
+            QStyle.ContentsType.CT_HeaderSection, option, QSize(0, 0), self
+        )
+        return QSize(max(size.width(), self._text_width(text)), size.height())
+
+
+def _wrapped_header(label: str) -> str:
+    """Break a two-word header over two lines for the narrow path table."""
+    first, separator, rest = label.partition(" ")
+    return f"{first}\n{rest}" if separator and rest else label
 
 
 CANDIDATE_HEADERS = ["path", "score", "count", "shape consistency", "nested inside"]
@@ -248,10 +309,17 @@ class StructurePanel(QWidget):
 
         splitter = QSplitter(Qt.Orientation.Vertical, self)
 
+        self._candidate_labels = _headers(CANDIDATE_HEADERS)
+        self._path_labels = _headers(PATH_HEADERS)
+        self._path_header_wrapped = False
+
         self._candidates_card = SectionCard(splitter, title=tr("Record candidates"))
         self._candidates = QTableWidget(0, len(CANDIDATE_HEADERS), self._candidates_card)
+        self._candidates.setHorizontalHeader(
+            _StructureHeader(Qt.Orientation.Horizontal, self._candidates)
+        )
         self._candidates.setObjectName("candidate_table")
-        self._candidates.setHorizontalHeaderLabels(_headers(CANDIDATE_HEADERS))
+        self._candidates.setHorizontalHeaderLabels(self._candidate_labels)
         self._candidates.setSortingEnabled(True)
         self._candidates.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._candidates.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -262,6 +330,7 @@ class StructurePanel(QWidget):
             candidates_header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
         candidates_header.setSectionResizeMode(4, QHeaderView.ResizeMode.Interactive)
         self._candidates.setColumnWidth(4, _NESTED_COLUMN_WIDTH)
+        candidates_header.sortIndicatorChanged.connect(self._fit_structure_tables)
         self._candidates.viewport().installEventFilter(self)
         self._candidates_card.add_widget(self._candidates, 1)
         splitter.addWidget(self._candidates_card)
@@ -280,14 +349,16 @@ class StructurePanel(QWidget):
 
         self._paths_card = SectionCard(splitter, title=tr("All paths"))
         self._paths = QTableWidget(0, len(PATH_HEADERS), self._paths_card)
+        self._paths.setHorizontalHeader(_StructureHeader(Qt.Orientation.Horizontal, self._paths))
         self._paths.setObjectName("path_table")
-        self._paths.setHorizontalHeaderLabels(_headers(PATH_HEADERS))
+        self._paths.setHorizontalHeaderLabels(self._path_labels)
         self._paths.setSortingEnabled(True)
         self._paths.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         paths_header = self._paths.horizontalHeader()
         paths_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
         for column in range(1, len(PATH_HEADERS)):
             paths_header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
+        paths_header.sortIndicatorChanged.connect(self._fit_structure_tables)
         self._paths.viewport().installEventFilter(self)
         self._paths_card.add_widget(self._paths, 1)
 
@@ -307,19 +378,53 @@ class StructurePanel(QWidget):
     def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802 (Qt naming)
         if event.type() == QEvent.Type.Resize:
             if watched is self._candidates.viewport():
-                self._fit_path_column(self._candidates)
+                self._fit_candidates()
             elif watched is self._paths.viewport():
-                self._fit_path_column(self._paths)
+                self._fit_paths()
         return super().eventFilter(watched, event)  # type: ignore[arg-type]
 
-    @staticmethod
-    def _fit_path_column(table: QTableWidget) -> None:
-        """Keep the path column readable while letting it absorb spare width."""
+    def _fit_structure_tables(self, *_args: object) -> None:
+        """Refit after a sort changes which section paints the indicator."""
+        self._fit_candidates()
+        self._fit_paths()
+
+    def _fit_candidates(self) -> None:
+        """Keep the path column readable and let the nested column give up width first."""
+        table = self._candidates
         viewport = table.viewport().width()
         if viewport <= 0:
             return
         header = table.horizontalHeader()
-        others = sum(header.sectionSize(column) for column in range(1, table.columnCount()))
+        others = sum(header.sectionSize(column) for column in (1, 2, 3))
+        available = viewport - _PATH_MIN_WIDTH - others - 1
+        nested = min(_NESTED_COLUMN_WIDTH, max(available, 0))
+        if table.columnWidth(4) != nested:
+            table.setColumnWidth(4, nested)
+        width = max(_PATH_MIN_WIDTH, viewport - others - nested - 1)
+        if table.columnWidth(0) != width:
+            table.setColumnWidth(0, width)
+
+    def _fit_paths(self) -> None:
+        """Fit the six-column path table, wrapping long headers when the window is narrow."""
+        table = self._paths
+        viewport = table.viewport().width()
+        if viewport <= 0:
+            return
+        header = table.horizontalHeader()
+        single = [
+            header.width_for(column, self._path_labels[column])
+            for column in range(1, len(self._path_labels))
+        ]
+        wrap = sum(single) > viewport - _PATH_MIN_WIDTH - 1
+        if wrap != self._path_header_wrapped:
+            self._path_header_wrapped = wrap
+            for column, label in enumerate(self._path_labels):
+                item = table.horizontalHeaderItem(column)
+                if item is not None:
+                    item.setText(_wrapped_header(label) if wrap else label)
+            for column in range(1, len(self._path_labels)):
+                table.resizeColumnToContents(column)
+        others = sum(header.sectionSize(column) for column in range(1, len(self._path_labels)))
         width = max(_PATH_MIN_WIDTH, viewport - others - 1)
         if table.columnWidth(0) != width:
             table.setColumnWidth(0, width)
@@ -562,7 +667,7 @@ class StructurePanel(QWidget):
         # sub-paths above the record path. The best-scoring candidate belongs at the top.
         self._candidates.sortItems(1, Qt.SortOrder.DescendingOrder)
         self._apply_filter()
-        self._fit_path_column(self._candidates)
+        self._fit_candidates()
 
     def _fill_paths(self, report: InspectReport) -> None:
         self._paths.setSortingEnabled(False)
@@ -579,7 +684,7 @@ class StructurePanel(QWidget):
             for column, item in enumerate(cells):
                 self._paths.setItem(row, column, item)
         self._paths.setSortingEnabled(True)
-        self._fit_path_column(self._paths)
+        self._fit_paths()
         self._apply_filter()
 
     def _fill_namespaces(self, report: InspectReport) -> None:
