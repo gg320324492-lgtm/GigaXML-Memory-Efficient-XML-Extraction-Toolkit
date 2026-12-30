@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -157,6 +158,14 @@ class DocumentPanel(QWidget):
         self._drag_hint.setObjectName("drag_hint")
         self._drag_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hero_layout.addWidget(self._drag_hint)
+        # The drop zone sits in a scrolling column that is shorter than the page's full
+        # height. A preferred-height frame is allowed to shrink there, which squeezed the
+        # wrapped description into the button and cut the button's own text in half. Pin
+        # the frame to the height its contents ask for; the page scrolls instead.
+        self._hero.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self._hero.setMinimumHeight(self._hero.sizeHint().height())
+        self._open.setMinimumHeight(self._open.sizeHint().height())
+        self._open.setMinimumWidth(self._open.sizeHint().width() + 8)
         layout.addWidget(self._hero)
 
         self._info_card = SectionCard(self, title=tr("Current document"))

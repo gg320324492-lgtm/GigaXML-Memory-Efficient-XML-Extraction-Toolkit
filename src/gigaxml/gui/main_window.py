@@ -20,18 +20,22 @@ open a document.
 from __future__ import annotations
 
 import contextlib
+import sys
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt
+from PySide6.QtCore import QEasingCurve, QEvent, QPoint, QPropertyAnimation, Qt
 from PySide6.QtGui import QAction, QCloseEvent, QDragEnterEvent, QDropEvent, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
     QGraphicsOpacityEffect,
+    QHBoxLayout,
     QLabel,
     QMainWindow,
+    QMenuBar,
     QMessageBox,
     QPushButton,
+    QStatusBar,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -69,12 +73,14 @@ from gigaxml.gui.theme import stylesheet as theme_stylesheet
 from gigaxml.gui.widgets import (
     ComboBox,
     EmptyState,
-    GroupedTabBar,
     PageHeader,
     ProgressCurve,
+    Sidebar,
     SpinBox,
     ToastHost,
+    TopBar,
 )
+from gigaxml.gui.widgets.window_chrome import windows_hit_test
 from gigaxml.workbench.i18n import current_language, set_language, tr
 from gigaxml.workbench.job_history import HistoryEntry, JobHistory
 from gigaxml.workbench.recent_files import RecentFiles, default_state_dir
@@ -154,6 +160,7 @@ class MainWindow(QMainWindow):
         super().__init__(parent)
         self.setWindowTitle("GigaXML")
         self.resize(1100, 720)
+        self.setMinimumSize(900, 600)
         self.setAcceptDrops(True)
 
         self._state_dir = state_dir or default_state_dir()
@@ -171,9 +178,10 @@ class MainWindow(QMainWindow):
         # chosen language, since only strings built after the change would follow.
         set_language(self._settings_store.read().language)
 
+        self.setWindowFlags(self.windowFlags() | Qt.WindowType.FramelessWindowHint)
         self._tabs = QTabWidget(self)
-        self._tab_bar = GroupedTabBar(self._tabs)
-        self._tabs.setTabBar(self._tab_bar)
+        self._tabs.setObjectName("content_tabs")
+        self._tabs.tabBar().hide()
         self._fade_page: QWidget | None = None
         self._fade_effect: QGraphicsOpacityEffect | None = None
         self._fade_animation: QPropertyAnimation | None = None
@@ -197,6 +205,7 @@ class MainWindow(QMainWindow):
         execute_layout.addWidget(self._results)
         execute_layout.addWidget(self._errors)
         self._tab_icon_names = TAB_ICON_NAMES
+        page_labels: list[str] = []
         for index, (panel, title) in enumerate(
             (
                 (self._documents, tr("Document")),
@@ -210,17 +219,52 @@ class MainWindow(QMainWindow):
             )
         ):
             self._tabs.addTab(panel, tab_icon(self._tab_icon_names[index]), title)
-        # The window title already names the product, so the mark is the only in-app
-        # brand element: it sits at the left edge of the tab strip instead of a duplicate
-        # header row above it.
-        mark = QLabel(self)
-        mark.setObjectName("brand_mark")
-        mark.setPixmap(logo_pixmap(26))
-        mark.setFixedSize(38, 52)
-        mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        mark.setContentsMargins(0, 0, 0, 6)
-        self._tabs.setCornerWidget(mark, Qt.Corner.TopLeftCorner)
-        self.setCentralWidget(self._tabs)
+            page_labels.append(title)
+
+        # The frameless window has one brand, in the sidebar. The top bar only carries
+        # menus and the window buttons; the content stack is the same QTabWidget the
+        # panels were always added to, with its tab strip hidden behind the rail.
+        self._sidebar = Sidebar(page_labels, self._tab_icon_names, self)
+        self._sidebar.current_changed.connect(self._tabs.setCurrentIndex)
+
+        self._top_bar = TopBar(self)
+        self._menu_bar = QMenuBar(self._top_bar)
+        self._top_bar.set_menu_bar(self._menu_bar)
+        self._top_bar.minimize_requested.connect(self.showMinimized)
+        self._top_bar.maximize_requested.connect(self._toggle_maximized)
+        self._top_bar.close_requested.connect(self._request_close)
+
+        self._status_bar = QStatusBar(self)
+        self._status_bar.setObjectName("status_bar")
+        self._status_bar.setSizeGripEnabled(False)
+
+        right = QWidget(self)
+        right.setObjectName("content_column")
+        right.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        right_layout = QVBoxLayout(right)
+        right_layout.setContentsMargins(0, 0, 0, 0)
+        right_layout.setSpacing(0)
+        right_layout.addWidget(self._top_bar)
+
+        content = QWidget(right)
+        content.setObjectName("content_area")
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(16, 10, 16, 8)
+        content_layout.setSpacing(0)
+        content_layout.addWidget(self._tabs, 1)
+        right_layout.addWidget(content, 1)
+        right_layout.addWidget(self._status_bar)
+
+        root = QWidget(self)
+        root.setObjectName("window_root")
+        root.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        root_layout = QHBoxLayout(root)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+        root_layout.addWidget(self._sidebar)
+        root_layout.addWidget(right, 1)
+        self.setCentralWidget(root)
+
         self._toast_host = ToastHost(self._tabs)
         self.setWindowIcon(logo_icon())
         self._tab_actions: list[QAction] = []
@@ -228,7 +272,7 @@ class MainWindow(QMainWindow):
         self._language_actions: dict[str, QAction] = {}
 
         self._connect_panels()
-        self._tabs.currentChanged.connect(self._fade_in)
+        self._tabs.currentChanged.connect(self._on_page_changed)
         # ⑨ 设置要「真的生效」:窗口一开就把存下来的偏好应用到该应用的地方.
         self._settings.settings_changed.connect(self._apply_settings)
         self._build_menus()
@@ -683,6 +727,10 @@ class MainWindow(QMainWindow):
     def _toast(self, message: str, state: str = "success") -> None:
         self._toast_host.show_toast(message, state=state)
 
+    def _on_page_changed(self, index: int) -> None:
+        self._sidebar.set_current(index)
+        self._fade_in(index)
+
     def _fade_in(self, index: int) -> None:
         page = self._tabs.widget(index)
         if page is None:
@@ -956,7 +1004,7 @@ class MainWindow(QMainWindow):
             if app.styleSheet() != sheet:
                 app.setStyleSheet(sheet)
         self._apply_tab_icons(dark)
-        self._tab_bar.set_dark(dark)
+        self._sidebar.set_dark(dark)
         for header in self.findChildren(PageHeader):
             header.set_dark(dark)
         for curve in self.findChildren(ProgressCurve):
@@ -1073,6 +1121,63 @@ class MainWindow(QMainWindow):
 
     def tabs(self) -> QTabWidget:
         return self._tabs
+
+    def sidebar(self) -> Sidebar:
+        return self._sidebar
+
+    def top_bar(self) -> TopBar:
+        return self._top_bar
+
+    def menuBar(self) -> QMenuBar:  # noqa: N802 (Qt naming)
+        return self._menu_bar
+
+    def statusBar(self) -> QStatusBar:  # noqa: N802 (Qt naming)
+        return self._status_bar
+
+    def _toggle_maximized(self) -> None:
+        if self.isMaximized():
+            self.showNormal()
+        else:
+            self.showMaximized()
+
+    def _request_close(self) -> None:
+        """The custom close button asks the same question the system close box did."""
+        choice = self._ask_close_action()
+        if choice == "minimize":
+            self.showMinimized()
+        elif choice == "close":
+            self.close()
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 (Qt naming)
+        if event.type() == QEvent.Type.WindowStateChange:
+            self._top_bar.set_maximized(self.isMaximized())
+        super().changeEvent(event)
+
+    def nativeEvent(self, event_type: object, message: object) -> tuple[bool, int]:  # noqa: N802 (Qt naming)
+        """Give a frameless window its resize borders back on Windows.
+
+        ``FramelessWindowHint`` removes the system frame, including the resize margins.
+        Answering ``WM_NCHITTEST`` here keeps edge dragging and the resize cursor without
+        painting a native title bar back.
+        """
+        if sys.platform == "win32" and not self.isMaximized():
+            try:
+                if bytes(event_type) == b"windows_generic_MSG":
+                    import ctypes
+                    from ctypes import wintypes
+
+                    msg = wintypes.MSG.from_address(int(message))
+                    if msg.message == 0x0084:  # WM_NCHITTEST
+                        x = ctypes.c_short(msg.lParam & 0xFFFF).value
+                        y = ctypes.c_short((msg.lParam >> 16) & 0xFFFF).value
+                        ratio = self.devicePixelRatioF() or 1.0
+                        point = self.mapFromGlobal(QPoint(round(x / ratio), round(y / ratio)))
+                        code = windows_hit_test(point.x(), point.y(), self.width(), self.height())
+                        if code is not None:
+                            return True, code
+            except Exception:
+                pass
+        return super().nativeEvent(event_type, message)  # type: ignore[arg-type]
 
 
 def placeholder(title: str) -> QLabel:

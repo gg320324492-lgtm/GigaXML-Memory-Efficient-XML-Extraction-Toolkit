@@ -72,7 +72,7 @@ QMenuBar {{
     background: transparent;
     color: {muted};
     border: 0;
-    padding: 10px 14px 2px 14px;
+    padding: 0;
     spacing: 2px;
     font-size: 12.5px;
 }}
@@ -80,7 +80,7 @@ QMenuBar::item {{
     background: transparent;
     color: {muted};
     padding: 6px 12px;
-    border-radius: 12px;
+    border-radius: 10px;
 }}
 QMenuBar::item:selected, QMenuBar::item:pressed {{
     background: {acc_soft};
@@ -111,11 +111,86 @@ QMenu::icon {{ padding-left: 8px; }}
 QLabel#brand_mark {{
     background: transparent;
 }}
+QWidget#window_root, QWidget#content_column {{
+    background: {bg};
+}}
+QWidget#sidebar {{
+    background: {card};
+    border-right: 1px solid {line};
+}}
+QWidget#sidebar_brand {{
+    background: transparent;
+}}
+QFrame#sidebar_divider {{
+    background: {line};
+    border: none;
+}}
+QLabel#brand_giga, QLabel#brand_xml {{
+    font-family: "Segoe UI", "Inter", "Microsoft YaHei", sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+}}
+QLabel#brand_giga {{ color: {ink}; }}
+QLabel#brand_xml {{ color: {acc}; }}
+QLabel#sidebar_group {{
+    color: {dim};
+    font-size: 10px;
+    font-weight: 700;
+    padding: 8px 0 2px 12px;
+}}
+QPushButton#sidebar_item {{
+    text-align: left;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    padding: 7px 10px 7px 12px;
+    color: {muted};
+    font-weight: 500;
+}}
+QPushButton#sidebar_item:hover {{
+    background: {hover};
+    border-color: transparent;
+    color: {ink};
+}}
+QPushButton#sidebar_item:pressed {{ background: {acc_soft}; }}
+QPushButton#sidebar_item:checked {{
+    background: {acc_soft};
+    border-color: {acc_border};
+    color: {acc};
+    font-weight: 600;
+}}
+QWidget#top_bar {{
+    background: {card};
+    border-bottom: 1px solid {line};
+}}
+QFrame#top_bar_separator {{
+    background: {line2};
+    border: none;
+}}
+QToolButton#window_min, QToolButton#window_max, QToolButton#window_close {{
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    color: {muted};
+    font-size: 14px;
+    padding: 0;
+}}
+QToolButton#window_min:hover, QToolButton#window_max:hover {{
+    background: {hover};
+    color: {ink};
+}}
+QToolButton#window_close:hover {{
+    background: #e81123;
+    color: #ffffff;
+}}
+QTabWidget {{
+    background: transparent;
+}}
 QTabWidget::pane {{
     border: 1px solid {line};
     border-radius: 18px;
     background: {card};
-    top: -1px;
+    top: 0px;
     padding: 6px;
 }}
 QTabBar::tab {{

@@ -12,7 +12,7 @@ import pytest
 
 pytest.importorskip("PySide6", reason="the desktop application is an optional extra")
 
-from PySide6.QtCore import QAbstractAnimation, QEasingCurve, QPoint, Qt
+from PySide6.QtCore import QEasingCurve, QPoint, Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication, QScrollArea
 from pytestqt.qtbot import QtBot
@@ -52,13 +52,10 @@ def test_motion_durations_and_easing(window: MainWindow, qtbot: QtBot) -> None:
     assert fade.easingCurve().type() == QEasingCurve.Type.OutCubic
     qtbot.waitUntil(lambda: window._fade_animation is None, timeout=1500)
 
-    indicator = window._tab_bar._animation
-    assert indicator.duration() == 200
-    assert indicator.easingCurve().type() == QEasingCurve.Type.OutCubic
-    window.tabs().setCurrentIndex(2)
-    assert indicator.state() == QAbstractAnimation.State.Running
-    qtbot.waitUntil(lambda: indicator.state() == QAbstractAnimation.State.Stopped, timeout=1500)
-    assert window._tab_bar._indicator_width > 0
+    window.sidebar().button(2).click()
+    assert window.tabs().currentIndex() == 2
+    assert window._fade_animation is not None
+    qtbot.waitUntil(lambda: window._fade_animation is None, timeout=1500)
 
     toast = window._toast_host.show_toast("Saved", "success", duration_ms=10_000)
     assert window._toast_host._animations
@@ -135,7 +132,7 @@ def test_dark_mode_history_warning_uses_dark_token(
     assert panel._table.item(0, 0).foreground().color().name() == LIGHT["bad"]
 
     window._settings.set_theme("dark")
-    assert window._tab_bar._dark is True
+    assert window.sidebar().is_dark() is True
     assert panel._table.item(0, 0).foreground().color().name() == DARK["bad"]
     window._settings.set_theme("light")
     assert panel._table.item(0, 0).foreground().color().name() == LIGHT["bad"]

@@ -75,14 +75,16 @@ def test_the_view_menu_lists_the_page_shortcuts(window: MainWindow) -> None:
     ]
 
 
-def test_no_duplicate_brand_header_and_the_mark_is_in_the_tab_strip(
-    window: MainWindow,
-) -> None:
+def test_a_single_brand_mark_lives_in_the_sidebar(window: MainWindow) -> None:
     assert window.windowTitle() == "GigaXML"
     assert not window.windowIcon().isNull()
-    mark = window.tabs().cornerWidget(Qt.Corner.TopLeftCorner)
-    assert mark is not None
-    assert mark.objectName() == "brand_mark"
+    assert window.windowFlags() & Qt.WindowType.FramelessWindowHint
+    assert window.tabs().tabBar().isHidden()
+    assert window.tabs().cornerWidget(Qt.Corner.TopLeftCorner) is None
+    marks = [label for label in window.findChildren(QLabel) if label.objectName() == "brand_mark"]
+    assert len(marks) == 1
+    mark = window.sidebar().brand_mark()
+    assert mark is marks[0]
     assert isinstance(mark, QLabel) and mark.pixmap() is not None
     texts = [label.text() for label in window.findChildren(QLabel)]
     assert not any("Desktop Workbench" in text for text in texts)

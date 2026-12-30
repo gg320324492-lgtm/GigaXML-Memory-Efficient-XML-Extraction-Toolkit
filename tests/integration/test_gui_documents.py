@@ -756,3 +756,22 @@ def test_a_mime_object_without_urls_is_not_a_file() -> None:
         pass
 
     assert first_local_file(Bare()) is None
+
+
+def test_the_drop_zone_keeps_its_height_and_button_text(window: MainWindow, qtbot: QtBot) -> None:
+    """A compressed drop zone painted the description under the button and clipped it."""
+    window.resize(900, 600)
+    window.show()
+    qtbot.wait(50)
+    panel = window.document_panel()
+    hero = panel._hero
+    assert hero.height() >= hero.sizeHint().height()
+    assert panel._open.height() >= panel._open.sizeHint().height()
+    assert panel._open.width() >= panel._open.sizeHint().width()
+
+    from PySide6.QtWidgets import QLabel
+
+    description = hero.findChild(QLabel, "hero_description")
+    assert description is not None
+    assert description.geometry().bottom() < panel._open.geometry().top()
+    assert panel._open.geometry().bottom() < panel._drag_hint.geometry().top()

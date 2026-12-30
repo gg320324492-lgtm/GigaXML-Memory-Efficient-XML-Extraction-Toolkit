@@ -7,10 +7,12 @@ from gigaxml.gui.widgets.grouped_tab_bar import GroupedTabBar
 from gigaxml.gui.widgets.page_header import PageHeader
 from gigaxml.gui.widgets.scroll_area import scrollable_content
 from gigaxml.gui.widgets.section_card import SectionCard
+from gigaxml.gui.widgets.sidebar import Sidebar, SidebarBrand
 from gigaxml.gui.widgets.sparkline import ProgressCurve
 from gigaxml.gui.widgets.spin_box import SpinBox
 from gigaxml.gui.widgets.stat_card import StatCard
 from gigaxml.gui.widgets.toast import Toast, ToastHost
+from gigaxml.gui.widgets.window_chrome import TopBar
 
 __all__ = [
     "ComboBox",
@@ -19,10 +21,13 @@ __all__ = [
     "PageHeader",
     "ProgressCurve",
     "SectionCard",
+    "Sidebar",
+    "SidebarBrand",
     "SpinBox",
     "StatCard",
     "Toast",
     "ToastHost",
+    "TopBar",
     "make_button",
     "scrollable_content",
     "set_button_kind",

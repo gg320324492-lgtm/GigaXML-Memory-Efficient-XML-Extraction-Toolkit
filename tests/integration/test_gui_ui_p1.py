@@ -9,7 +9,6 @@ import pytest
 
 pytest.importorskip("PySide6", reason="the desktop application is an optional extra")
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
@@ -17,7 +16,7 @@ from gigaxml.gui.i18n import set_language
 from gigaxml.gui.main_window import MainWindow, shortcuts_text
 from gigaxml.gui.settings import Settings, SettingsStore
 from gigaxml.gui.theme import DARK
-from gigaxml.gui.widgets import GroupedTabBar, PageHeader, SectionCard
+from gigaxml.gui.widgets import PageHeader, SectionCard, Sidebar
 
 
 @pytest.fixture(scope="module")
@@ -52,15 +51,22 @@ def test_every_page_has_a_header_and_a_card(window: MainWindow) -> None:
         assert panel.findChild(SectionCard) is not None, type(panel).__name__
 
 
-def test_grouped_tab_bar_and_page_fade(window: MainWindow, qtbot: QtBot) -> None:
+def test_sidebar_navigation_and_page_fade(window: MainWindow, qtbot: QtBot) -> None:
     tabs = window.tabs()
-    assert isinstance(tabs.tabBar(), GroupedTabBar)
-    assert tabs.tabBar() is window._tab_bar
-    tabs.setCurrentIndex(2)
+    sidebar = window.sidebar()
+    assert isinstance(sidebar, Sidebar)
+    assert tabs.tabBar().isHidden()
+    assert len(sidebar.buttons()) == tabs.count() == 8
+    assert sidebar.current() == 0
+    sidebar.button(2).click()
+    assert tabs.currentIndex() == 2
+    assert sidebar.current() == 2
     assert window._fade_animation is not None
     qtbot.waitUntil(lambda: window._fade_animation is None, timeout=1000)
     page = tabs.widget(2)
     assert page is not None and page.graphicsEffect() is None
+    tabs.setCurrentIndex(4)
+    assert sidebar.current() == 4
 
 
 def test_document_open_shows_toast_and_status(window: MainWindow, tmp_path: pathlib.Path) -> None:
@@ -118,10 +124,9 @@ def test_shortcuts_text_lists_page_keys() -> None:
     assert "Ctrl+1" in text and "Ctrl+O" in text
 
 
-def test_the_brand_mark_is_drawn_square_in_its_corner(window: MainWindow) -> None:
+def test_the_brand_mark_is_drawn_square_in_the_sidebar(window: MainWindow) -> None:
     """The mark used to be squeezed by a style-sheet margin on a scaled label."""
-    mark = window.tabs().cornerWidget(Qt.Corner.TopLeftCorner)
-    assert mark is not None
+    mark = window.sidebar().brand_mark()
     assert mark.hasScaledContents() is False
     pixmap = mark.pixmap()
     assert not pixmap.isNull()
