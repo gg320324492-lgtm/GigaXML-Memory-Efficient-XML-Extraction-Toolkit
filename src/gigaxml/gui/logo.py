@@ -28,16 +28,25 @@ def draw_mark(painter: QPainter, x: float, y: float, size: float) -> None:
     painter.scale(size / 64.0, size / 64.0)
 
     tile = QPainterPath()
-    tile.addRoundedRect(QRectF(2, 2, 60, 60), 17, 17)
-    gradient = QLinearGradient(2, 2, 62, 62)
-    gradient.setColorAt(0.0, QColor("#0d9488"))
-    gradient.setColorAt(0.55, QColor("#14b8a6"))
-    gradient.setColorAt(1.0, QColor("#3b82f6"))
+    tile.addRoundedRect(QRectF(3, 3, 58, 58), 16, 16)
+    gradient = QLinearGradient(3, 3, 61, 61)
+    gradient.setColorAt(0.0, QColor("#0b7a72"))
+    gradient.setColorAt(0.55, QColor("#0d9488"))
+    gradient.setColorAt(1.0, QColor("#2563eb"))
     painter.fillPath(tile, QBrush(gradient))
+
+    sheen = QLinearGradient(3, 3, 46.5, 61)
+    sheen.setColorAt(0.0, QColor(255, 255, 255, 61))
+    sheen.setColorAt(0.55, QColor(255, 255, 255, 0))
+    painter.fillPath(tile, QBrush(sheen))
+
+    painter.setPen(QPen(QColor(255, 255, 255, 46), 1.5))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawRoundedRect(QRectF(3.75, 3.75, 56.5, 56.5), 15.25, 15.25)
 
     pen = QPen(
         QColor("#ffffff"),
-        4.4,
+        5.2,
         Qt.PenStyle.SolidLine,
         Qt.PenCapStyle.RoundCap,
         Qt.PenJoinStyle.RoundJoin,
@@ -47,14 +56,14 @@ def draw_mark(painter: QPainter, x: float, y: float, size: float) -> None:
 
     # G: an open ring with a bar into the middle.
     g = QPainterPath()
-    g.moveTo(34.5, 23.2)
-    g.arcTo(QRectF(12.5, 20.5, 23, 23), 38, 286)
+    g.moveTo(31.77, 25.06)
+    g.arcTo(QRectF(12.7, 21.2, 21.6, 21.6), 40, 280)
     painter.drawPath(g)
-    painter.drawLine(QPointF(24.0, 32.0), QPointF(36.0, 32.0))
+    painter.drawLine(QPointF(23.5, 32.0), QPointF(33.5, 32.0))
 
     # X: two crossing diagonals.
-    painter.drawLine(QPointF(39.0, 23.0), QPointF(53.0, 41.0))
-    painter.drawLine(QPointF(53.0, 23.0), QPointF(39.0, 41.0))
+    painter.drawLine(QPointF(38.5, 23.0), QPointF(52.0, 41.0))
+    painter.drawLine(QPointF(52.0, 23.0), QPointF(38.5, 41.0))
     painter.restore()
 
 

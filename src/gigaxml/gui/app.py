@@ -18,6 +18,29 @@ from __future__ import annotations
 import argparse
 import sys
 
+#: Windows taskbar identity for the desktop window. Without an explicit AppUserModelID a
+#: window started by ``python.exe`` is grouped under Python's own taskbar entry and shows
+#: the Python logo instead of the GigaXML mark.
+APP_USER_MODEL_ID = "GigaXML.Desktop"
+
+
+def _set_windows_app_id() -> bool:
+    """Give Windows its own taskbar identity for this process, before any window exists.
+
+    Returns whether the call was made. Other platforms have nothing to do here, and a
+    Windows shell that refuses the call must not stop the window from opening -- the icon
+    is cosmetic, a launch failure is not.
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
+    except Exception:
+        return False
+    return True
+
 
 def _cli_flags() -> tuple[str, ...]:
     """The options the top-level parser answers itself, and so never take a subcommand."""
@@ -102,11 +125,15 @@ def _run_window(argv: list[str]) -> int:
         )
         return 1
 
+    from gigaxml.gui.logo import logo_icon
     from gigaxml.gui.main_window import MainWindow
 
+    _set_windows_app_id()
     application = QApplication([sys.argv[0], *argv])
     application.setApplicationName("GigaXML")
     application.setApplicationVersion(_version())
+    application.setDesktopFileName("gigaxml")
+    application.setWindowIcon(logo_icon())
 
     window = MainWindow()
     window.show()

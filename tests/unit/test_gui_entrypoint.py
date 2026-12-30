@@ -12,13 +12,20 @@ subcommand.
 
 from __future__ import annotations
 
+import ctypes
 import subprocess
 import sys
 from typing import Final
 
 import pytest
 
-from gigaxml.gui.app import _cli_commands, _cli_flags, _wants_cli
+from gigaxml.gui.app import (
+    APP_USER_MODEL_ID,
+    _cli_commands,
+    _cli_flags,
+    _set_windows_app_id,
+    _wants_cli,
+)
 
 #: (arguments, expected to be the CLI, why this case is here)
 CASES: Final = [
@@ -144,3 +151,46 @@ def test_a_cli_argument_does_not_need_qt() -> None:
     from gigaxml import __version__
 
     assert completed.stdout.strip() == f"gigaxml {__version__}"
+
+
+def test_windows_gets_its_own_taskbar_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The window must not be grouped under python.exe's Python-logo taskbar entry."""
+    calls: list[str] = []
+
+    class _Shell:
+        @staticmethod
+        def SetCurrentProcessExplicitAppUserModelID(app_id: str) -> int:  # noqa: N802
+            calls.append(app_id)
+            return 0
+
+    class _Windll:
+        shell32 = _Shell()
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(ctypes, "windll", _Windll(), raising=False)
+
+    assert _set_windows_app_id() is True
+    assert calls == [APP_USER_MODEL_ID]
+
+
+def test_non_windows_does_not_touch_the_shell(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert _set_windows_app_id() is False
+
+
+def test_a_refusing_windows_shell_does_not_stop_the_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class _Shell:
+        @staticmethod
+        def SetCurrentProcessExplicitAppUserModelID(app_id: str) -> int:  # noqa: N802
+            del app_id
+            raise OSError("no shell")
+
+    class _Windll:
+        shell32 = _Shell()
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(ctypes, "windll", _Windll(), raising=False)
+
+    assert _set_windows_app_id() is False

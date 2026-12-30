@@ -6,10 +6,13 @@ macOS and Linux runners would each need the same ``.icns`` and ``.png`` produced
 a Windows box. Generating them means every platform's icon is reproducible from the same
 source, and the source is readable.
 
-**What the mark says.** The two brackets are XML, and the three rules under them are what
-an extraction turns it into: a document above, a table below. It is drawn from primitives
-rather than composed from a font so that it stays sharp at 16 px, where a glyph drawn at
-1024 and scaled down turns to mush.
+**What the mark says.** A rounded tile in the product's teal-to-blue gradient carrying a
+white geometric "GX" ligature. It is the same mark the desktop window paints with QPainter
+(``src/gigaxml/gui/logo.py``) and the web workbench embeds as an SVG
+(``web/static/public/logo-mark.svg``); the geometry is repeated here so the packaging
+pipeline can produce the platform icon files without importing Qt. It is drawn from
+primitives rather than composed from a font so that it stays sharp at 16 px, where a glyph
+drawn at 1024 and scaled down turns to mush.
 
 Run::
 
@@ -23,12 +26,14 @@ runtime, and nothing here is packaged into the application.
 from __future__ import annotations
 
 import argparse
+import itertools
+import math
 import pathlib
 import struct
 import sys
 
 try:
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageChops, ImageDraw
 except ImportError:  # pragma: no cover - a build-time tool, absent in a clean env
     print("This script needs Pillow: pip install pillow", file=sys.stderr)
     raise SystemExit(2) from None
@@ -42,63 +47,136 @@ MASTER = 1024
 #: at large sizes, and it is the one people screenshot.
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 
-# A deep blue that stays legible on both light and dark taskbars, and a warm accent for
-# the table rules so the two halves of the mark separate at small sizes.
-INK = (17, 24, 39, 255)
-ACCENT = (56, 148, 232, 255)
+#: The 64-unit drawing grid shared with ``gui/logo.py`` and the web SVG.
+GRID = 64.0
+
+#: The tile gradient: deep teal at the top-left, bright teal through the middle, blue at
+#: the bottom-right. Slightly deeper than the in-app UI accent so white strokes keep their
+#: contrast at 16 px on a light or dark taskbar.
+GRADIENT_STOPS = (
+    (0.0, (11, 122, 114)),
+    (0.55, (13, 148, 136)),
+    (1.0, (37, 99, 235)),
+)
 PAPER = (255, 255, 255, 255)
 
-RADIUS_RATIO = 0.22
+#: Drawn at twice the master size and downscaled, which is what keeps the rounded corners
+#: and diagonal strokes smooth instead of stair-stepped.
+SUPERSAMPLE = 2
+BIG = MASTER * SUPERSAMPLE
+UNIT = BIG / GRID
+
+
+def _interpolate(t: float) -> tuple[int, int, int]:
+    """The tile gradient at ``t`` in 0..1, between :data:`GRADIENT_STOPS`."""
+    t = 0.0 if t < 0.0 else 1.0 if t > 1.0 else t
+    for (offset, low), (next_offset, high) in itertools.pairwise(GRADIENT_STOPS):
+        if t <= next_offset:
+            fraction = (t - offset) / (next_offset - offset)
+            return (
+                round(low[0] + (high[0] - low[0]) * fraction),
+                round(low[1] + (high[1] - low[1]) * fraction),
+                round(low[2] + (high[2] - low[2]) * fraction),
+            )
+    return GRADIENT_STOPS[-1][1]
+
+
+def _gradient_image(size: int) -> Image.Image:
+    """The diagonal tile gradient, generated small and scaled up by the caller."""
+    image = Image.new("RGBA", (size, size))
+    pixels = image.load()
+    for y in range(size):
+        v = (y + 0.5) / size * GRID
+        for x in range(size):
+            u = (x + 0.5) / size * GRID
+            red, green, blue = _interpolate(((u - 3.0) + (v - 3.0)) / 116.0)
+            pixels[x, y] = (red, green, blue, 255)
+    return image
+
+
+def _sheen_image(size: int) -> Image.Image:
+    """The soft white highlight across the upper-left of the tile."""
+    image = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    pixels = image.load()
+    length = 43.5 * 43.5 + 58.0 * 58.0
+    for y in range(size):
+        v = (y + 0.5) / size * GRID
+        for x in range(size):
+            u = (x + 0.5) / size * GRID
+            t = ((u - 3.0) * 43.5 + (v - 3.0) * 58.0) / length
+            alpha = 0.0 if t >= 0.55 else 0.24 * (1.0 - t / 0.55)
+            pixels[x, y] = (255, 255, 255, round(alpha * 255))
+    return image
+
+
+def _arc_points(
+    cx: float, cy: float, radius: float, start: float, end: float, steps: int = 160
+) -> list[tuple[float, float]]:
+    """A circular arc as a polyline, in the 64-unit grid with y pointing down."""
+    points: list[tuple[float, float]] = []
+    for index in range(steps + 1):
+        angle = math.radians(start + (end - start) * index / steps)
+        points.append((cx + radius * math.cos(angle), cy - radius * math.sin(angle)))
+    return points
+
+
+def _stroke(layer: Image.Image, points: list[tuple[float, float]], width: float) -> None:
+    """Draw one round-capped white stroke on ``layer``.
+
+    Stamped discs rather than ``ImageDraw.line``: a wide polyline drawn by Pillow shows
+    notches at every joint on a curve, and a G is nothing but a curve. Overlapping discs
+    give a stroke of exactly constant width and true round caps, and the master is
+    downscaled afterwards so the edges come out smooth.
+    """
+    draw = ImageDraw.Draw(layer)
+    pixels = max(1, round(width * UNIT))
+    radius = pixels / 2.0
+    scaled = [(x * UNIT, y * UNIT) for x, y in points]
+    step = max(1.0, radius * 0.3)
+    for (x0, y0), (x1, y1) in itertools.pairwise(scaled):
+        length = math.hypot(x1 - x0, y1 - y0)
+        count = max(1, math.ceil(length / step))
+        for index in range(count + 1):
+            fraction = index / count
+            x = x0 + (x1 - x0) * fraction
+            y = y0 + (y1 - y0) * fraction
+            draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=PAPER)
 
 
 def _draw_master() -> Image.Image:
-    """The mark at :data:`MASTER` pixels square, with transparency outside the tile."""
-    image = Image.new("RGBA", (MASTER, MASTER), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-
-    inset = int(MASTER * 0.06)
-    box = (inset, inset, MASTER - inset, MASTER - inset)
-    draw.rounded_rectangle(
-        box,
-        radius=int(MASTER * RADIUS_RATIO),
-        fill=INK,
+    """The GX tile at :data:`MASTER` pixels square, with transparency outside the tile."""
+    mask = Image.new("L", (BIG, BIG), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [3 * UNIT, 3 * UNIT, 61 * UNIT, 61 * UNIT],
+        radius=16 * UNIT,
+        fill=255,
     )
 
-    # The document half: a pair of angle brackets, drawn as strokes so the corners stay
-    # sharp. Each bracket is two lines meeting at a point, which is how a real `<` looks.
-    top, bottom = int(MASTER * 0.26), int(MASTER * 0.56)
-    left = int(MASTER * 0.34)
-    depth = int(MASTER * 0.10)
-    thickness = int(MASTER * 0.055)
-    draw.line(
-        [(left + depth, top), (left, (top + bottom) // 2), (left + depth, bottom)],
-        fill=PAPER,
-        width=thickness,
-        joint="curve",
-    )
-    right = MASTER - left
-    draw.line(
-        [(right - depth, top), (right, (top + bottom) // 2), (right - depth, bottom)],
-        fill=PAPER,
-        width=thickness,
-        joint="curve",
-    )
+    image = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    gradient = _gradient_image(512).resize((BIG, BIG), Image.Resampling.LANCZOS)
+    image.paste(gradient, (0, 0), mask)
 
-    # The table half: three rules under the brackets, the middle one shorter, which is
-    # what a row of extracted records looks like rather than a solid block.
-    rule_top = int(MASTER * 0.66)
-    gap = int(MASTER * 0.085)
-    rule_x0 = int(MASTER * 0.28)
-    rule_x1 = MASTER - rule_x0
-    for index, fraction in enumerate((1.0, 0.72, 1.0)):
-        y = rule_top + index * gap
-        draw.line(
-            [(rule_x0, y), (int(rule_x0 + (rule_x1 - rule_x0) * fraction), y)],
-            fill=ACCENT if index != 1 else PAPER,
-            width=int(MASTER * 0.042),
-        )
+    sheen = _sheen_image(512).resize((BIG, BIG), Image.Resampling.LANCZOS)
+    sheen.putalpha(ImageChops.multiply(sheen.getchannel("A"), mask))
+    image = Image.alpha_composite(image, sheen)
 
-    return image
+    border = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    ImageDraw.Draw(border).rounded_rectangle(
+        [3.75 * UNIT, 3.75 * UNIT, 60.25 * UNIT, 60.25 * UNIT],
+        radius=15.25 * UNIT,
+        outline=(255, 255, 255, 46),
+        width=max(1, round(1.5 * UNIT)),
+    )
+    image = Image.alpha_composite(image, border)
+
+    marks = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    _stroke(marks, _arc_points(23.5, 32.0, 10.8, 40.0, 320.0), 5.2)
+    _stroke(marks, [(23.5, 32.0), (33.5, 32.0)], 5.2)
+    _stroke(marks, [(38.5, 23.0), (52.0, 41.0)], 5.2)
+    _stroke(marks, [(52.0, 23.0), (38.5, 41.0)], 5.2)
+    image = Image.alpha_composite(image, marks)
+
+    return image.resize((MASTER, MASTER), Image.Resampling.LANCZOS)
 
 
 def _downscale(master: Image.Image, size: int) -> Image.Image:

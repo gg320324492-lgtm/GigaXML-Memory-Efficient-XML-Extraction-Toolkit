@@ -71,6 +71,10 @@ _ALLOWLIST: list[tuple[str, str]] = [
     (r"^color:", "a stylesheet fragment"),
     (r"^gigaxml-", "a temporary run-directory prefix this project creates"),
     (r"^@", "a probe or attribute-path constant handed to the CLI"),
+    (
+        r"^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)+$",
+        "a reverse-DNS application id (the Windows taskbar AppUserModelID)",
+    ),
     (r"^\{", "a template fragment that is filled before display"),
     (r"^[a-z0-9_]+$", "a stored value, object name or protocol token (csv, abort, snake_case)"),
     (r"^[a-z0-9]+(-[a-z0-9]+)*$", "a hyphenated slug value (advice kinds, tag names)"),

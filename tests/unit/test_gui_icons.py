@@ -89,3 +89,24 @@ def test_tab_icon_has_selected_and_disabled_variants(app: QApplication) -> None:
 def test_icon_returns_a_qicon(app: QApplication) -> None:
     del app
     assert not icon("preview").isNull()
+
+
+def test_the_brand_mark_is_the_gx_tile(app: QApplication) -> None:
+    del app
+    from gigaxml.gui.logo import logo_icon, logo_pixmap
+
+    icon = logo_icon()
+    assert not icon.isNull()
+    assert len(icon.availableSizes()) >= 6
+
+    image = logo_pixmap(64).toImage()
+    assert image.pixelColor(0, 0).alpha() == 0
+    opaque = [
+        image.pixelColor(x, y)
+        for x in range(0, image.width(), 8)
+        for y in range(0, image.height(), 8)
+        if image.pixelColor(x, y).alpha() == 255
+    ]
+    assert opaque
+    assert any(colour.green() > colour.red() and colour.green() > 100 for colour in opaque)
+    assert any(colour.blue() > colour.red() and colour.blue() > 120 for colour in opaque)

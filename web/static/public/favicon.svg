@@ -1,15 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="gx" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0d9488"/>
-      <stop offset="0.55" stop-color="#14b8a6"/>
-      <stop offset="1" stop-color="#3b82f6"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b7a72"/><stop offset="0.55" stop-color="#0d9488"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".24"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
+    
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#gx)"/>
-  <g fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M34.5 23.2 A 11.5 11.5 0 1 0 37 32.5"/>
-    <path d="M24 32 H36"/>
-    <path d="M39 23 L53 41 M53 23 L39 41"/>
+
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#bg)"/>
+  
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#sheen)"/>
+  <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="15.25" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.5"/>
+
+  <g fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31.77 25.06 A10.8 10.8 0 1 0 31.77 38.94"/>
+    <path d="M23.5 32 H33.5"/>
+    <path d="M38.5 23 L52 41 M52 23 L38.5 41"/>
   </g>
 </svg>
