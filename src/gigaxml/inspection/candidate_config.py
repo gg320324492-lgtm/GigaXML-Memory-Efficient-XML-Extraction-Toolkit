@@ -26,7 +26,9 @@ import yaml
 from gigaxml.errors import InspectionError
 
 __all__ = [
+    "candidate_container_fields",
     "config_from_candidate",
+    "container_fields",
     "field_name",
     "infer_type_from_values",
     "nested_warning",
@@ -308,6 +310,54 @@ def _fields_with_evidence(
     return fields, evidence
 
 
+def container_fields(
+    report: object,
+    candidate_path: str,
+    fields: Mapping[str, Mapping[str, object]],
+) -> list[str]:
+    """Names of generated fields whose path is a container element.
+
+    A candidate's direct children are what ``inspect --generate-config`` writes, and
+    some of them are containers: ``manufacturer`` with ``name``/``country`` inside,
+    ``tags`` with ``tag`` children. Extracting one concatenates every descendant's
+    text with no separator (``Kestrel WorksSE``), which looks like data and is not.
+    A leaf path such as ``manufacturer/name`` is what the user wants, so the caller
+    warns instead of leaving the concatenation silent.
+
+    ``report`` may be a full inspection report (with ``paths``), the desktop's parsed
+    report, or a mapping carrying ``paths``; when there is no path table to check
+    against the answer is empty rather than a guess.
+    """
+    raw_paths = _get(report, "paths", ())
+    if isinstance(raw_paths, (str, bytes)) or not isinstance(raw_paths, Sequence):
+        return []
+    prefix = candidate_path.rstrip("/") + "/"
+    descendants: list[str] = []
+    for entry in raw_paths:
+        entry_path = _get(entry, "path", None)
+        if isinstance(entry_path, str) and entry_path.startswith(prefix):
+            descendants.append(entry_path)
+    if not descendants:
+        return []
+    names: list[str] = []
+    for name, definition in fields.items():
+        slot = definition.get("path")
+        if not isinstance(slot, str) or not slot or slot.startswith("@"):
+            continue
+        full = f"{candidate_path.rstrip('/')}/{slot}"
+        if any(desc.startswith(full + "/") for desc in descendants):
+            names.append(name)
+    return names
+
+
+def candidate_container_fields(report: object, candidate: object) -> list[str]:
+    """Container fields for a candidate object, without building the whole payload."""
+    candidate_path = _get(candidate, "path", "")
+    if not isinstance(candidate_path, str) or not candidate_path:
+        return []
+    return container_fields(report, candidate_path, _candidate_fields(candidate))
+
+
 def nested_warning(
     candidate_index: int,
     candidate_path: str,
@@ -328,6 +378,7 @@ def config_from_candidate(
     infer_types: bool = False,
     value_samples: Mapping[str, Mapping[str, object]] | None = None,
     values_truncated: bool | None = None,
+    paths: Sequence[object] | None = None,
 ) -> tuple[dict[str, object], list[str]]:
     """Build the raw config payload for one candidate mapping.
 
@@ -338,7 +389,7 @@ def config_from_candidate(
 
     Returns:
         ``(payload, warnings)``. ``warnings`` contains the nested-candidate hint
-        the web UI shows beside the generated config.
+        and the container-field warning the web UI shows beside the generated config.
 
     Raises:
         InspectionError: the candidate is not a mapping, has no usable path, has
@@ -381,6 +432,17 @@ def config_from_candidate(
         warnings.append(
             f"this candidate is a repeating structure inside {nested}; if you meant the "
             "record that contains it, choose that candidate instead"
+        )
+    containers = container_fields(
+        {"paths": list(paths)} if paths is not None else {},
+        path,
+        fields,
+    )
+    if containers:
+        warnings.append(
+            f"field(s) {', '.join(containers)} point at a container element; extracting "
+            "them concatenates descendant text with no separator -- use a leaf path "
+            "instead"
         )
     return payload, warnings
 

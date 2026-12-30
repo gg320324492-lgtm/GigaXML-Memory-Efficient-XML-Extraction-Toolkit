@@ -921,3 +921,116 @@ def _wait(qtbot: QtBot, predicate: Callable[[], bool], timeout_ms: int = 60_000)
         if predicate():
             return True
     return predicate()
+
+
+# --- first entry, prefilled candidate, container warning, saved config --------
+
+
+def test_a_fresh_panel_shows_guidance_not_a_red_validation_error(window: MainWindow) -> None:
+    panel = window.field_panel()
+
+    assert panel.result() is not None and panel.result().ok is False
+    assert "Pick a candidate" in panel.message_text()
+    assert panel._message.property("state") != "error"
+
+
+def test_selecting_a_candidate_prefills_the_record_path(window: MainWindow, qtbot: QtBot) -> None:
+    source = FIXTURES / "two_records.xml"
+    window.document_panel().open_document(source)
+    structure = window.structure_panel()
+    structure.analyze()
+    assert _wait(qtbot, lambda: structure.report() is not None)
+
+    select_report_index(structure, 0)
+
+    panel = window.field_panel()
+    assert panel.record_path() == RECORD
+    assert panel.result() is not None and panel.result().ok is False
+    assert "Pick a candidate" in panel.message_text(), "still guidance until a field exists"
+
+
+def test_from_candidate_warns_about_container_fields(window: MainWindow, qtbot: QtBot) -> None:
+    source = FIXTURES / "extract_default_ns.xml"
+    window.document_panel().open_document(source)
+    structure = window.structure_panel()
+    structure.analyze()
+    assert _wait(qtbot, lambda: structure.report() is not None)
+    select_report_index(structure, 0)
+
+    panel = window.field_panel()
+    panel.set_infer_types(False)
+    panel.regenerate_from_candidate()
+
+    assert panel.result() is not None and panel.result().ok, panel.message_text()
+    message = panel.message_text()
+    assert "container field(s)" in message
+    assert "manufacturer" in message and "tags" in message
+
+
+def test_saving_a_config_points_the_execution_panel_at_the_saved_file(
+    window: MainWindow, tmp_path: pathlib.Path
+) -> None:
+    panel = window.field_panel()
+    panel.set_record_path(RECORD)
+    panel.set_rows([FieldRow("id", "@id")])
+    target = tmp_path / "saved.yaml"
+
+    panel.save_config(target)
+
+    assert panel.saved_config_path() == target
+    assert window.execution_panel().effective_config() == target
+
+
+def test_field_rows_are_tall_enough_for_the_editors(window: MainWindow) -> None:
+    panel = window.field_panel()
+    panel.set_record_path(RECORD)
+    panel.set_rows([FieldRow("id", "@id")])
+
+    assert panel._table.rowHeight(0) >= 40
+    editor = panel._table.cellWidget(0, 1)
+    assert editor is not None
+    assert editor.height() >= 30 or panel._table.rowHeight(0) >= editor.sizeHint().height()
+
+
+def test_the_guidance_state_does_not_mark_the_blank_row_red(window: MainWindow) -> None:
+    panel = window.field_panel()
+    panel.set_record_path(RECORD)
+
+    editor = panel._table.cellWidget(0, 0)
+    assert editor is not None
+    assert editor.property("state") != "error"
+
+
+def test_the_container_note_is_re_rendered_in_the_new_language(
+    window: MainWindow, qtbot: QtBot
+) -> None:
+    source = FIXTURES / "extract_default_ns.xml"
+    window.document_panel().open_document(source)
+    structure = window.structure_panel()
+    structure.analyze()
+    assert _wait(qtbot, lambda: structure.report() is not None)
+    select_report_index(structure, 0)
+    panel = window.field_panel()
+    panel.set_infer_types(False)
+    panel.regenerate_from_candidate()
+    assert "container field(s)" in panel.message_text()
+
+    window._language_actions["zh"].trigger()
+    qtbot.wait(100)
+
+    zh_windows = [
+        widget
+        for widget in QApplication.topLevelWidgets()
+        if isinstance(widget, MainWindow)
+        and widget is not window
+        and widget.isVisible()
+        and widget._state_dir == window._state_dir
+    ]
+    assert len(zh_windows) == 1, zh_windows
+    zh = zh_windows[0]
+    try:
+        message = zh.field_panel().message_text()
+        assert "容器字段" in message
+        assert "container field(s)" not in message
+    finally:
+        zh.close()

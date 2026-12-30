@@ -152,24 +152,41 @@ def remove_temp_dir(path: Path | str | None) -> bool:
 # -- config validation -------------------------------------------------------
 
 
-def config_from_candidate(candidate: object) -> tuple[dict[str, object], list[str]]:
+def config_from_candidate(
+    candidate: object,
+    *,
+    paths: object | None = None,
+) -> tuple[dict[str, object], list[str]]:
     """A runnable config for one candidate from an ``inspect --json`` report.
 
     Delegates the field naming, ordering and validation to the shared parser-free
     :func:`gigaxml.inspection.candidate_config.config_from_candidate` and
     :func:`gigaxml.config_shape.normalize_config`, so the web workbench, the CLI and
-    the desktop produce the same config and the same error messages.
+    the desktop produce the same config and the same error messages. ``paths`` is the
+    report's path table when the caller has it, so container fields can be warned
+    about instead of silently concatenating descendant text.
     """
     try:
-        payload, warnings = candidate_config.config_from_candidate(candidate)
+        payload, warnings = candidate_config.config_from_candidate(
+            candidate,
+            paths=paths if isinstance(paths, (list, tuple)) else None,
+        )
         return normalize_config(payload), warnings
     except InspectionError as exc:
         raise ConfigValidationError(str(exc)) from exc
 
 
-def render_candidate_config(candidate: object, *, candidate_index: int = 1) -> str:
+def render_candidate_config(
+    candidate: object,
+    *,
+    candidate_index: int = 1,
+    paths: object | None = None,
+) -> str:
     """The CLI-equivalent YAML for one candidate, including its header comments."""
     try:
+        if isinstance(paths, (list, tuple)):
+            report = {"candidates": [candidate], "paths": list(paths)}
+            return candidate_config.render_config(report, candidate_index=candidate_index)
         return candidate_config.render_config(candidate, candidate_index=candidate_index)
     except InspectionError as exc:
         raise ConfigValidationError(str(exc)) from exc

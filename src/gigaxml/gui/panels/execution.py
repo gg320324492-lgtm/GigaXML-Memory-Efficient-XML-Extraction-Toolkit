@@ -607,6 +607,61 @@ class ExecutionPanel(QWidget):
         """Set just the batch size. Kept separate so a caller need not know the rest."""
         self._batch_size = batch_size
 
+    def snapshot_state(self) -> dict[str, object]:
+        """The controls' values, for a window rebuilt in another language."""
+        return {
+            "source": self._source.text(),
+            "config": self._config.text(),
+            "config_user_set": self._config_user_set,
+            "output": self._output.text(),
+            "format": self._format.currentData(),
+            "on_error": self._on_error.currentData(),
+            "user_on_error": self._user_on_error,
+            "batch_size": self._batch_size,
+            "checkpoint_every": self._checkpoint.value(),
+            "resume": self._resume.isChecked(),
+            "record_path": self._record_path.text(),
+        }
+
+    def restore_state(self, state: dict[str, object]) -> None:
+        """Put back a state taken by :meth:`snapshot_state` (language switch)."""
+        source = state.get("source")
+        if isinstance(source, str):
+            self.set_source(source or None)
+        record_path = state.get("record_path")
+        if isinstance(record_path, str):
+            self.set_record_path(record_path)
+        config = state.get("config")
+        if isinstance(config, str) and config:
+            if state.get("config_user_set"):
+                self.set_config(config)
+            else:
+                self._config.setText(config)
+        on_error = state.get("on_error")
+        if isinstance(on_error, str):
+            self._set_on_error_index(on_error)
+        user_on_error = state.get("user_on_error")
+        self._user_on_error = user_on_error if isinstance(user_on_error, str) else None
+        output = state.get("output")
+        if isinstance(output, str):
+            self._output.setText(output)
+        fmt = state.get("format")
+        if isinstance(fmt, str):
+            index = self._format.findData(fmt)
+            if index >= 0:
+                self._format.setCurrentIndex(index)
+        batch_size = state.get("batch_size")
+        if isinstance(batch_size, int) and not isinstance(batch_size, bool):
+            self._batch_size = batch_size
+        every = state.get("checkpoint_every")
+        if isinstance(every, int) and not isinstance(every, bool):
+            self._checkpoint.setValue(every)
+        resume = state.get("resume")
+        if isinstance(resume, bool):
+            self._resume.setChecked(resume)
+        self._note_resumable()
+        self._note_the_override()
+
     def start(self) -> None:
         """Launch the extraction. Returns as soon as the child is started."""
         if self._process is not None and self._process.is_running:

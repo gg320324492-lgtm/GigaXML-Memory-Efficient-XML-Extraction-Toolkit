@@ -163,8 +163,8 @@ QLabel#section_title, QLabel#headline {{
     font-size: 20px;
     color: {ink};
 }}
-QLabel#field_message[state="error"], QLabel#result_headline[state="warning"],
-QLabel#history_headline[state="warning"] {{
+QLabel#field_message[state="error"], QLabel#batch_message[state="error"],
+QLabel#result_headline[state="warning"], QLabel#history_headline[state="warning"] {{
     color: {bad};
 }}
 
@@ -512,8 +512,15 @@ QLabel#document_info {{ color: {muted}; font-size: 12.5px; }}
 QLabel#drag_hint {{ color: {dim}; font-size: 11.5px; }}
 QLabel#structure_status, QLabel#preview_status, QLabel#rejected_note {{ color: {muted}; }}
 
-QMessageBox {{ background: {bg}; }}
-QMessageBox QLabel {{ color: {ink}; }}
+QMessageBox {{ background: {card}; }}
+QMessageBox QLabel {{ color: {ink}; font-size: 13px; min-width: 300px; }}
+QMessageBox QPushButton {{ min-width: 84px; padding: 8px 18px; }}
+QMessageBox QPushButton[kind="danger"] {{
+    background: {bad}; border-color: {bad}; color: {on_bad};
+}}
+QMessageBox QPushButton[kind="danger"]:hover {{
+    background: {bad}; border-color: {bad}; color: {on_bad};
+}}
 """
 
 

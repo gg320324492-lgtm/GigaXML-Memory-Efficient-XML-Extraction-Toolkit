@@ -885,3 +885,66 @@ def _report_with(**overrides: object) -> InspectReport:
     }
     fields.update(overrides)
     return InspectReport(**fields)  # type: ignore[arg-type]
+
+
+# --- candidate ordering and the restored report ------------------------------
+
+
+def test_tied_candidates_put_the_top_level_record_first(window: MainWindow, qtbot: QtBot) -> None:
+    """All four candidates of this fixture score 0.779; the record path comes first.
+
+    The view used to sort by column 0 descending on fill, which put the nested
+    sub-paths above the record they belong to.
+    """
+    analyse(window, qtbot, FIXTURES / "extract_default_ns.xml")
+    panel = window.structure_panel()
+    report = panel.report()
+    assert report is not None
+    assert len({round(candidate.score, 6) for candidate in report.candidates}) == 1
+
+    first_path = panel._candidates.item(0, 0).text()
+    top_level = next(
+        candidate.path for candidate in report.candidates if candidate.nested_inside is None
+    )
+    assert first_path == top_level
+
+
+def test_restoring_a_report_fills_the_panel_without_an_inspect_child(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    analyse(window, qtbot, FIXTURES / "extract_default_ns.xml")
+    panel = window.structure_panel()
+    report = panel.report()
+    assert report is not None
+
+    from gigaxml.gui.run_state import RunState
+
+    commands: list[list[str]] = []
+
+    class _NoopProcess:
+        def __init__(self, args: list[str], **kwargs: object) -> None:
+            del kwargs
+            commands.append(list(args))
+
+        @property
+        def state(self) -> RunState:
+            return RunState.IDLE
+
+        pid = 0
+
+        def start(self) -> None:
+            pass
+
+        def kill(self) -> None:
+            pass
+
+    monkeypatch.setattr("gigaxml.gui.panels.structure.CliProcess", _NoopProcess)
+    replacement = type(panel)()
+    replacement.set_document(report.source)
+    replacement.restore_report(report)
+    replacement.select_report_index(0)
+
+    assert all(args[0] != "inspect" for args in commands), commands
+    assert replacement.report() is report
+    assert replacement._candidates.rowCount() == len(report.candidates)
+    assert replacement.selected_candidate_index() == 0

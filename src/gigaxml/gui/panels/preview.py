@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
 )
 
 from gigaxml.gui.widgets import (
+    EmptyState,
     PageHeader,
     SectionCard,
     SpinBox,
@@ -144,7 +145,21 @@ class PreviewPanel(QWidget):
         self._rows.setObjectName("preview_table")
         self._rows.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._rows.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self._rows.setVisible(False)
         rows_layout.addWidget(self._rows)
+        self._empty = EmptyState(
+            rows_page,
+            icon="preview",
+            title=tr("Nothing sampled yet."),
+            description=tr(
+                "Press Preview to sample the first rows with the current config. "
+                "Nothing is written to your output."
+            ),
+            action_text=tr("Preview"),
+            hint=tr("The row limit and the config decide what is sampled."),
+        )
+        self._empty.action_clicked.connect(self.preview)
+        rows_layout.addWidget(self._empty)
         self._tabs.addTab(rows_page, tr("Sample"))
 
         rejected_page = QWidget(self._tabs)
@@ -191,6 +206,7 @@ class PreviewPanel(QWidget):
     def _refresh_readiness(self) -> None:
         ready = self._source is not None and self._config is not None
         self._run.setEnabled(ready)
+        self._empty.action_button().setEnabled(ready)
         if ready:
             # Only replaces a "waiting for" message, so a finished run's summary is not
             # wiped out by an unrelated refresh. Both waiting templates begin with the
@@ -341,6 +357,14 @@ class PreviewPanel(QWidget):
     def run_directory(self) -> Path | None:
         return self._run_directory
 
+    def restore_sample(self, sampled: SampledTable | None) -> None:
+        """Show a sample the old window already had, without starting a child."""
+        if sampled is None:
+            return
+        self._table = sampled
+        self._fill(sampled)
+        self._status.setText(self._describe(sampled))
+
     # -- the UI-thread pump ------------------------------------------------
 
     def _drain(self) -> None:
@@ -401,8 +425,19 @@ class PreviewPanel(QWidget):
         self._rejected.setRowCount(0)
         self._rejected_note.setText("")
         self._set_rejected_label(0)
+        self._show_empty(True)
+
+    def _show_empty(self, empty: bool) -> None:
+        """Show the guidance block instead of a blank grid until a sample arrives."""
+        self._empty.setVisible(empty)
+        self._rows.setVisible(not empty)
+
+    def empty_state(self) -> EmptyState:
+        """The block shown before anything has been sampled."""
+        return self._empty
 
     def _fill(self, sampled: SampledTable) -> None:
+        self._show_empty(False)
         self._rows.setColumnCount(len(sampled.headers))
         self._rows.setHorizontalHeaderLabels(list(sampled.headers))
         self._rows.setRowCount(len(sampled.rows))

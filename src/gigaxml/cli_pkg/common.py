@@ -122,6 +122,9 @@ def environment_fields(
     rejections: RejectionLog,
     started: float,
     started_at: datetime | None,
+    *,
+    accepted: int | None = None,
+    output_is_directory: bool = False,
 ) -> dict[str, object]:
     """The run report's provenance and cost block.
 
@@ -133,15 +136,26 @@ def environment_fields(
     committed, ``rejections.count`` is what quarantine took, and a record that was
     neither -- a run that died mid-record -- shows up as the two not summing to
     ``records_seen`` rather than being absorbed into either number.
+
+    ``accepted`` overrides the writer's count for a checkpointed run, where the writer
+    only knows the last part and the committed rows are the sum of every part.
+    ``output_is_directory`` says the output is a parts directory, which has no file
+    hash -- reporting "Permission denied" from trying to open a directory as a file
+    would blame the platform for a question that does not apply.
     """
     elapsed = elapsed_since(started)
-    accepted = 0 if writer is None else writer.rows_written
+    if accepted is None:
+        accepted = 0 if writer is None else writer.rows_written
     rejected = rejections.count
     finished = datetime.now(UTC)
     begin = started_at if started_at is not None else finished - timedelta(seconds=elapsed)
 
     input_identity, input_error = identity_or_reason(args.source, "the input source")
-    output_identity, output_error = identity_or_reason(args.output, "the output file")
+    if output_is_directory:
+        output_identity = None
+        output_error = f"the output is a checkpoint directory, not a file: {str(args.output)!r}"
+    else:
+        output_identity, output_error = identity_or_reason(args.output, "the output file")
 
     block: dict[str, object] = {
         "environment": {
@@ -277,12 +291,17 @@ def run_report_payload(
         output_format = str(checkpoint_info["format"])
         complete = bool(checkpoint_info["complete"]) and error is None
         partial_path = partial
+        # The writer in hand is the last part's. The rows this run produced are the
+        # committed parts, and that is what a reader of the summary -- the history
+        # panel first of all -- is asking for.
+        rows = _committed_part_rows(checkpoint_info)
     else:
         output_format = (
             args.format if args.format is not None else WriterFormat.from_path(args.output).value
         )
         complete = writer is not None and writer.published
         partial_path = partial_output_path(args.output)
+        rows = 0 if writer is None else writer.rows_written
 
     payload: dict[str, object] = {
         # Three states, not two: see `status_for`. A run that was stopped is not
@@ -294,7 +313,7 @@ def run_report_payload(
         "format": output_format,
         "record_path": config.record_path,
         "fields": list(config.field_names),
-        "rows": 0 if writer is None else writer.rows_written,
+        "rows": rows,
         "rejected": rejections.count,
         "rejected_path": None if written_path is None else str(written_path),
         "error": None if error is None else {"type": type(error).__name__, "message": str(error)},
@@ -309,8 +328,40 @@ def run_report_payload(
     if checkpoint_info is not None:
         payload["checkpoint"] = checkpoint_info
 
-    payload.update(environment_fields(config, args, writer, rejections, started, started_at))
+    payload.update(
+        environment_fields(
+            config,
+            args,
+            writer,
+            rejections,
+            started,
+            started_at,
+            accepted=rows,
+            output_is_directory=checkpoint_info is not None,
+        )
+    )
     return payload
+
+
+def _committed_part_rows(checkpoint_info: dict[str, object]) -> int:
+    """Rows in the parts a checkpointed run has committed so far.
+
+    Summed from the report's own ``parts`` list rather than read from
+    ``rows_this_run``: a resumed run's top-level ``rows`` describes the output, and the
+    output holds the parts from before the resume as well. A malformed entry is
+    skipped rather than allowed to raise -- the summary is written on the failing path
+    too, where the report is the only witness left.
+    """
+    parts = checkpoint_info.get("parts")
+    if not isinstance(parts, Sequence):
+        return 0
+    total = 0
+    for part in parts:
+        if isinstance(part, dict):
+            value = part.get("rows")
+            if isinstance(value, int) and not isinstance(value, bool):
+                total += value
+    return total
 
 
 def schema_report_identity(

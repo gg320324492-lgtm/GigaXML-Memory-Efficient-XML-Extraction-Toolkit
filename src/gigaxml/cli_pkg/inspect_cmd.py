@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from gigaxml.cli_pkg.common import is_stdin, open_source
-from gigaxml.inspect import inspect_document, nested_warning, render_config
+from gigaxml.inspect import generate_config, inspect_document
 from gigaxml.inspection.cache import (
     cache_key,
     clear_cache,
@@ -130,26 +130,15 @@ def handle_inspect(args: argparse.Namespace) -> int:
         print(report.to_text())
 
     if args.generate_config is not None:
-        text = render_config(
+        # Through the same generator the library exposes, so the CLI and a library
+        # caller get the same nested-candidate warning and the same container-field
+        # note on stderr.
+        text = generate_config(
             report,
             candidate_index=args.candidate,
             infer_types=infer_types,
         )
         candidate = report.candidates[args.candidate - 1]
-        container = report.nested_inside(candidate)
-        if container is not None:
-            container_index = next(
-                (
-                    index
-                    for index, other in enumerate(report.candidates, start=1)
-                    if other.path == container
-                ),
-                0,
-            )
-            print(
-                nested_warning(args.candidate, candidate.path, container_index, container),
-                file=sys.stderr,
-            )
         target = Path(args.generate_config)
         target.write_text(text, encoding="utf-8")
         # On stderr so that --json output on stdout stays parseable.

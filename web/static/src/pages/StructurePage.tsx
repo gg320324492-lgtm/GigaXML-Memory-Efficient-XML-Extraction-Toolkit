@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import { EmptyState } from "../components/EmptyState";
 import { PageHead } from "../components/PageHead";
@@ -63,6 +63,7 @@ export function StructurePage() {
   } = useWorkbench();
 
   const inspecting = ["starting", "running", "cancelling"].includes(inspectState);
+  const [inferTypes, setInferTypes] = useState(false);
 
   useEffect(() => {
     if (page !== "structure" || !doc) return;
@@ -312,13 +313,29 @@ export function StructurePage() {
                     fields: selectedFields,
                   })}
                 </span>
-                <button
-                  className="btn primary"
-                  type="button"
-                  onClick={() => void generateFromCandidate(selected)}
-                >
-                  {t("structure.generate")}
-                </button>
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <label className="chk" title={t("structure.inferTypesHint")}>
+                    <input
+                      type="checkbox"
+                      checked={inferTypes}
+                      onChange={(event) => setInferTypes(event.target.checked)}
+                    />
+                    {t("structure.inferTypes")}
+                  </label>
+                  <button
+                    className="btn primary"
+                    type="button"
+                    onClick={() =>
+                      void generateFromCandidate(selected, {
+                        inferTypes,
+                        source: doc.path,
+                        paths: report?.paths,
+                      })
+                    }
+                  >
+                    {t("structure.generate")}
+                  </button>
+                </div>
               </div>
             )}
           </div>

@@ -20,7 +20,8 @@ import pytest
 pytest.importorskip("PySide6", reason="the desktop application is an optional extra")
 
 from PySide6.QtCore import QElapsedTimer, QTimer
-from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QCloseEvent
+from PySide6.QtWidgets import QApplication, QMessageBox
 from pytestqt.qtbot import QtBot
 
 from gigaxml.gui.main_window import SETTINGS_FILE_NAME, MainWindow
@@ -246,6 +247,107 @@ def test_closing_the_window_takes_the_temporary_config_with_it(
     window.close()
 
     assert not override.exists()
+
+
+class _SpontaneousCloseEvent(QCloseEvent):
+    """A close event carrying the title-bar X's spontaneous flag, which Qt cannot set."""
+
+    def spontaneous(self) -> bool:
+        return True
+
+
+def test_the_close_button_asks_whether_to_minimize_or_close(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Clicking the title-bar X asks first instead of closing the window outright."""
+    window.show()
+    asked: list[bool] = []
+
+    def choose() -> str:
+        asked.append(True)
+        return "cancel"
+
+    monkeypatch.setattr(window, "_ask_close_action", choose)
+    event = _SpontaneousCloseEvent()
+    window.closeEvent(event)
+
+    assert asked == [True]
+    assert not event.isAccepted()
+    assert window.isVisible()
+
+
+def test_choosing_minimize_keeps_the_window_and_its_panels_alive(
+    window: MainWindow, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    panel = window.execution_panel()
+    fill(panel, tmp_path / "in.xml", write_config(tmp_path), tmp_path / "out.csv")
+    panel._on_error.setCurrentText("quarantine")
+    override = panel.effective_config()
+    window.show()
+    monkeypatch.setattr(window, "_ask_close_action", lambda: "minimize")
+    event = _SpontaneousCloseEvent()
+
+    window.closeEvent(event)
+
+    assert not event.isAccepted()
+    assert window.isMinimized()
+    assert window.isVisible()
+    assert override.is_file()
+
+
+def test_choosing_close_runs_the_normal_shutdown(
+    window: MainWindow, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    panel = window.execution_panel()
+    fill(panel, tmp_path / "in.xml", write_config(tmp_path), tmp_path / "out.csv")
+    panel._on_error.setCurrentText("quarantine")
+    override = panel.effective_config()
+    window.show()
+    monkeypatch.setattr(window, "_ask_close_action", lambda: "close")
+    event = _SpontaneousCloseEvent()
+
+    window.closeEvent(event)
+
+    assert event.isAccepted()
+    assert not override.exists()
+
+
+def test_programmatic_close_does_not_ask(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse() -> str:
+        raise AssertionError("a programmatic close must not open the dialog")
+
+    monkeypatch.setattr(window, "_ask_close_action", refuse)
+    window.show()
+
+    window.close()
+
+    assert not window.isVisible()
+
+
+def test_the_close_dialog_maps_each_button(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    boxes: list[QMessageBox] = []
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: boxes.append(box) or 0)
+    target = {"text": "Minimize"}
+    monkeypatch.setattr(
+        QMessageBox,
+        "clickedButton",
+        lambda box: next(button for button in box.buttons() if button.text() == target["text"]),
+    )
+
+    for text, expected in (("Minimize", "minimize"), ("Close", "close"), ("Cancel", "cancel")):
+        target["text"] = text
+        assert window._ask_close_action() == expected
+
+    assert boxes[0].windowTitle() == "Close GigaXML"
+    assert sorted(button.text() for button in boxes[0].buttons()) == [
+        "Cancel",
+        "Close",
+        "Minimize",
+    ]
 
 
 def test_a_temporary_config_that_is_not_ours_is_left_alone(tmp_path: pathlib.Path) -> None:
@@ -486,3 +588,20 @@ def test_stored_preferences_reach_the_run(app: QApplication, tmp_path: pathlib.P
     assert panel._on_error.currentText() == "quarantine"
     assert panel._batch_size == 250
     window.close()
+
+
+def test_the_close_dialog_marks_close_as_the_danger_choice(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    boxes: list[QMessageBox] = []
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: boxes.append(box) or 0)
+    monkeypatch.setattr(
+        QMessageBox,
+        "clickedButton",
+        lambda box: next(button for button in box.buttons() if button.text() == "Cancel"),
+    )
+
+    assert window._ask_close_action() == "cancel"
+
+    close = next(button for button in boxes[0].buttons() if button.text() == "Close")
+    assert close.property("kind") == "danger"

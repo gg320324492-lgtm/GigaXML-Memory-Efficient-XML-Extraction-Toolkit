@@ -653,3 +653,16 @@ def test_the_s10_config_is_byte_for_byte_unchanged(s10_path: Path, fixtures_dir:
     assert digest(fixtures_dir / "two_records.xml") == (
         "9bf83525570f27aafdb861f6fea0c48a6c658ddd50016b90a1eb980c9f9e4b59"
     )
+
+
+def test_the_cli_notes_container_fields_when_generating_a_config(
+    s10_path: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The note is on stderr, and the YAML bytes stay exactly as they were."""
+    assert main(["inspect", str(s10_path), "--generate-config", str(tmp_path / "c.yaml")]) == 0
+    captured = capsys.readouterr()
+
+    assert "note: field(s)" in captured.err
+    assert "manufacturer" in captured.err and "tags" in captured.err
+    assert "warning:" not in captured.err
+    assert "container element" not in (tmp_path / "c.yaml").read_text(encoding="utf-8")

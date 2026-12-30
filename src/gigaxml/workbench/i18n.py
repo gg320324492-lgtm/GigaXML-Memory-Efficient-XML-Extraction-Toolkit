@@ -6,7 +6,8 @@ machinery has nothing to hook onto, and a runtime switch would mean hand-writing
 retranslate pass over every widget anyway, with every missed widget silently showing two
 languages at once. Instead each string is wrapped in :func:`tr` at the moment it is put on
 a widget, and the language is read once, when the window is built. **Changing the language
-takes effect on the next launch**; the settings panel says so beside the control.
+rebuilds the window** in the new language (``MainWindow._switch_language``), because only
+strings built after the change would follow.
 
 **The keys are the English strings themselves.** That is what makes the fallback rule work
 without any bookkeeping: a string with no entry in the current language's table, or a
@@ -53,6 +54,10 @@ ZH: dict[str, str] = {
     "&Open document…": "打开文档(&O)…",
     "&Save config…": "保存配置(&S)…",
     "&Quit": "退出(&Q)",
+    "Close GigaXML": "关闭 GigaXML",
+    "Minimize to the taskbar, or close GigaXML?": "最小化到任务栏，还是直接关闭 GigaXML？",
+    "Minimize": "最小化",
+    "Close": "直接关闭",
     "&Help": "帮助(&H)",
     "&About": "关于(&A)",
     "ready": "就绪",
@@ -159,7 +164,12 @@ ZH: dict[str, str] = {
     "Light": "浅色",
     "Dark": "深色",
     "Language": "语言",
-    "Takes effect after restart": "重启后生效",
+    "Switching language rebuilds the window": "切换语言会重新加载窗口",
+    "Switch language": "切换语言",
+    "A task is still running. Switching language will stop it and reload the window.": (
+        "有任务仍在运行。切换语言会停止它并重新加载窗口。"
+    ),
+    "Switch anyway": "仍然切换",
     "Kept in {}": "保存在 {}",
     # -- batch panel --------------------------------------------------------
     "config file": "配置文件",
@@ -173,6 +183,23 @@ ZH: dict[str, str] = {
     ),
     "Each document gets its own output directory.": "每个文档都有自己的输出目录。",
     "Add documents": "添加文档",
+    "Remove selected": "移除所选",
+    "Retry failed": "重试失败项",
+    "Clear finished": "清除已完成",
+    "Reset all": "全部重置",
+    "Add at least one document to the queue before starting.": (
+        "请先向队列添加至少一个文档再开始。"
+    ),
+    "No jobs are waiting. Use Retry failed or Reset all to run them again.": (
+        "没有等待中的任务。可用「重试失败项」或「全部重置」重新运行。"
+    ),
+    "Choose a config file before starting.": "开始前请先选择配置文件。",
+    "Config file not found: {}": "找不到配置文件：{}",
+    "Choose an output directory before starting.": "开始前请先选择输出目录。",
+    "The output path is a file, not a directory: {}": "输出路径是一个文件而不是目录：{}",
+    "source not found: {}": "找不到源文件：{}",
+    "None of the queued documents exist on disk.": "队列中的文档都不存在于磁盘上。",
+    "cannot create output directory: {}": "无法创建输出目录：{}",
     "{} done, {} failed, {} skipped, {} to go": "完成 {}，失败 {}，已跳过 {}，待运行 {}",
     "exit {}": "退出码 {}",
     "no result": "无结果",
@@ -294,11 +321,21 @@ ZH: dict[str, str] = {
     "no records were sampled; every type is string": "未采样到记录；所有类型保持 string",
     "no analysis report is available": "没有可用的分析报告",
     "this is a config the CLI accepts — {} fields": "这是 CLI 可接受的配置 — {} 个字段",
+    "Pick a candidate in the structure panel and press From candidate, or add a field below.": (
+        "请在结构页选择一个候选并点击「来自候选」，或在下方手动添加字段。"
+    ),
+    "container field(s) {} concatenate descendant text without a separator; "
+    "use a leaf path instead": ("容器字段 {} 会把所有子孙文本无分隔符拼接；请改用叶子路径。"),
     "Save config": "保存配置",
+    "config saved: {}": "配置已保存：{}",
     # -- preview panel ------------------------------------------------------
     "rows": "行数",
     "How many records to sample, passed to `sample -n`.": "采样多少条记录，传给 sample -n。",
     "nothing sampled yet": "尚未采样",
+    "Nothing sampled yet.": "尚未采样。",
+    "Press Preview to sample the first rows with the current config. "
+    "Nothing is written to your output.": ("点击「预览」用当前配置采样前几行。不会写入你的输出。"),
+    "The row limit and the config decide what is sampled.": "采样行数与配置决定采样的内容。",
     "waiting for {} and {}": "等待 {} 与 {}",
     "waiting for {}": "等待 {}",
     "a document": "文档",

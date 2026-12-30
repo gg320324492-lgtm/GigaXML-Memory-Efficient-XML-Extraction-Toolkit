@@ -118,6 +118,70 @@ def test_the_language_combo_offers_both_and_shows_each_in_its_own_language(
         window.close()
 
 
+def test_choosing_chinese_from_the_menu_rebuilds_the_window_in_chinese(
+    app: QApplication, tmp_path: pathlib.Path
+) -> None:
+    """The language menu changes the running window; no restart and no stale English."""
+    window = MainWindow(state_dir=tmp_path / "state")
+    window.show()
+    try:
+        window._language_actions["zh"].trigger()
+        app.processEvents()
+        switched = [
+            widget
+            for widget in QApplication.topLevelWidgets()
+            if isinstance(widget, MainWindow)
+            and widget is not window
+            and widget.isVisible()
+            and widget._state_dir == window._state_dir
+        ]
+        assert len(switched) == 1, switched
+        replacement = switched[0]
+        assert [replacement.tabs().tabText(i) for i in range(2)] == ["文档", "结构"]
+        assert replacement.execution_panel()._start.text() == "运行"
+        assert not window.isVisible()
+        assert SettingsStore(tmp_path / "state" / "settings.json").read().language == "zh"
+
+        replacement._language_actions["en"].trigger()
+        app.processEvents()
+        back = [
+            widget
+            for widget in QApplication.topLevelWidgets()
+            if isinstance(widget, MainWindow)
+            and widget is not replacement
+            and widget.isVisible()
+            and widget._state_dir == replacement._state_dir
+        ]
+        assert len(back) == 1, back
+        assert back[0].tabs().tabText(0) == "Document"
+        back[0].close()
+    finally:
+        window.close()
+
+
+def test_the_settings_combo_switches_the_language_live(
+    app: QApplication, tmp_path: pathlib.Path
+) -> None:
+    window = MainWindow(state_dir=tmp_path / "state")
+    window.show()
+    try:
+        window._settings.set_language("zh")
+        app.processEvents()
+        visible = [
+            widget
+            for widget in QApplication.topLevelWidgets()
+            if isinstance(widget, MainWindow)
+            and widget.isVisible()
+            and widget._state_dir == window._state_dir
+        ]
+        assert len(visible) == 1, visible
+        assert visible[0].tabs().tabText(0) == "文档"
+        assert visible[0]._settings._language_note.text() == "切换语言会重新加载窗口"
+        visible[0].close()
+    finally:
+        window.close()
+
+
 # -- criterion 1: translated display, untranslated value, proven by a real run ----------
 
 
@@ -249,3 +313,89 @@ def test_field_type_names_are_identifiers_so_the_combo_may_skip_data_separation(
             "exemption no longer holds, and it must switch to item data like the "
             "execution panel's combos"
         )
+
+
+# -- switching language keeps the work the user has done ------------------------
+
+
+def _visible_windows_for(state_dir: pathlib.Path) -> list[MainWindow]:
+    return [
+        widget
+        for widget in QApplication.topLevelWidgets()
+        if isinstance(widget, MainWindow) and widget.isVisible() and widget._state_dir == state_dir
+    ]
+
+
+def test_switching_language_keeps_the_open_document_fields_and_form(
+    app: QApplication, tmp_path: pathlib.Path
+) -> None:
+    from gigaxml.gui.field_rows import FieldRow
+
+    state_dir = tmp_path / "state"
+    store = SettingsStore(state_dir / "settings.json")
+    store.write(Settings(language="en"))
+    window = MainWindow(state_dir=state_dir)
+    window.show()
+    try:
+        doc = tmp_path / "tiny.xml"
+        doc.write_text(TINY_DOCUMENT, encoding="utf-8")
+        window.document_panel().open_document(doc)
+        fields = window.field_panel()
+        fields.set_record_path("/catalog/products/product")
+        fields.set_rows([FieldRow("product_id", "@id"), FieldRow("name", "name")])
+        execution = window.execution_panel()
+        execution._output.setText(str(tmp_path / "out.csv"))
+        window.tabs().setCurrentIndex(2)
+
+        window._language_actions["zh"].trigger()
+        app.processEvents()
+
+        switched = [w for w in _visible_windows_for(state_dir) if w is not window]
+        assert len(switched) == 1, switched
+        replacement = switched[0]
+        try:
+            assert replacement.tabs().currentIndex() == 2
+            assert replacement.document_panel().current_document() == doc
+            assert replacement.field_panel().record_path() == "/catalog/products/product"
+            assert [(row.name, row.path) for row in replacement.field_panel().rows()] == [
+                ("product_id", "@id"),
+                ("name", "name"),
+            ]
+            preview_config = replacement.preview_panel().config()
+            assert preview_config is not None
+            assert preview_config["record"] == "/catalog/products/product"
+            assert replacement.preview_panel().source() == doc
+            assert replacement.execution_panel()._source.text() == str(doc)
+            assert replacement.execution_panel()._output.text() == str(tmp_path / "out.csv")
+        finally:
+            replacement.close()
+    finally:
+        window.close()
+
+
+def test_a_running_task_is_not_stopped_by_a_switch_without_asking(
+    app: QApplication, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    state_dir = tmp_path / "state"
+    store = SettingsStore(state_dir / "settings.json")
+    store.write(Settings(language="en"))
+    window = MainWindow(state_dir=state_dir)
+    window.show()
+    try:
+        asked: list[bool] = []
+        monkeypatch.setattr(window, "_has_running_work", lambda: True)
+        monkeypatch.setattr(
+            window, "_confirm_switch_during_run", lambda: asked.append(True) or False
+        )
+
+        window._language_actions["zh"].trigger()
+        app.processEvents()
+
+        assert asked == [True]
+        assert window.isVisible()
+        assert _visible_windows_for(state_dir) == [window]
+        assert SettingsStore(state_dir / "settings.json").read().language == "en", (
+            "declining the switch must put the stored language back"
+        )
+    finally:
+        window.close()

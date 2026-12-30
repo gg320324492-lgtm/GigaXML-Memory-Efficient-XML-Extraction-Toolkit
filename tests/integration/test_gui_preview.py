@@ -924,3 +924,20 @@ def test_a_failed_sample_arrives_as_a_failure_not_as_a_missing_limit(
 
     assert "the sample failed" in str(raised.value)
     assert "not convertible" in str(raised.value), str(raised.value)
+
+
+def test_the_preview_starts_with_an_empty_state_not_a_blank_grid(
+    window: MainWindow, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    panel = window.preview_panel()
+    assert panel.empty_state().isHidden() is False
+    assert panel._rows.isHidden() is True
+
+    source = document(tmp_path)
+    window.document_panel().open_document(source)
+    panel.set_config(CONFIG)
+    run_preview(panel, qtbot, 2)
+
+    assert panel.empty_state().isHidden() is True
+    assert panel._rows.isHidden() is False
+    assert panel.table_row_count() == 2

@@ -41,6 +41,7 @@ class JobState(StrEnum):
     RUNNING = "running"
     DONE = "done"
     FAILED = "failed"
+    CANCELLED = "cancelled"
     SKIPPED = "skipped"
 
 
@@ -69,10 +70,16 @@ class Job:
     def finished(self) -> bool:
         """Whether this job has stopped occupying the queue.
 
-        ``SKIPPED`` counts: a job that was never going to run has stopped waiting, and a
-        queue that kept counting it would never report itself done.
+        ``SKIPPED`` and ``CANCELLED`` count: a job that was never going to run, or one
+        the user stopped, has stopped waiting, and a queue that kept counting it would
+        never report itself done.
         """
-        return self.state in (JobState.DONE, JobState.FAILED, JobState.SKIPPED)
+        return self.state in (
+            JobState.DONE,
+            JobState.FAILED,
+            JobState.CANCELLED,
+            JobState.SKIPPED,
+        )
 
     def as_row(self) -> tuple[str, str, str]:
         """``(name, state, detail)`` -- what a table shows for this job."""
@@ -115,6 +122,31 @@ class BatchQueue:
             job.state = JobState.WAITING
             job.detail = ""
 
+    def remove(self, job: Job) -> bool:
+        """Drop one job from the queue. The running job is not the user's to remove.
+
+        Returns whether the job was in the queue and was removed -- a row that is
+        already gone is not an error, it is a stale click.
+        """
+        if job.state is JobState.RUNNING or job not in self.jobs:
+            return False
+        self.jobs.remove(job)
+        return True
+
+    def retry_failed(self) -> int:
+        """Put every failed job back in the queue, keeping the successes as they are.
+
+        Returns how many jobs were re-queued. Only failures: a skipped job says why it
+        never ran, and re-running a cancelled one is what :meth:`reset` is for.
+        """
+        count = 0
+        for job in self.jobs:
+            if job.state is JobState.FAILED:
+                job.state = JobState.WAITING
+                job.detail = ""
+                count += 1
+        return count
+
     # -- driving -----------------------------------------------------------
 
     def next_job(self) -> Job | None:
@@ -135,6 +167,15 @@ class BatchQueue:
     def note_finished(self, job: Job, *, ok: bool, detail: str = "") -> None:
         """Record how a job ended. The panel calls this when its child process exits."""
         job.state = JobState.DONE if ok else JobState.FAILED
+        job.detail = detail
+
+    def note_cancelled(self, job: Job, detail: str = "") -> None:
+        """Record that the user stopped this job while it was running.
+
+        Its own state rather than ``FAILED``: the user asked for the stop, so the row
+        is not counted as a failure of the document or the config.
+        """
+        job.state = JobState.CANCELLED
         job.detail = detail
 
     def skip(self, job: Job, detail: str = "") -> None:

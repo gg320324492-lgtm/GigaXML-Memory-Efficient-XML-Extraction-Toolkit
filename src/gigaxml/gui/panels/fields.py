@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
     QCompleter,
     QFileDialog,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QTableWidget,
@@ -57,7 +58,11 @@ from gigaxml.gui.widgets import (
     make_button,
     scrollable_content,
 )
-from gigaxml.inspection.candidate_config import infer_type_from_values, render_config
+from gigaxml.inspection.candidate_config import (
+    container_fields,
+    infer_type_from_values,
+    render_config,
+)
 from gigaxml.workbench.cli_process import CliProcess, RunResult
 from gigaxml.workbench.i18n import tr
 from gigaxml.workbench.sampling import (
@@ -142,8 +147,13 @@ class FieldConfigPanel(QWidget):
         self._regenerate_process: CliProcess | None = None
         self._regenerate_directory: Path | None = None
         self._generated_config: Path | None = None
+        self._saved_config: Path | None = None
         self._sample_output: Path | None = None
         self._type_sample_note = ""
+        self._type_sample_key: str | None = None
+        self._type_sample_arg: int | None = None
+        self._container_names: tuple[str, ...] = ()
+        self._container_note = ""
         self._generate_result: RunResult | None = None
         self._generate_done = False
         #: Which request the child in flight belongs to, so an abandoned one cannot report
@@ -228,6 +238,16 @@ class FieldConfigPanel(QWidget):
         self._table.setDropIndicatorShown(True)
         self._table.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         self._table.verticalHeader().setVisible(False)
+        self._table.verticalHeader().setDefaultSectionSize(40)
+        # The four columns share the card rather than sitting in its left fifth: the name
+        # and path editors stretch, while the type and required boxes keep a fixed width.
+        header = self._table.horizontalHeader()
+        header.setSectionResizeMode(_COLUMN_NAME, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(_COLUMN_PATH, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(_COLUMN_TYPE, QHeaderView.ResizeMode.Fixed)
+        self._table.setColumnWidth(_COLUMN_TYPE, 130)
+        header.setSectionResizeMode(_COLUMN_REQUIRED, QHeaderView.ResizeMode.Fixed)
+        self._table.setColumnWidth(_COLUMN_REQUIRED, 90)
         self._table.itemSelectionChanged.connect(self._on_edited)
         self._table_card.add_widget(self._table, 1)
 
@@ -404,6 +424,12 @@ class FieldConfigPanel(QWidget):
         record, rows = rows_from_config(payload if isinstance(payload, dict) else {})
         if record:
             self._record.setText(record)
+        containers = container_fields(
+            report,
+            record or getattr(self._candidate, "path", ""),
+            {row.name: {"path": row.path} for row in rows if row.name},
+        )
+        self._set_container_fields(containers)
         self.set_rows(list(rows))
         if not self._infer_types.isChecked():
             return
@@ -483,14 +509,17 @@ class FieldConfigPanel(QWidget):
         if run is None or not run.ok:
             warnings = run.warnings if run is not None else []
             first = next((line for line in warnings if line.strip()), None)
-            self._type_sample_note = first or tr(
-                "the sample for type inference failed; every type is string"
-            )
+            if first:
+                self._set_type_sample_note("", literal=first)
+            else:
+                self._set_type_sample_note(
+                    "the sample for type inference failed; every type is string"
+                )
             self.validate_now()
             return
         sample_output = self._sample_output
         if sample_output is None or not sample_output.is_file():
-            self._type_sample_note = tr(
+            self._set_type_sample_note(
                 "the sample for type inference wrote no rows; every type is string"
             )
             self.validate_now()
@@ -506,11 +535,9 @@ class FieldConfigPanel(QWidget):
             for row in self._rows
         ]
         if sample_rows:
-            self._type_sample_note = tr("types inferred from {} sampled records").format(
-                len(sample_rows)
-            )
+            self._set_type_sample_note("types inferred from {} sampled records", len(sample_rows))
         else:
-            self._type_sample_note = tr("no records were sampled; every type is string")
+            self._set_type_sample_note("no records were sampled; every type is string")
         self.set_rows(updated)
 
     def is_regenerating(self) -> bool:
@@ -525,10 +552,101 @@ class FieldConfigPanel(QWidget):
         """The shared analysis report the candidate came from."""
         self._report = report
 
+    def snapshot_state(self) -> dict[str, object]:
+        """Everything a rebuilt window needs to put this panel back as it was."""
+        return {
+            "source": self._source,
+            "rows": self.rows(),
+            "record_path": self.record_path(),
+            "candidate": self._candidate,
+            "candidate_index": self._candidate_index,
+            "infer_types": self.is_inferring_types(),
+            "namespaces": dict(self._namespaces),
+            "path_choices": self._path_choices,
+            "generated_config": self._generated_config,
+            "type_sample_key": self._type_sample_key,
+            "type_sample_arg": self._type_sample_arg,
+            "type_sample_literal": self._type_sample_note if self._type_sample_key is None else "",
+            "container_names": self._container_names,
+        }
+
+    def restore_state(self, state: dict[str, object]) -> None:
+        """Put back a state taken by :meth:`snapshot_state` (language switch)."""
+        source = state.get("source")
+        if isinstance(source, Path):
+            self.set_source(source)
+        namespaces = state.get("namespaces")
+        if isinstance(namespaces, dict):
+            self._namespaces = {str(key): str(value) for key, value in namespaces.items()}
+        choices = state.get("path_choices")
+        if isinstance(choices, tuple):
+            self._path_choices = choices
+            self._install_completers()
+        candidate = state.get("candidate")
+        index = state.get("candidate_index")
+        self.set_candidate(
+            candidate,  # type: ignore[arg-type]
+            index if isinstance(index, int) else None,
+        )
+        infer = state.get("infer_types")
+        if isinstance(infer, bool):
+            self.set_infer_types(infer)
+        generated = state.get("generated_config")
+        if isinstance(generated, Path) and generated.is_file():
+            self._generated_config = generated
+        container_names = state.get("container_names")
+        if isinstance(container_names, (list, tuple)):
+            self._set_container_fields(tuple(str(name) for name in container_names))
+        key = state.get("type_sample_key")
+        if isinstance(key, str):
+            arg = state.get("type_sample_arg")
+            self._set_type_sample_note(
+                key, arg if isinstance(arg, int) and not isinstance(arg, bool) else None
+            )
+        else:
+            literal = state.get("type_sample_literal")
+            self._set_type_sample_note("", literal=literal if isinstance(literal, str) else "")
+        record_path = state.get("record_path")
+        if isinstance(record_path, str):
+            self._record.setText(record_path)
+        rows = state.get("rows")
+        if isinstance(rows, (list, tuple)):
+            self.set_rows(rows)
+
     def clear_generated_config(self) -> None:
         """Forget the previous document's generated config path."""
         self._generated_config = None
-        self._type_sample_note = ""
+        self._set_type_sample_note("", literal="")
+        self._set_container_fields(())
+
+    def _set_type_sample_note(
+        self, key: str, arg: int | None = None, *, literal: str | None = None
+    ) -> None:
+        """Store the sample note as a key so a language switch re-renders it.
+
+        The snapshot taken before rebuilding the window must not carry translated text:
+        restoring a Chinese note into an English window is how the status line ended up
+        mixing both languages.
+        """
+        if literal is not None:
+            self._type_sample_key = None
+            self._type_sample_arg = None
+            self._type_sample_note = literal
+            return
+        self._type_sample_key = key
+        self._type_sample_arg = arg
+        self._type_sample_note = tr(key).format(arg) if arg is not None else tr(key)
+
+    def _set_container_fields(self, names: tuple[str, ...]) -> None:
+        """Store the container field names and render the note in the current language."""
+        self._container_names = names
+        if names:
+            self._container_note = tr(
+                "container field(s) {} concatenate descendant text without a separator; "
+                "use a leaf path instead"
+            ).format(", ".join(names))
+        else:
+            self._container_note = ""
 
     def set_source(self, path: Path | str | None) -> None:
         """The document the candidate was found in."""
@@ -544,9 +662,20 @@ class FieldConfigPanel(QWidget):
 
         Set by the window when the structure panel's selection changes, so the button is
         only live when there is something to build from.
+
+        A selected candidate also prefills the record path when the box is empty (or
+        still holds the previous candidate's path): arriving on this tab after picking a
+        candidate used to show an empty record path and a red validation error before
+        the user had done anything.
         """
+        previous = getattr(self._candidate, "path", None)
         self._candidate = candidate
         self._candidate_index = index
+        if candidate is not None:
+            path = getattr(candidate, "path", None)
+            current = self._record.text().strip()
+            if isinstance(path, str) and path and (not current or current == previous):
+                self._record.setText(path)
         self._refresh_regenerate()
 
     def candidate(self) -> Candidate | None:
@@ -598,11 +727,26 @@ class FieldConfigPanel(QWidget):
         return (self._result.row_index,)
 
     def _show(self, result: ValidationResult) -> None:
+        neutral = bool(self._rows) and not self._has_entered_fields()
         if result.ok:
             text = tr("this is a config the CLI accepts — {} fields").format(len(self._rows))
             if self._type_sample_note:
                 text = f"{text} · {self._type_sample_note}"
+            if self._container_note:
+                text = f"{text} · {self._container_note}"
             self._message.setText(text)
+            _set_error_state(self._message, False)
+        elif neutral:
+            # Nothing has been typed yet: the empty row the panel starts with is not a
+            # mistake the user made, and a red sentence about a missing record path reads
+            # as the tab being broken before anything was tried. An empty table is still
+            # the library's error: the user removed every row, which is a real state.
+            self._message.setText(
+                tr(
+                    "Pick a candidate in the structure panel and press From candidate, "
+                    "or add a field below."
+                )
+            )
             _set_error_state(self._message, False)
         else:
             # The library's own sentence, unedited. Rewording it here would be the first
@@ -612,7 +756,11 @@ class FieldConfigPanel(QWidget):
             self._message.setText(result.message)
             _set_error_state(self._message, True)
         self._export.setEnabled(result.ok)
-        self._mark_rows(self.invalid_rows())
+        self._mark_rows(() if neutral and not result.ok else self.invalid_rows())
+
+    def _has_entered_fields(self) -> bool:
+        """Whether the table holds any row the user or a candidate has filled in."""
+        return any(row.name.strip() or row.path.strip() for row in self._rows)
 
     def _mark_rows(self, indices: tuple[int, ...]) -> None:
         for row in range(self._table.rowCount()):
@@ -809,10 +957,15 @@ class FieldConfigPanel(QWidget):
             target.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         else:
             target.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
+        self._saved_config = target
         # ⑧'s recent list: remember where this was saved. The library keeps the list.
         if self._library is not None:
             self._library.note_opened(target)
         self.config_saved.emit()
+
+    def saved_config_path(self) -> Path | None:
+        """Where the user last saved this config, if they have saved it."""
+        return self._saved_config
 
     # -- dragging rows -----------------------------------------------------
 

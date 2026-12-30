@@ -32,6 +32,7 @@ testing without a display, and a test that needs a window is a test that will no
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -223,6 +224,20 @@ def _checkpoint_fields(payload: dict[str, object]) -> dict[str, object]:
     return block if isinstance(block, dict) else {}
 
 
+def _part_rows(block: dict[str, object]) -> list[int]:
+    """The row count of every part the report lists, ignoring malformed entries."""
+    parts = block.get("parts")
+    if not isinstance(parts, list):
+        return []
+    return [
+        part["rows"]
+        for part in parts
+        if isinstance(part, dict)
+        and isinstance(part.get("rows"), int)
+        and not isinstance(part.get("rows"), bool)
+    ]
+
+
 def _largest_part_rows(block: dict[str, object]) -> int | None:
     """The part size, as the largest part the report lists.
 
@@ -231,17 +246,31 @@ def _largest_part_rows(block: dict[str, object]) -> int | None:
     opened ``checkpoint.json`` to answer a question the report could answer would be the
     second reader the module docstring rules out.
     """
-    parts = block.get("parts")
-    if not isinstance(parts, list):
-        return None
-    sizes = [
-        part["rows"]
-        for part in parts
-        if isinstance(part, dict)
-        and isinstance(part.get("rows"), int)
-        and not isinstance(part.get("rows"), bool)
-    ]
+    sizes = _part_rows(block)
     return max(sizes) if sizes else None
+
+
+def _checkpoint_total_rows(block: dict[str, object]) -> int | None:
+    """The rows a checkpointed run committed, summed over its parts.
+
+    The top-level ``rows`` of a report written before the fix was the last part's
+    writer, so a run of six parts showed the rows of the sixth in the history list.
+    The parts list is the report's own account of what is on disk, so it answers for
+    both old and new reports; a report with no parts list falls back to ``rows``.
+    """
+    if not isinstance(block.get("parts"), list):
+        return None
+    return sum(_part_rows(block))
+
+
+def _is_ephemeral_config(path: Path) -> bool:
+    """Whether a config path is one of this application's temporary files.
+
+    Matches the prefixes the desktop and the web workbench use for their temporary
+    configs and run directories (``gigaxml-gui-*``, ``gigaxml-webui-*``,
+    ``gigaxml-generate-*``), in the file name or any directory component.
+    """
+    return any(part.lower().startswith("gigaxml-") for part in path.parts)
 
 
 def read_report(report_path: Path | str, *, directory: Path | str | None = None) -> HistoryEntry:
@@ -287,6 +316,10 @@ def read_report(report_path: Path | str, *, directory: Path | str | None = None)
     checkpoint_dir = _text(block, "directory")
     source = _text(payload, "source")
     output = _text(payload, "output")
+    rows = _count(payload, "rows")
+    checkpoint_rows = _checkpoint_total_rows(block)
+    if checkpoint_rows is not None:
+        rows = checkpoint_rows
     return HistoryEntry(
         report_path=path,
         directory=where,
@@ -296,7 +329,7 @@ def read_report(report_path: Path | str, *, directory: Path | str | None = None)
         finished_at=_moment(payload, "finished_at"),
         elapsed_seconds=_number(payload, "elapsed_seconds"),
         peak_rss_mb=_number(payload, "peak_rss_mb"),
-        rows=_count(payload, "rows"),
+        rows=rows,
         rejected=_count(payload, "rejected"),
         config_hash=_text(payload, "config_hash"),
         record_path=_text(payload, "record_path"),
@@ -499,8 +532,39 @@ class JobHistory:
             return
         remembered = dict(self._records())
         known = [item for item in remembered if item != directory]
-        pair = None if config is None else (directory, str(config))
+        persisted = self._persist_config(directory, config)
+        pair = None if persisted is None else (directory, str(persisted))
         self._write([directory, *known], remembered=remembered, config=pair)
+
+    def _persist_config(self, directory: Path, config: Path | str | None) -> Path | None:
+        """Copy a temporary config beside the history so the pointer outlives it.
+
+        The config a run used can be one this application wrote to the OS temp directory:
+        the desktop's generated config and ``on_error`` override, and the web workbench's
+        temporary config. Those are removed or cleaned up, and the history row then points
+        at a file nobody can open. A temporary config is copied to ``run-configs`` beside
+        the store and the copy is what gets remembered; a config the user saved stays
+        where the user put it.
+        """
+        if config is None:
+            return None
+        source = Path(config)
+        if not _is_ephemeral_config(source) or not source.is_file():
+            return source
+        digest = hashlib.sha256(str(directory).encode("utf-8")).hexdigest()[:16]
+        suffix = source.suffix.lower()
+        if suffix not in {".yaml", ".yml", ".json"}:
+            suffix = ".yaml"
+        target_dir = self._store.parent / "run-configs"
+        target = target_dir / f"{digest}{suffix}"
+        try:
+            target_dir.mkdir(parents=True, exist_ok=True)
+            temporary = target.with_name(target.name + ".tmp")
+            temporary.write_bytes(source.read_bytes())
+            temporary.replace(target)
+        except OSError:
+            return source
+        return target
 
     def config_for(self, directory: Path | str) -> Path | None:
         """The config file remembered for ``directory``, if there is one.

@@ -34,7 +34,7 @@ a format change is now visible on its own.
 | `source`, `output` | string | paths as given |
 | `format` | string | `csv` / `jsonl` / `parquet` |
 | `record_path`, `fields` | string, array | what was extracted |
-| `rows`, `rejected` | integer | written vs quarantined |
+| `rows`, `rejected` | integer | written vs quarantined; in checkpoint mode `rows` is the sum of the committed parts |
 | `rejected_path` | string \| null | where the rejection log is |
 | `error` | object \| null | `{type, message}` for a failed run, `null` otherwise |
 | `output_complete` | boolean | true only once the finished file is actually in place |
@@ -56,7 +56,7 @@ identified", which is the only honest shape for it.
 | Field | Present when |
 |---|---|
 | `input_identity_error` | the input could not be hashed (missing file, reading stdin) |
-| `output_identity_error` | the output could not be hashed — a failed run, or a checkpoint directory whose parts directory is not a file |
+| `output_identity_error` | the output could not be hashed — a failed run, or a checkpoint directory (a directory has no file hash) |
 | `checkpoint` | the run used `--checkpoint-every` |
 | `schema_identity` | the config names a `schema:` that could be read — `{path, size, sha256}` |
 | `schema_identity_error` | the config names a `schema:` that could **not** be read |

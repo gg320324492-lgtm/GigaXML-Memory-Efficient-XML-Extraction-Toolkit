@@ -1461,3 +1461,79 @@ def test_a_part_on_disk_that_the_manifest_does_not_name_is_recoverable(
     assert final["complete"] is True
     assert final["records_consumed"] == 12
     assert concat(parts, "csv") == whole, "and the result is what one pass would have written"
+
+
+def test_the_summary_counts_every_committed_part_not_only_the_last(tmp_path: Path) -> None:
+    """The report's top-level ``rows`` is the output, not the last part's writer.
+
+    It used to be the last writer's count -- a 12-record run in parts of five reported
+    ``rows: 2`` -- while the checkpoint block listed all three parts, so the history
+    panel read the top level and showed 2 rows for a 12-row run.
+    """
+    source = write_source(tmp_path)
+    config = write_config(tmp_path)
+    parts = tmp_path / "parts"
+
+    assert (
+        main(
+            [
+                "extract",
+                str(source),
+                "-c",
+                str(config),
+                "-o",
+                str(parts),
+                "--checkpoint-every",
+                "5",
+                "--format",
+                "csv",
+            ]
+        )
+        == 0
+    )
+
+    report = json.loads((parts / DEFAULT_RUN_REPORT_FILENAME).read_text(encoding="utf-8"))
+    manifest = read_manifest(parts)
+    total = sum(part["rows"] for part in manifest["parts"])
+    assert total == 12
+    assert report["rows"] == total
+    assert report["records"]["accepted"] == total
+    assert report["records"]["seen"] == total + report["rejected"]
+    assert report["output_identity"] is None
+    assert "checkpoint directory" in report["output_identity_error"]
+    assert "Permission denied" not in report["output_identity_error"]
+
+
+def test_a_resumed_summary_counts_the_rows_from_before_the_resume(tmp_path: Path) -> None:
+    """A resume adds parts; the summary counts the whole output, old parts included."""
+    source = write_source(tmp_path)
+    config = write_config(tmp_path)
+    parts = tmp_path / "parts"
+    args = [
+        "extract",
+        str(source),
+        "-c",
+        str(config),
+        "-o",
+        str(parts),
+        "--checkpoint-every",
+        "5",
+        "--format",
+        "csv",
+    ]
+    assert main(args) == 0
+    first = read_manifest(parts)
+    first["parts"] = first["parts"][:1]
+    first["records_consumed"] = 5
+    first["complete"] = False
+    for name in part_names(parts, "csv")[1:]:
+        (parts / name).unlink()
+    (parts / CHECKPOINT_FILENAME).write_text(json.dumps(first), encoding="utf-8")
+
+    assert main([*args, "--resume"]) == 0
+
+    report = json.loads((parts / DEFAULT_RUN_REPORT_FILENAME).read_text(encoding="utf-8"))
+    manifest = read_manifest(parts)
+    assert report["checkpoint"]["rows_this_run"] == 7
+    assert report["rows"] == 12
+    assert report["rows"] == sum(part["rows"] for part in manifest["parts"])

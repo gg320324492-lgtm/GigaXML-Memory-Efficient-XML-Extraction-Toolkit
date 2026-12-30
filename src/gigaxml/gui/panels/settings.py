@@ -106,11 +106,11 @@ class SettingsPanel(QWidget):
             self._language.addItem(_LANGUAGE_LABELS[value], value)
         self._language.setCurrentIndex(self._language.findData(current.language))
         language_form.addRow(tr("Language"), self._language)
-        # Said where the choice is made, because this panel writes on every change and a
-        # user who sees the rest of the interface stay in the old language is otherwise
-        # looking at something that reads as broken. The panels render their strings when
-        # they are built, so the new language arrives with the next launch.
-        self._language_note = QLabel(tr("Takes effect after restart"), self._language_card)
+        # Said where the choice is made: the window rebuilds itself in the new language,
+        # which closes this window and reopens it on the same tab.
+        self._language_note = QLabel(
+            tr("Switching language rebuilds the window"), self._language_card
+        )
         self._language_note.setWordWrap(True)
         language_form.addRow("", self._language_note)
         self._language_card.add_layout(language_form)

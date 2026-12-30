@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from gigaxml.gui.batch_queue import BatchQueue
+from gigaxml.gui.batch_queue import BatchQueue, JobState
 from gigaxml.gui.widgets import (
     ComboBox,
     EmptyState,
@@ -76,6 +76,7 @@ _STATE_PILL = {
     "failed": "error",
     "running": "running",
     "waiting": "idle",
+    "cancelled": "warning",
     "skipped": "warning",
 }
 
@@ -173,8 +174,38 @@ class BatchPanel(QWidget):
         buttons.addWidget(self._add)
         self._output = QLineEdit(self._queue_card)
         self._output.setPlaceholderText(tr("output directory"))
+        self._output.textChanged.connect(self._sync_outputs)
         buttons.addWidget(self._output, 2)
         self._queue_card.add_layout(buttons)
+
+        queue_actions = QHBoxLayout()
+        self._remove = make_button(
+            tr("Remove selected"), self._queue_card, kind="ghost", icon_name="delete"
+        )
+        self._remove.clicked.connect(self.remove_selected)
+        self._retry = make_button(
+            tr("Retry failed"), self._queue_card, kind="ghost", icon_name="refresh"
+        )
+        self._retry.clicked.connect(self.retry_failed)
+        self._clear = make_button(
+            tr("Clear finished"), self._queue_card, kind="ghost", icon_name="check"
+        )
+        self._clear.clicked.connect(self.clear_finished)
+        self._reset = make_button(
+            tr("Reset all"), self._queue_card, kind="ghost", icon_name="refresh"
+        )
+        self._reset.clicked.connect(self.reset_queue)
+        for button in (self._remove, self._retry, self._clear, self._reset):
+            queue_actions.addWidget(button)
+        queue_actions.addStretch(1)
+        self._queue_card.add_layout(queue_actions)
+
+        self._message = QLabel("", self._queue_card)
+        self._message.setObjectName("batch_message")
+        self._message.setWordWrap(True)
+        self._message.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self._message.setVisible(False)
+        self._queue_card.add_widget(self._message)
 
         self._progress = QProgressBar(self._queue_card)
         self._progress.setRange(0, 1)
@@ -185,6 +216,9 @@ class BatchPanel(QWidget):
         self._table = QTableWidget(0, len(_COLUMNS), self._queue_card)
         self._table.setHorizontalHeaderLabels([tr(column) for column in _COLUMNS])
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self._table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self._table.itemSelectionChanged.connect(self._update_controls)
         self._table.verticalHeader().setVisible(False)
         self._table.verticalHeader().setDefaultSectionSize(36)
         self._table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
@@ -225,12 +259,43 @@ class BatchPanel(QWidget):
         Separate directories rather than one shared: two runs writing the same directory
         would interleave their manifests and partial files, and the second would look like
         a resume of the first.
+
+        **Nothing is created here.** The output directory is resolved when the queue
+        starts, from the field as it is then: adding a document with the output box empty
+        used to point it at the process's current directory and create a stray folder
+        there before the user had chosen anything.
         """
-        base = pathlib.Path(self._output.text().strip() or ".")
+        base = self._output_base()
         for source in sources:
             path = pathlib.Path(source)
-            self._queue.add(path, base / f"{path.stem}-out")
+            self._queue.add(path, self._output_for(path, base))
         self._refresh()
+
+    def _output_base(self) -> pathlib.Path:
+        text = self._output.text().strip()
+        return pathlib.Path(text) if text else pathlib.Path()
+
+    @staticmethod
+    def _output_for(source: pathlib.Path, base: pathlib.Path) -> pathlib.Path:
+        return base / f"{source.stem}-out"
+
+    def _sync_outputs(self) -> None:
+        """Point waiting jobs at the output directory as it is typed now.
+
+        A queued job used to keep the directory chosen when it was added, so correcting
+        the output box afterwards changed nothing for the rows already in the table.
+        Finished jobs keep the path they actually wrote to.
+        """
+        base = self._output_base()
+        changed = False
+        for job in self._queue.jobs:
+            if job.state is JobState.WAITING:
+                target = self._output_for(job.source, base)
+                if job.output != target:
+                    job.output = target
+                    changed = True
+        if changed:
+            self._refresh()
 
     def _choose_documents(self) -> None:
         chosen, _ = QFileDialog.getOpenFileNames(
@@ -272,10 +337,54 @@ class BatchPanel(QWidget):
         ]
 
     def start(self) -> None:
-        """Begin the queue, if it is not already running."""
+        """Begin the queue, if it is not already running.
+
+        Everything the jobs need is checked here, before the first child is started, and
+        the problem is said in words the user can act on: an empty config box, a config
+        path that is not there, no output directory. Starting anyway gave the first job a
+        child that exited 1 and a row whose whole detail was "exit 1".
+        """
+        if self.is_running():
+            return
+        problem = self._check_ready()
+        if problem is not None:
+            self._set_message(problem)
+            self._refresh()
+            return
+        self._sync_outputs()
+        self._set_message("")
         self._start.setEnabled(False)
         self._cancel.setEnabled(True)
         self._start_next()
+
+    def _check_ready(self) -> str | None:
+        """Why the queue cannot start, or ``None`` when it can.
+
+        Also marks queued sources that no longer exist as skipped, so a queue holding one
+        deleted file does not fail on it halfway through the batch.
+        """
+        waiting = [job for job in self._queue.jobs if job.state is JobState.WAITING]
+        if not waiting:
+            if not self._queue.jobs:
+                return tr("Add at least one document to the queue before starting.")
+            return tr("No jobs are waiting. Use Retry failed or Reset all to run them again.")
+        config = self._config.text().strip()
+        if not config:
+            return tr("Choose a config file before starting.")
+        if not pathlib.Path(config).is_file():
+            return tr("Config file not found: {}").format(config)
+        output = self._output.text().strip()
+        if not output:
+            return tr("Choose an output directory before starting.")
+        base = pathlib.Path(output)
+        if base.exists() and base.is_file():
+            return tr("The output path is a file, not a directory: {}").format(output)
+        missing = [job for job in waiting if not job.source.is_file()]
+        for job in missing:
+            self._queue.skip(job, tr("source not found: {}").format(job.source))
+        if len(missing) == len(waiting):
+            return tr("None of the queued documents exist on disk.")
+        return None
 
     def _start_next(self) -> None:
         """Take the next job and start **one** child process for it.
@@ -284,37 +393,45 @@ class BatchPanel(QWidget):
         when it exits, this is called again for the job after it. Nothing here hands the
         CLI more than one document.
         """
-        job = self._queue.next_job()
-        if job is None:
-            # ★ **``next_job()`` returns ``None`` for two different reasons.** Nothing left
-            # to do, and a job already in flight -- it hands out at most one at a time.
-            # Treating both as "the batch is over" was invisible while a ``_finished`` flag
-            # was the authority and is a real defect once the child is: stopping the pump
-            # mid-job erases a run the panel has not settled and leaves the queue stuck.
-            # The in-flight case does nothing; that run's own :meth:`_drain` returns here.
-            if self._queue.running is not None:
+        while True:
+            job = self._queue.next_job()
+            if job is None:
+                # ★ **``next_job()`` returns ``None`` for two different reasons.** Nothing left
+                # to do, and a job already in flight -- it hands out at most one at a time.
+                # Treating both as "the batch is over" was invisible while a ``_finished`` flag
+                # was the authority and is a real defect once the child is: stopping the pump
+                # mid-job erases a run the panel has not settled and leaves the queue stuck.
+                # The in-flight case does nothing; that run's own :meth:`_drain` returns here.
+                if self._queue.running is not None:
+                    return
+                self._pump.stop()
+                self._process = None
+                self._refresh()
                 return
-            self._pump.stop()
-            self._start.setEnabled(True)
-            self._cancel.setEnabled(False)
-            self._process = None
+            # The one place a job's directory is made. ``add_documents`` only records the name;
+            # nothing else creates it, and neither the CLI nor the writers will -- measured: a
+            # missing parent directory fails the run at ``open(... .tmp)`` before a single record
+            # is read, so a batch that skipped this would fail every job for a reason that has
+            # nothing to do with the documents. A directory that cannot be made is this job's
+            # failure, said in words, and the queue moves on to the next one.
+            try:
+                job.output.mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                self._queue.note_finished(
+                    job, ok=False, detail=tr("cannot create output directory: {}").format(exc)
+                )
+                self._refresh()
+                continue
+            self._outcome = None
             self._refresh()
+            process = CliProcess(
+                self.build_args(job.source, job.output),
+                on_finished=self._note_finished,  # reader thread: record the result only
+            )
+            self._process = process
+            process.start()
+            self._pump.start()
             return
-        # The one place a job's directory is made. ``add_documents`` only records the name;
-        # nothing else creates it, and neither the CLI nor the writers will -- measured: a
-        # missing parent directory fails the run at ``open(... .tmp)`` before a single record
-        # is read, so a batch that skipped this would fail every job for a reason that has
-        # nothing to do with the documents.
-        job.output.mkdir(parents=True, exist_ok=True)
-        self._outcome = None
-        self._refresh()
-        process = CliProcess(
-            self.build_args(job.source, job.output),
-            on_finished=self._note_finished,  # reader thread: record the result only
-        )
-        self._process = process
-        process.start()
-        self._pump.start()
 
     def _note_finished(self, run: RunResult) -> None:
         """Runs on the reader thread. Records the outcome and touches nothing else.
@@ -351,16 +468,35 @@ class BatchPanel(QWidget):
             # pressed Cancel used to be filed as **ok**, because its exit code said 0 and
             # the code never asked whether anybody had asked it to stop. Recorded as a
             # success it would promise output the user had told the tool to abandon.
-            ok = state is RunState.FINISHED
-            if ok or outcome is None:
-                detail = "" if ok else tr("no result")
-            elif state is RunState.INTERRUPTED:
-                detail = tr("interrupted")
+            if state is RunState.CANCELLED:
+                self._queue.note_cancelled(job, tr("cancelled"))
             else:
-                detail = tr("exit {}").format(outcome.exit_code)
-            self._queue.note_finished(job, ok=ok, detail=detail)
+                ok = state is RunState.FINISHED
+                if ok or outcome is None:
+                    detail = "" if ok else tr("no result")
+                elif state is RunState.INTERRUPTED:
+                    detail = tr("interrupted")
+                else:
+                    detail = self._failure_detail(outcome)
+                self._queue.note_finished(job, ok=ok, detail=detail)
         self._refresh()
         self._start_next()
+
+    @staticmethod
+    def _failure_detail(outcome: RunResult) -> str:
+        """``exit 1: <the CLI's own message>`` rather than just the exit code.
+
+        The CLI writes why a run failed to stderr, and a row that says only "exit 1"
+        leaves the user with nothing to act on. Progress lines are skipped: what is
+        wanted here is the warning/error line, not the last progress tick.
+        """
+        base = tr("exit {}").format(outcome.exit_code)
+        first = next((line.strip() for line in outcome.warnings if line.strip()), "")
+        if not first:
+            return base
+        if len(first) > 160:
+            first = first[:157] + "…"
+        return f"{base}: {first}"
 
     def cancel(self) -> None:
         """Stop what has not started, and stop waiting on what has.
@@ -373,8 +509,9 @@ class BatchPanel(QWidget):
         if process is not None:
             process.kill()
         self._pump.stop()
-        self._start.setEnabled(True)
-        self._cancel.setEnabled(False)
+        # The killed child is terminal, so settle its job rather than leaving it RUNNING
+        # for ever -- a queue with a phantom running job could never start again.
+        self._drain()
         self._refresh()
 
     def is_running(self) -> bool:
@@ -384,6 +521,130 @@ class BatchPanel(QWidget):
         """Redraw the table from the queue. Public so a test can assert on the state."""
         self._refresh()
 
+    # -- queue actions -----------------------------------------------------
+
+    def _selected_job(self):  # noqa: ANN202 - a Job, or None
+        row = self._table.currentRow()
+        if 0 <= row < len(self._queue.jobs):
+            return self._queue.jobs[row]
+        return None
+
+    def remove_selected(self) -> bool:
+        """Drop the row the user selected, unless it is the one running."""
+        job = self._selected_job()
+        if job is None or not self._queue.remove(job):
+            return False
+        self._set_message("")
+        self._refresh()
+        return True
+
+    def clear_finished(self) -> int:
+        """Drop the jobs that succeeded, keeping failures and skipped rows."""
+        removed = self._queue.clear_finished()
+        if removed:
+            self._refresh()
+        return removed
+
+    def retry_failed(self) -> int:
+        """Put failed jobs back in the queue without touching the successes."""
+        if self.is_running():
+            return 0
+        count = self._queue.retry_failed()
+        if count:
+            self._set_message("")
+            self._refresh()
+        return count
+
+    def reset_queue(self) -> None:
+        """Put every job back to waiting, for a fresh pass over the same list."""
+        if self.is_running():
+            return
+        self._queue.reset()
+        self._set_message("")
+        self._refresh()
+
+    def snapshot_state(self) -> dict[str, object]:
+        """The controls and the queue, for a window rebuilt in another language."""
+        return {
+            "config": self._config.text(),
+            "output": self._output.text(),
+            "format": self._format.currentData(),
+            "jobs": [(job.source, job.output, job.state, job.detail) for job in self._queue.jobs],
+        }
+
+    def restore_state(self, state: dict[str, object]) -> None:
+        """Put back a state taken by :meth:`snapshot_state` (language switch)."""
+        config = state.get("config")
+        if isinstance(config, str):
+            self._config.setText(config)
+        output = state.get("output")
+        if isinstance(output, str):
+            self._output.setText(output)
+        fmt = state.get("format")
+        if isinstance(fmt, str):
+            index = self._format.findData(fmt)
+            if index >= 0:
+                self._format.setCurrentIndex(index)
+        jobs = state.get("jobs")
+        if isinstance(jobs, list):
+            for entry in jobs:
+                if not isinstance(entry, tuple) or len(entry) != 4:
+                    continue
+                source, target, job_state, detail = entry
+                if not isinstance(source, pathlib.Path) or not isinstance(target, pathlib.Path):
+                    continue
+                job = self._queue.add(source, target)
+                if job_state is JobState.RUNNING:
+                    job.state = JobState.CANCELLED
+                    job.detail = tr("cancelled")
+                elif isinstance(job_state, JobState):
+                    job.state = job_state
+                    job.detail = self._localize_detail(str(detail))
+        self._refresh()
+
+    @staticmethod
+    def _localize_detail(detail: str) -> str:
+        """Render a stored detail in the interface's current language.
+
+        ``cancelled`` is the one detail with no data in it -- the queue stores the raw
+        word and the row shows it translated, so a window rebuilt in another language
+        does not inherit the old language's text.
+        """
+        if detail in {"cancelled", "已取消"}:
+            return tr("cancelled")
+        return detail
+
+    def _set_message(self, text: str) -> None:
+        self._message.setText(text)
+        self._message.setProperty("state", "error" if text else "")
+        self._message.style().unpolish(self._message)
+        self._message.style().polish(self._message)
+        self._message.setVisible(bool(text))
+
+    def message_text(self) -> str:
+        """The validation message shown above the queue, or ``""``."""
+        return self._message.text()
+
+    def _update_controls(self) -> None:
+        """Enable each queue button only when its action makes sense.
+
+        Start with an empty queue used to be clickable and did nothing; now it is
+        disabled, and so is Cancel unless a job is running.
+        """
+        if not hasattr(self, "_reset"):
+            return
+        running = self._queue.running is not None
+        counts = self._queue.counts()
+        selected = self._selected_job()
+        self._start.setEnabled(not running and counts["waiting"] > 0)
+        self._cancel.setEnabled(running)
+        self._remove.setEnabled(selected is not None and selected.state is not JobState.RUNNING)
+        self._retry.setEnabled(not running and counts["failed"] > 0)
+        self._clear.setEnabled(counts["done"] > 0)
+        self._reset.setEnabled(
+            not running and any(job.state is not JobState.WAITING for job in self._queue.jobs)
+        )
+
     def _refresh(self) -> None:
         rows = self._queue.rows()
         self._table.setRowCount(len(rows))
@@ -391,11 +652,14 @@ class BatchPanel(QWidget):
             # The state is a stored value -- it also goes into the queue's JSON -- so the
             # translation happens here, at the moment it becomes a table cell, and never
             # in the queue itself.
-            for column, text in enumerate((name, tr(state), detail)):
+            shown_detail = self._localize_detail(detail)
+            for column, text in enumerate((name, tr(state), shown_detail)):
                 item = QTableWidgetItem(text)
-                item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 if column == 1:
                     item.setForeground(QBrush(QColor(0, 0, 0, 0)))
+                elif column == 2 and text:
+                    item.setToolTip(text)
                 self._table.setItem(index, column, item)
             pill = QLabel(tr(state), self._table)
             pill.setObjectName("status_pill")
@@ -404,10 +668,11 @@ class BatchPanel(QWidget):
             pill.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
             self._table.setCellWidget(index, 1, pill)
         counts = self._queue.counts()
-        finished = counts["done"] + counts["failed"] + counts["skipped"]
+        stopped = counts["skipped"] + counts["cancelled"]
+        finished = counts["done"] + counts["failed"] + stopped
         self._stat_done.set_value(f"{counts['done']:,}")
         self._stat_failed.set_value(f"{counts['failed']:,}")
-        self._stat_skipped.set_value(f"{counts['skipped']:,}")
+        self._stat_skipped.set_value(f"{stopped:,}")
         self._stat_waiting.set_value(f"{counts['waiting'] + counts['running']:,}")
         self._progress.setRange(0, max(1, len(rows)))
         self._progress.setValue(finished)
@@ -421,7 +686,7 @@ class BatchPanel(QWidget):
                 tr("{} done, {} failed, {} skipped, {} to go").format(
                     counts["done"],
                     counts["failed"],
-                    counts["skipped"],
+                    stopped,
                     counts["waiting"] + counts["running"],
                 )
             )
@@ -430,6 +695,7 @@ class BatchPanel(QWidget):
             self._table.setVisible(False)
             self._summary.setVisible(False)
             self._summary.setText(tr("No documents queued."))
+        self._update_controls()
         self.progress_changed.emit(finished, len(rows))
 
     def empty_state(self) -> EmptyState:

@@ -97,6 +97,27 @@ class _NumericItem(QTableWidgetItem):
         return self.text() < other.text()
 
 
+class _CandidateScoreItem(_NumericItem):
+    """Sorts candidates by score, with ties broken in favour of the record path.
+
+    Every candidate of a document often has the same score, and a sort on equal keys
+    used to leave them in whatever order the view happened to hold -- the nested
+    ``tags``/``price``/``manufacturer`` rows above the top-level ``product`` record.
+    The key adds two tie-breakers that hold under the descending sort the view uses:
+    top-level candidates first, then the shorter path, then the path itself so the
+    order is deterministic.
+    """
+
+    def __init__(self, text: str, key: float, *, nested: bool, path: str) -> None:
+        super().__init__(text, key)
+        self._composite = (key, 0 if nested else 1, -len(path), path)
+
+    def __lt__(self, other: QTableWidgetItem) -> bool:
+        if isinstance(other, _CandidateScoreItem):
+            return self._composite < other._composite
+        return super().__lt__(other)
+
+
 CANDIDATE_HEADERS = ["path", "score", "count", "shape consistency", "nested inside"]
 PATH_HEADERS = ["path", "count", "depth", "children", "shape consistency", "distinct shapes"]
 
@@ -228,6 +249,9 @@ class StructurePanel(QWidget):
         self._candidates.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._candidates.itemSelectionChanged.connect(self._show_selected_candidate)
         self._candidates.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self._candidates.horizontalHeader().setSectionResizeMode(
+            4, QHeaderView.ResizeMode.ResizeToContents
+        )
         self._candidates_card.add_widget(self._candidates, 1)
         splitter.addWidget(self._candidates_card)
 
@@ -277,6 +301,25 @@ class StructurePanel(QWidget):
 
     def document(self) -> Path | None:
         return self._source
+
+    def restore_report(self, report: InspectReport) -> None:
+        """Put a finished analysis back on screen without re-running ``inspect``.
+
+        A language switch rebuilds the window; the report the old window already had is
+        still valid, so the replacement fills its tables from it and announces it to the
+        panels that share it.
+        """
+        self._report = report
+        self._fill(report)
+        self.report_changed.emit()
+
+    def select_report_index(self, index: int) -> None:
+        """Select the candidate whose report index is ``index``, whatever the view order."""
+        for row in range(self._candidates.rowCount()):
+            item = self._candidates.item(row, 0)
+            if item is not None and item.data(_REPORT_INDEX_ROLE) == index:
+                self._candidates.selectRow(row)
+                return
 
     # -- running -----------------------------------------------------------
 
@@ -462,16 +505,27 @@ class StructurePanel(QWidget):
             nested = candidate.nested_inside or ""
             path_item = QTableWidgetItem(candidate.path)
             path_item.setData(_REPORT_INDEX_ROLE, row)
+            path_item.setToolTip(candidate.path)
+            nested_item = QTableWidgetItem(tr("[inside {}]").format(nested) if nested else "")
+            nested_item.setToolTip(nested)
             cells: list[QTableWidgetItem] = [
                 path_item,
-                _NumericItem(f"{candidate.score:.3f}", candidate.score),
+                _CandidateScoreItem(
+                    f"{candidate.score:.3f}",
+                    candidate.score,
+                    nested=bool(nested),
+                    path=candidate.path,
+                ),
                 _NumericItem(f"{candidate.count:,}", candidate.count),
                 _NumericItem(f"{candidate.shape_consistency:.1%}", candidate.shape_consistency),
-                QTableWidgetItem(tr("[inside {}]").format(nested) if nested else ""),
+                nested_item,
             ]
             for column, item in enumerate(cells):
                 self._candidates.setItem(row, column, item)
         self._candidates.setSortingEnabled(True)
+        # The view's default indicator is column 0 descending, which put the nested
+        # sub-paths above the record path. The best-scoring candidate belongs at the top.
+        self._candidates.sortItems(1, Qt.SortOrder.DescendingOrder)
         self._apply_filter()
 
     def _fill_paths(self, report: InspectReport) -> None:

@@ -220,9 +220,8 @@ def test_the_numbers_in_that_report_are_the_ones_on_disk(tmp_path: Path) -> None
     report's counts describe the run rather than describing the interruption.
 
     ``rows`` is compared against ``records_consumed`` divided by the part size rather than
-    against a total: in checkpoint mode the report's top-level ``rows`` is the *last part's*
-    writer, which ``gigaxml.gui.run_report.read_outcome`` documents and which is why the
-    checkpoint block exists at all.
+    against a total: in checkpoint mode the report's top-level ``rows`` is the sum of the
+    parts the report lists, and the checkpoint block carries the per-part detail.
     """
     document = _document(tmp_path)
     config = _config(tmp_path)

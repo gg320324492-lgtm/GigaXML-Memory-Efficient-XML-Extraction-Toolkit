@@ -15,6 +15,10 @@ import pytest
 
 pytest.importorskip("PySide6")
 
+from PySide6.QtCore import Qt
+from pytestqt.qtbot import QtBot
+
+from gigaxml.gui.batch_queue import JobState
 from gigaxml.gui.cli_process import RunResult
 from gigaxml.gui.panels.batch import BatchPanel
 from gigaxml.gui.run_state import RunState, RunStateMachine
@@ -207,3 +211,203 @@ def test_an_unknown_format_does_not_crash_build_args(
 
     args = panel.build_args(pathlib.Path("/tmp/a.xml"), pathlib.Path("/tmp/out/a-out"))
     assert args[args.index("-o") + 1].endswith("rows.csv")
+
+
+# --- the queue's validation and controls -------------------------------------
+
+
+def _ready_files(tmp_path: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path]:
+    source = tmp_path / "a.xml"
+    source.write_text("<root><item><id>1</id></item></root>", encoding="utf-8")
+    config = tmp_path / "config.yaml"
+    config.write_text("record: /root/item\nfields:\n  id:\n    path: id\n", encoding="utf-8")
+    return source, config
+
+
+def test_starting_an_empty_queue_explains_and_does_nothing(
+    monkeypatch: pytest.MonkeyPatch, qtbot: QtBot
+) -> None:
+    panel = _panel(monkeypatch, qtbot)
+    assert panel._start.isEnabled() is False, "an empty queue has nothing to start"
+
+    panel.start()
+
+    assert _FakeProcess.built == []
+    assert "Add at least one document" in panel.message_text()
+
+
+def test_starting_without_a_config_or_output_says_which_is_missing(
+    monkeypatch: pytest.MonkeyPatch, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    panel = _panel(monkeypatch, qtbot)
+    source, config = _ready_files(tmp_path)
+    panel.add_documents([source])
+
+    panel.start()
+    assert "config" in panel.message_text().lower()
+    assert _FakeProcess.built == []
+
+    panel._config.setText(str(config))
+    panel.start()
+    assert "output directory" in panel.message_text().lower()
+    assert _FakeProcess.built == []
+
+
+def test_a_missing_source_is_skipped_with_a_reason(
+    monkeypatch: pytest.MonkeyPatch, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    panel = _panel(monkeypatch, qtbot)
+    _source, config = _ready_files(tmp_path)
+    panel._config.setText(str(config))
+    panel._output.setText(str(tmp_path / "out"))
+    panel.add_documents([tmp_path / "gone.xml"])
+
+    panel.start()
+
+    assert _FakeProcess.built == []
+    job = panel.queue().jobs[0]
+    assert job.state.value == "skipped"
+    assert "source not found" in job.detail
+    assert "None of the queued documents exist" in panel.message_text()
+
+
+def test_the_output_directory_is_resolved_when_the_queue_starts(
+    monkeypatch: pytest.MonkeyPatch, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    panel = _panel(monkeypatch, qtbot)
+    source, config = _ready_files(tmp_path)
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    panel._output.setText(str(first))
+    panel.add_documents([source])
+
+    panel._output.setText(str(second))
+    assert panel.queue().jobs[0].output == second / f"{source.stem}-out"
+
+    panel._config.setText(str(config))
+    panel.start()
+    panel._drain()
+
+    args = _FakeProcess.built[0]
+    assert args[args.index("-o") + 1].startswith(str(second))
+
+
+def test_adding_without_an_output_directory_creates_nothing(
+    monkeypatch: pytest.MonkeyPatch, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    panel = _panel(monkeypatch, qtbot)
+    source = tmp_path / "nevercreated.xml"
+    source.write_text("<root/>", encoding="utf-8")
+    assert panel._output.text() == ""
+
+    panel.add_documents([source])
+
+    assert not (pathlib.Path.cwd() / f"{source.stem}-out").exists()
+    assert panel.queue().jobs[0].output == pathlib.Path(f"{source.stem}-out")
+
+
+def test_a_failure_detail_carries_the_cli_message() -> None:
+    detail = BatchPanel._failure_detail(RunResult(exit_code=1, stderr_lines=["config error: boom"]))
+    assert detail.startswith("exit 1: ")
+    assert "config error: boom" in detail
+
+
+def test_queue_actions_remove_clear_retry_and_reset(
+    monkeypatch: pytest.MonkeyPatch, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    panel = _panel(monkeypatch, qtbot)
+    panel.queue().add(tmp_path / "a.xml", tmp_path / "out-a")
+    second = panel.queue().add(tmp_path / "b.xml", tmp_path / "out-b")
+    panel.refresh()
+
+    panel._table.selectRow(0)
+    assert panel.remove_selected() is True
+    assert panel.queue().jobs == [second]
+
+    panel.queue().note_finished(second, ok=True)
+    panel.refresh()
+    assert panel.clear_finished() == 1
+    assert panel.queue().jobs == []
+
+    third = panel.queue().add(tmp_path / "c.xml", tmp_path / "out-c")
+    panel.queue().note_finished(third, ok=False, detail="exit 1: boom")
+    panel.refresh()
+    assert panel.retry_failed() == 1
+    assert third.state.value == "waiting" and third.detail == ""
+
+    panel.queue().note_finished(third, ok=False, detail="boom")
+    panel.reset_queue()
+    assert third.state.value == "waiting"
+
+
+def test_queue_rows_are_selectable_with_the_mouse(
+    monkeypatch: pytest.MonkeyPatch, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    panel = _panel(monkeypatch, qtbot)
+    panel.queue().add(tmp_path / "a.xml", tmp_path / "out-a")
+    panel.refresh()
+
+    item = panel._table.item(0, 0)
+    assert item.flags() & Qt.ItemFlag.ItemIsSelectable
+
+
+def test_cancel_files_the_running_job_as_cancelled_not_failed(
+    monkeypatch: pytest.MonkeyPatch, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    class _HangingProcess:
+        def __init__(self, args: list[str], **kwargs: object) -> None:
+            del args, kwargs
+            self._machine = RunStateMachine()
+            self.killed = False
+
+        @property
+        def state(self) -> RunState:
+            return self._machine.state
+
+        def start(self) -> None:
+            self._machine.move_to(RunState.STARTING)
+            self._machine.move_to(RunState.RUNNING)
+
+        def kill(self) -> None:
+            self.killed = True
+            self._machine.move_to(RunState.CANCELLING)
+            self._machine.move_to(RunState.CANCELLED)
+
+    panel = _panel(monkeypatch, qtbot)
+    monkeypatch.setattr("gigaxml.gui.panels.batch.CliProcess", _HangingProcess)
+    source, config = _ready_files(tmp_path)
+    panel._config.setText(str(config))
+    panel._output.setText(str(tmp_path / "out"))
+    panel.add_documents([source])
+
+    panel.start()
+    panel.cancel()
+
+    job = panel.queue().jobs[0]
+    assert job.state is JobState.CANCELLED
+    assert job.detail == "cancelled"
+    counts = panel.queue().counts()
+    assert counts["failed"] == 0
+    assert counts["cancelled"] == 1
+    assert panel.is_running() is False
+
+
+def test_restoring_a_cancelled_job_uses_the_current_language(
+    monkeypatch: pytest.MonkeyPatch, qtbot: QtBot, tmp_path: pathlib.Path
+) -> None:
+    panel = _panel(monkeypatch, qtbot)
+    panel.restore_state(
+        {
+            "config": "",
+            "output": "",
+            "format": "csv",
+            "jobs": [
+                (tmp_path / "a.xml", tmp_path / "a-out", JobState.CANCELLED, "已取消"),
+            ],
+        }
+    )
+
+    job = panel.queue().jobs[0]
+    assert job.state is JobState.CANCELLED
+    assert job.detail == "cancelled"
+    assert panel._table.item(0, 2).text() == "cancelled"

@@ -37,6 +37,7 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from gigaxml import __version__
+from gigaxml.inspection.candidate_config import infer_type_from_values
 from gigaxml.web.jobs import Job, JobManager, failure_message
 from gigaxml.web.workspace import (
     ApiError,
@@ -68,6 +69,10 @@ __all__ = [
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
+
+#: How many records the bounded sample reads when the workbench infers field types.
+#: Matches the desktop's ``TYPE_SAMPLE_ROWS`` so the two surfaces type a candidate alike.
+TYPE_SAMPLE_ROWS = 200
 
 #: The largest JSON request body accepted. Configs and candidate objects are small; a
 #: body past this is a mistake or an attack, not a request this API serves.
@@ -213,12 +218,78 @@ class Workbench:
 
     def generate_config(self, body: dict[str, Any]) -> dict[str, Any]:
         candidate = body.get("candidate")
+        paths = body.get("paths")
+        infer_types = bool(body.get("infer_types", False))
         try:
-            config, warnings = config_from_candidate(candidate)
-            yaml_text = render_candidate_config(candidate)
+            config, warnings = config_from_candidate(candidate, paths=paths)
+            yaml_text = render_candidate_config(candidate, paths=paths)
+            if infer_types:
+                source = body.get("source")
+                if not isinstance(source, str) or not source.strip():
+                    raise ApiError(400, "source is required when infer_types is true")
+                source_path = self.workspace.validate_document(source)
+                config = self._infer_config_types(source_path, config)
+                yaml_text = render_config_yaml(config)
         except ConfigValidationError as exc:
             raise ApiError(400, str(exc)) from exc
         return {"config": config, "yaml": yaml_text, "warnings": warnings}
+
+    def _infer_config_types(self, source: Path, config: dict[str, object]) -> dict[str, object]:
+        """Type each field from a bounded sample of the open document.
+
+        The same two steps the desktop runs: ``sample -n 200`` on the generated config,
+        then the shared :func:`infer_type_from_values` over the sampled columns. Off by
+        default, so a caller that does not ask gets the lossless all-string config it
+        always did.
+        """
+        fields = config.get("fields")
+        if not isinstance(fields, dict):
+            return config
+        yaml_text = render_config_yaml(config)
+        temp_config = make_temp_config(yaml_text)
+        run_dir = make_temp_dir()
+        output = run_dir / "sample.csv"
+        report_path = run_dir / "run-report.json"
+        args = [
+            "sample",
+            str(source),
+            "-c",
+            str(temp_config),
+            "-n",
+            str(TYPE_SAMPLE_ROWS),
+            "-o",
+            str(output),
+            "--report",
+            str(report_path),
+        ]
+        try:
+            result = run_to_completion(args)
+            report = _read_json(report_path)
+            if not result.ok:
+                raise ApiError(400, failure_message(result, report))
+            if not output.is_file():
+                return config
+            headers, rows = read_table(output)
+            by_column = {
+                header: [row[index] for row in rows if index < len(row)]
+                for index, header in enumerate(headers)
+            }
+            updated: dict[str, object] = dict(config)
+            new_fields: dict[str, object] = {}
+            for name, definition in fields.items():
+                if isinstance(definition, dict):
+                    entry = dict(definition)
+                    values = by_column.get(name)
+                    if values is not None:
+                        entry["type"] = infer_type_from_values(values)[0]
+                    new_fields[name] = entry
+                else:
+                    new_fields[name] = definition
+            updated["fields"] = new_fields
+            return self.workspace.validate_config(updated)
+        finally:
+            remove_temp_file(temp_config)
+            remove_temp_dir(run_dir)
 
     def validate_config(self, body: dict[str, Any]) -> dict[str, Any]:
         try:

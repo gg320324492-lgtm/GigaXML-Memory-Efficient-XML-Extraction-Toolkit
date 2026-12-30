@@ -20,6 +20,7 @@ open a document.
 from __future__ import annotations
 
 import contextlib
+from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt
@@ -30,6 +31,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QMessageBox,
+    QPushButton,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -73,7 +75,7 @@ from gigaxml.gui.widgets import (
     SpinBox,
     ToastHost,
 )
-from gigaxml.workbench.i18n import set_language, tr
+from gigaxml.workbench.i18n import current_language, set_language, tr
 from gigaxml.workbench.job_history import HistoryEntry, JobHistory
 from gigaxml.workbench.recent_files import RecentFiles, default_state_dir
 from gigaxml.workbench.run_state import RunState
@@ -108,13 +110,15 @@ def about_text() -> str:
     """
     from gigaxml import __version__
 
-    lines = [tr("GigaXML {} — the CLI does the work").format(__version__)]
-
+    title = escape(tr("GigaXML {} — the CLI does the work").format(__version__))
+    parts = [f"<p style='margin:0 0 6px 0;'><b>{title}</b></p>"]
     home = _homepage()
     if home:
-        lines.append("")
-        lines.append(home)
-    return "\n".join(lines)
+        # A real anchor: the About box renders this as rich text, so the homepage is a
+        # link the user can click rather than a URL to copy out by hand.
+        url = escape(home, quote=True)
+        parts.append(f"<p style='margin:0;'><a href='{url}'>{escape(home)}</a></p>")
+    return "".join(parts)
 
 
 def shortcuts_text() -> str:
@@ -162,10 +166,9 @@ class MainWindow(QMainWindow):
         # report the CLI left there.
         self._job_history = JobHistory(self._state_dir / HISTORY_FILE_NAME)
         # The language is read before anything is built, because every panel writes its
-        # labels during construction and :mod:`gigaxml.workbench.i18n` has no retranslate pass:
-        # a window built first and translated after comes up in the last launch's language.
-        # Deliberately NOT applied again from `_apply_settings` -- mid-session that mixes
-        # two languages, since only strings built from then on would follow.
+        # labels during construction and :mod:`gigaxml.workbench.i18n` has no retranslate
+        # pass. `_apply_settings` handles a later change by building a new window in the
+        # chosen language, since only strings built after the change would follow.
         set_language(self._settings_store.read().language)
 
         self._tabs = QTabWidget(self)
@@ -243,6 +246,7 @@ class MainWindow(QMainWindow):
         self._documents.save_config_requested.connect(self._fields.choose_save_path)
         self._documents.config_chosen.connect(self._on_config_chosen)
         self._fields.config_saved.connect(self._documents.refresh_configs)
+        self._fields.config_saved.connect(self._on_fields_config_saved)
         self._structure.report_changed.connect(self._on_report_changed)
         self._structure.candidate_changed.connect(self._on_candidate_changed)
         self._fields.config_changed.connect(self._on_fields_changed)
@@ -558,6 +562,19 @@ class MainWindow(QMainWindow):
         self._preview.set_config(self._fields.valid_config_dict())
         self._execution.follow_config(self._fields.generated_config_path())
 
+    def _on_fields_config_saved(self) -> None:
+        """A config the user saved is the one the execution panel should run.
+
+        Until then the execution panel follows the generated temp config, which is not a
+        path the user chose and may not outlive the session. Saving gives them a file of
+        their own; pointing the execution panel at it keeps the path on screen and in the
+        history one that is still there tomorrow.
+        """
+        saved = self._fields.saved_config_path()
+        if saved is not None and saved.is_file():
+            self._execution.set_config(saved)
+            self._notify(tr("config saved: {}").format(saved), 5000, "success")
+
     def _build_menus(self) -> None:
         file_menu = self.menuBar().addMenu(tr("&File"))
 
@@ -699,7 +716,9 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle(tr("Keyboard shortcuts"))
         box.setText(shortcuts_text())
-        box.setIcon(QMessageBox.Icon.Information)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        box.setIconPixmap(logo_pixmap(36))
         box.setStandardButtons(QMessageBox.StandardButton.Ok)
         box.exec()
 
@@ -719,7 +738,9 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle(tr("About GigaXML"))
         box.setText(about_text())
-        box.setIcon(QMessageBox.Icon.Information)
+        box.setTextFormat(Qt.TextFormat.RichText)
+        box.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        box.setIconPixmap(logo_pixmap(36))
         box.setStandardButtons(QMessageBox.StandardButton.Ok)
         box.exec()
 
@@ -741,8 +762,12 @@ class MainWindow(QMainWindow):
         A preferences panel that writes a file and changes nothing is a panel that lies,
         so this is the part that makes ⑨ real: the combo boxes on the execution panel get
         the stored format and error policy, and the batch size is what the next run asks
-        the CLI for.
+        the CLI for. A language change cannot be applied to widgets already built, so it
+        rebuilds the window instead.
         """
+        if settings.language != current_language():
+            self._switch_language()
+            return
         self._execution.apply_defaults(
             output_format=settings.format,
             on_error=settings.on_error,
@@ -753,6 +778,147 @@ class MainWindow(QMainWindow):
         for value, action in self._language_actions.items():
             action.setChecked(value == settings.language)
         self._apply_theme(settings.theme)
+
+    def _has_running_work(self) -> bool:
+        """Whether any panel holds a child process that a rebuild would stop."""
+        return (
+            self._execution.is_running()
+            or self._preview.is_running()
+            or self._structure.is_running()
+            or self._batch.is_running()
+            or self._fields.is_regenerating()
+        )
+
+    def _confirm_switch_during_run(self) -> bool:
+        """Ask before a language switch stops work that is still running."""
+        box = QMessageBox(self)
+        box.setWindowTitle(tr("Switch language"))
+        box.setText(
+            tr("A task is still running. Switching language will stop it and reload the window.")
+        )
+        box.setIconPixmap(logo_pixmap(36))
+        switch = box.addButton(tr("Switch anyway"), QMessageBox.ButtonRole.DestructiveRole)
+        cancel = box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+        _style_as_danger(switch)
+        box.setDefaultButton(cancel)
+        box.setEscapeButton(cancel)
+        box.exec()
+        return box.clickedButton() is switch
+
+    def _capture_state(self) -> dict[str, object]:
+        """Everything the panels hold that a rebuilt window should get back.
+
+        A language switch rebuilds the window because every label was written once at
+        build time; losing the opened document, the field table, the preview or the
+        execution form along with the labels was never part of that trade.
+        """
+        return {
+            "document": self._documents.current_document(),
+            "tab": self._tabs.currentIndex(),
+            "report": self._structure.report(),
+            "candidate_index": self._structure.selected_candidate_index(),
+            "fields": self._fields.snapshot_state(),
+            "preview": {
+                "source": self._preview.source(),
+                "config": self._preview.config(),
+                "limit": self._preview.limit(),
+                "sampled": self._preview.sampled(),
+            },
+            "execution": self._execution.snapshot_state(),
+            "batch": self._batch.snapshot_state(),
+            "results": {
+                "outcome": self._results.outcome(),
+                "unfinished": self._results.left(),
+                "interrupted": self._results.is_interrupted(),
+                "is_unfinished": self._results.is_unfinished(),
+            },
+            "error": {
+                "failure": self._errors.failure(),
+                "stderr": self._errors.stderr_text(),
+            },
+        }
+
+    def _restore_state(self, state: dict[str, object]) -> None:
+        """Put a state taken by :meth:`_capture_state` back into this (new) window."""
+        document = state.get("document")
+        if isinstance(document, Path):
+            self._documents.restore_document(document)
+            self._structure.set_document(document)
+            self._preview.set_source(document)
+            self._fields.set_source(document)
+            self._execution.set_source(document)
+        report = state.get("report")
+        if report is not None:
+            self._structure.restore_report(report)
+            candidate_index = state.get("candidate_index")
+            if isinstance(candidate_index, int):
+                self._structure.select_report_index(candidate_index)
+        fields_state = state.get("fields")
+        if isinstance(fields_state, dict):
+            self._fields.restore_state(fields_state)
+        preview_state = state.get("preview")
+        if isinstance(preview_state, dict):
+            source = preview_state.get("source")
+            if isinstance(source, Path):
+                self._preview.set_source(source)
+            config = preview_state.get("config")
+            if isinstance(config, dict):
+                self._preview.set_config(config)
+            limit = preview_state.get("limit")
+            if isinstance(limit, int) and not isinstance(limit, bool):
+                self._preview.set_limit(limit)
+            sampled = preview_state.get("sampled")
+            if sampled is not None:
+                self._preview.restore_sample(sampled)  # type: ignore[arg-type]
+        execution_state = state.get("execution")
+        if isinstance(execution_state, dict):
+            self._execution.restore_state(execution_state)
+        batch_state = state.get("batch")
+        if isinstance(batch_state, dict):
+            self._batch.restore_state(batch_state)
+        results_state = state.get("results")
+        if isinstance(results_state, dict):
+            if results_state.get("is_unfinished"):
+                self._results.show_unfinished(
+                    results_state.get("unfinished"),  # type: ignore[arg-type]
+                    interrupted=bool(results_state.get("interrupted")),
+                )
+            elif results_state.get("outcome") is not None:
+                self._results.show_summary(results_state.get("outcome"))  # type: ignore[arg-type]
+        error_state = state.get("error")
+        if isinstance(error_state, dict) and error_state.get("failure") is not None:
+            stderr = str(error_state.get("stderr") or "")
+            self._errors.show_failure(
+                error_state["failure"],  # type: ignore[arg-type]
+                stderr.splitlines(),
+            )
+
+    def _switch_language(self) -> None:
+        """Build a fresh window in the newly chosen language and close this one.
+
+        Every panel renders its text once, when it is built, so a complete switch is a new
+        window. The replacement gets this window's geometry, current tab and work state --
+        the opened document, its analysis, the field table, the preview sample and the
+        execution form -- so switching language does not throw away what the user was
+        doing. A child still running cannot be carried across; that is asked about first.
+        """
+        if self._has_running_work() and not self._confirm_switch_during_run():
+            # The settings panel already stored the new language; put it back so the
+            # stored choice matches the interface the user is still looking at.
+            self._settings.set_language(current_language())
+            return
+        state = self._capture_state()
+        replacement = MainWindow(state_dir=self._state_dir)
+        replacement.restoreGeometry(self.saveGeometry())
+        replacement._restore_state(state)
+        index = state.get("tab")
+        if isinstance(index, int) and 0 <= index < replacement._tabs.count():
+            replacement._tabs.setCurrentIndex(index)
+        replacement.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+        _LIVE_WINDOWS.append(replacement)
+        replacement.destroyed.connect(lambda _obj=None, window=replacement: _forget_window(window))
+        replacement.show()
+        self.close()
 
     def _apply_theme(self, theme: str) -> None:
         """Apply the GigaXML style sheet in the chosen light or dark palette.
@@ -828,7 +994,20 @@ class MainWindow(QMainWindow):
         panel used to be shut down here, so the preview and structure panels left their
         children running and their directories behind, one ``run-report.json`` per abandoned
         run, with the reader threads of those children still alive afterwards.
+
+        A click on the title-bar close button arrives as a spontaneous event and asks
+        whether to minimise the window or close it; programmatic closes (Ctrl+Q, tests,
+        Qt teardown) are not spontaneous and keep closing straight away.
         """
+        if event.spontaneous():
+            choice = self._ask_close_action()
+            if choice == "minimize":
+                event.ignore()
+                self.showMinimized()
+                return
+            if choice != "close":
+                event.ignore()
+                return
         self._finish_fade()
         self._toast_host.clear()
         self._execution.shutdown()
@@ -838,6 +1017,29 @@ class MainWindow(QMainWindow):
         self._batch.shutdown()
         self._settings.shutdown()
         super().closeEvent(event)
+
+    def _ask_close_action(self) -> str:
+        """What the title-bar close button should do: minimise, close, or stay open."""
+        box = QMessageBox(self)
+        box.setWindowTitle(tr("Close GigaXML"))
+        box.setText(tr("Minimize to the taskbar, or close GigaXML?"))
+        box.setIconPixmap(logo_pixmap(36))
+        # Minimize is the accept role so it is laid out first (Minimize / Close / Cancel)
+        # on Windows, where role ordering decides the visual order; Close keeps the
+        # destructive role and a danger colour, and Cancel stays the escape button.
+        minimize = box.addButton(tr("Minimize"), QMessageBox.ButtonRole.AcceptRole)
+        close = box.addButton(tr("Close"), QMessageBox.ButtonRole.DestructiveRole)
+        cancel = box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+        _style_as_danger(close)
+        box.setDefaultButton(minimize)
+        box.setEscapeButton(cancel)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is minimize:
+            return "minimize"
+        if clicked is close:
+            return "close"
+        return "cancel"
 
     # -- accessors used by tests and by later substeps ---------------------
 
@@ -875,6 +1077,29 @@ class MainWindow(QMainWindow):
 def placeholder(title: str) -> QLabel:
     """A label for a tab that is not built yet, so the window says so rather than lying."""
     return QLabel(tr("{}: not built yet").format(title))
+
+
+#: Windows built by a language switch. Qt shows a parentless window, but PySide drops a
+#: widget once no Python reference remains, so the replacement is held until destroyed.
+_LIVE_WINDOWS: list[MainWindow] = []
+
+
+def _style_as_danger(button: QPushButton) -> None:
+    """Mark a dialog button as the destructive choice and re-polish it.
+
+    A dynamic property set after the widget exists does not re-match the style sheet on
+    its own: the button keeps the plain outline look until it is unpolished and polished.
+    """
+    button.setProperty("kind", "danger")
+    style = button.style()
+    if style is not None:
+        style.unpolish(button)
+        style.polish(button)
+
+
+def _forget_window(window: MainWindow) -> None:
+    if window in _LIVE_WINDOWS:
+        _LIVE_WINDOWS.remove(window)
 
 
 __all__ = ["RECENT_FILES_NAME", "MainWindow", "placeholder", "shortcuts_text"]

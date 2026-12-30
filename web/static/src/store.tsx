@@ -57,6 +57,7 @@ import type {
   LogLine,
   MemSample,
   OutputFormat,
+  PathEntry,
   ProgressPayload,
   SampleResult,
   StatePayload,
@@ -112,7 +113,10 @@ interface WorkbenchValue {
   setSelectedCandidate: (index: number) => void;
   runInspect: (path?: string) => Promise<void>;
   stopInspect: () => Promise<void>;
-  generateFromCandidate: (candidate: Candidate) => Promise<void>;
+  generateFromCandidate: (
+    candidate: Candidate,
+    options?: { inferTypes?: boolean; source?: string; paths?: PathEntry[] },
+  ) => Promise<void>;
 
   draft: ConfigDraft;
   setDraft: Dispatch<SetStateAction<ConfigDraft>>;
@@ -464,9 +468,12 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   }, [inspectJobId, toast]);
 
   const generateFromCandidate = useCallback(
-    async (candidate: Candidate) => {
+    async (
+      candidate: Candidate,
+      options?: { inferTypes?: boolean; source?: string; paths?: PathEntry[] },
+    ) => {
       try {
-        const result = await generateConfig(candidate);
+        const result = await generateConfig(candidate, options);
         setDraft(mappingToDraft(result.config));
         setConfigName((current) => current || documentStem(doc?.name ?? "config"));
         if (result.warnings.length > 0) toast(result.warnings[0], "bad");

@@ -263,6 +263,15 @@ class DocumentPanel(QWidget):
         """The open document, or ``None``. What a drop is judged by."""
         return self._path
 
+    def restore_document(self, path: Path | str | None) -> None:
+        """Show ``path`` as the open document without emitting or re-recording it.
+
+        Used by a window rebuilt in another language: the old window already recorded
+        the file as recent and announced it, so the replacement only has to show it.
+        """
+        self._path = Path(path) if path is not None else None
+        self._show_info()
+
     def recent_paths(self) -> tuple[Path, ...]:
         """What the list is showing, in order. For the panel's own callers."""
         return self._recent.paths()

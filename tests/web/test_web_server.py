@@ -672,3 +672,40 @@ def test_invalid_json_body_is_400(client: ApiClient) -> None:
     assert caught.value.code == 400
     payload = json.loads(caught.value.read().decode("utf-8"))
     assert "JSON" in payload["error"]
+
+
+def test_config_generate_can_infer_types_from_a_sample(
+    client: ApiClient, fixtures_dir: Path
+) -> None:
+    from gigaxml.inspect import inspect_document
+
+    source = fixtures_dir / "tiny.xml"
+    report = inspect_document(source)
+    product = next(c for c in report.candidates if c.path == "/catalog/products/product")
+    candidate = product.to_dict()
+    paths = [entry.to_dict() for entry in report.paths]
+
+    status, payload = client.post(
+        "/api/configs/generate",
+        {
+            "candidate": candidate,
+            "paths": paths,
+            "infer_types": True,
+            "source": str(source),
+        },
+    )
+    assert status == 200
+    fields = payload["config"]["fields"]
+    assert fields["price"]["type"] == "float"
+    assert fields["id"]["type"] == "int"
+    assert any("container" in warning for warning in payload["warnings"]), payload["warnings"]
+
+    status, payload = client.post("/api/configs/generate", {"candidate": candidate, "paths": paths})
+    assert status == 200
+    assert "type" not in payload["config"]["fields"]["price"], "inference is opt-in"
+
+    status, payload = client.post(
+        "/api/configs/generate", {"candidate": candidate, "infer_types": True}
+    )
+    assert status == 400
+    assert "source" in payload["error"]

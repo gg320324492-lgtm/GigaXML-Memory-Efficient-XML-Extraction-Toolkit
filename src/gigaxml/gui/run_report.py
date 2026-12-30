@@ -173,11 +173,10 @@ def read_outcome(output: Path, *, checkpointing: bool = False) -> RunOutcome | N
     :func:`left_behind`'s question, and it is asked separately.
 
     **In checkpoint mode the counts come from the manifest, not from the report's top level.**
-    The report's ``rows`` is the *last part's* writer -- measured: an eight-record run in
-    parts of two reports ``rows: 2`` -- because a run has one writer per part and only the
-    last one is in hand at the end. The manifest is the record of the whole run, which is
-    why the CLI reads it for ``output_complete`` in this mode, and the same reason applies
-    to the numbers.
+    The manifest is the record of the whole run, which is why the CLI reads it for
+    ``output_complete`` in this mode, and the same reason applies to the numbers. The
+    report's ``rows`` is the sum of the committed parts the report lists as well, so a
+    reader that only has the report is not misled by the last writer's count.
     """
     payload = _read_payload(output, checkpointing=checkpointing)
     if payload is None:

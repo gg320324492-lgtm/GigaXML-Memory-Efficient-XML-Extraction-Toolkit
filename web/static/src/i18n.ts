@@ -101,6 +101,11 @@ const STRINGS: Record<string, Entry> = {
     en: "· {count} records · {fields} fields extractable",
   },
   "structure.generate": { zh: "用此路径生成配置 →", en: "Generate config from this path →" },
+  "structure.inferTypes": { zh: "从样本推断类型", en: "Infer types from a sample" },
+  "structure.inferTypesHint": {
+    zh: "采样前 200 条记录并推断 int/float/bool/date（与桌面端「来自候选」一致）",
+    en: "Sample the first 200 records and infer int/float/bool/date (same as the desktop's From candidate)",
+  },
   "structure.noCandidates": { zh: "没有发现重复路径", en: "No repeating path found" },
   "structure.noCandidatesSub": {
     zh: "文档里没有出现两次以上的候选路径；可以查看下面的路径表，手动填写记录路径。",

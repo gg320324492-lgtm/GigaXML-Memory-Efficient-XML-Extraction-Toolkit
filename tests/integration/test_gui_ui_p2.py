@@ -310,6 +310,20 @@ def test_history_context_menu_forgets_a_directory(
 # --- settings page ------------------------------------------------------------
 
 
+def _visible_window_except(other: MainWindow) -> MainWindow:
+    QApplication.processEvents()
+    matches = [
+        widget
+        for widget in QApplication.topLevelWidgets()
+        if isinstance(widget, MainWindow)
+        and widget is not other
+        and widget.isVisible()
+        and widget._state_dir == other._state_dir
+    ]
+    assert len(matches) == 1, matches
+    return matches[0]
+
+
 def test_settings_cards_saved_note_and_menu_sync(window: MainWindow) -> None:
     panel = window._settings
     assert panel.findChild(SectionCard) is not None
@@ -322,8 +336,11 @@ def test_settings_cards_saved_note_and_menu_sync(window: MainWindow) -> None:
     assert window._theme_actions["dark"].isChecked()
 
     panel.set_language("zh")
-    assert panel.current().language == "zh"
-    assert window._language_actions["zh"].isChecked()
+    switched = _visible_window_except(window)
+    assert switched._settings.current().language == "zh"
+    assert switched._language_actions["zh"].isChecked()
+    assert switched.tabs().tabText(0) == "文档"
 
-    panel.set_theme("light")
-    panel.set_language("en")
+    switched._settings.set_theme("light")
+    assert switched._theme_actions["light"].isChecked()
+    switched.close()

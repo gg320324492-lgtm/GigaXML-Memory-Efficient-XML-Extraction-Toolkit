@@ -9,6 +9,7 @@ import type {
   JobSnapshot,
   LogLine,
   MemSample,
+  PathEntry,
   ProgressPayload,
   SampleResult,
   Settings,
@@ -95,8 +96,15 @@ export function startInspect(path: string): Promise<{ job_id: string; source: st
 
 export function generateConfig(
   candidate: Candidate,
+  options?: { inferTypes?: boolean; source?: string; paths?: PathEntry[] },
 ): Promise<{ config: ConfigMapping; yaml: string; warnings: string[] }> {
-  return request("POST", "/api/configs/generate", { candidate });
+  const body: Record<string, unknown> = { candidate };
+  if (options?.paths) body.paths = options.paths;
+  if (options?.inferTypes) {
+    body.infer_types = true;
+    if (options.source) body.source = options.source;
+  }
+  return request("POST", "/api/configs/generate", body);
 }
 
 export function validateConfig(

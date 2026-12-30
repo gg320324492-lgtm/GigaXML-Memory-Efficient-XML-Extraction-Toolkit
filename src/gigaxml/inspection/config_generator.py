@@ -26,7 +26,11 @@ from __future__ import annotations
 
 import sys
 
-from gigaxml.inspection.candidate_config import nested_warning, render_config
+from gigaxml.inspection.candidate_config import (
+    candidate_container_fields,
+    nested_warning,
+    render_config,
+)
 from gigaxml.inspection.models import InspectionReport, _index_of
 
 __all__ = ["generate_config"]
@@ -72,6 +76,15 @@ def generate_config(
                 _index_of(report.candidates, container),
                 container,
             ),
+            file=sys.stderr,
+        )
+    containers = candidate_container_fields(report, candidate)
+    if containers:
+        print(
+            f"note: field(s) {', '.join(containers)} of candidate {candidate_index} "
+            f"({candidate.path}) point at a container element; extracting them "
+            "concatenates descendant text with no separator -- use a leaf path such as "
+            "manufacturer/name instead",
             file=sys.stderr,
         )
     return text

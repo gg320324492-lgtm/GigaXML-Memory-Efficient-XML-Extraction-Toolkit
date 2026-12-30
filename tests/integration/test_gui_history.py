@@ -393,6 +393,45 @@ def test_a_report_with_a_missing_field_says_it_was_not_recorded(tmp_path: pathli
     assert format_records(entry) == "5 rows"
 
 
+def test_a_checkpoint_report_shows_the_sum_of_its_parts(tmp_path: pathlib.Path) -> None:
+    """An old report's top-level ``rows`` was the last part's writer.
+
+    The history list reads the parts the report lists, so a 12-row run in parts of five
+    shows 12 rows even when the report was written before the top-level fix.
+    """
+    from gigaxml.gui.job_history import read_report
+
+    report = tmp_path / "run-report.json"
+    report.write_text(
+        json.dumps(
+            {
+                "status": "ok",
+                "source": "a.xml",
+                "rows": 2,
+                "rejected": 0,
+                "checkpoint": {
+                    "format": "csv",
+                    "directory": str(tmp_path),
+                    "resumed_from": None,
+                    "records_consumed": 12,
+                    "rows_this_run": 12,
+                    "parts": [
+                        {"name": "part-00000.csv", "rows": 5},
+                        {"name": "part-00001.csv", "rows": 5},
+                        {"name": "part-00002.csv", "rows": 2},
+                    ],
+                    "complete": True,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    entry = read_report(report)
+
+    assert entry.rows == 12
+    assert format_records(entry) == "12 rows"
+
+
 def test_a_failed_run_is_listed_as_failed(tmp_path: pathlib.Path) -> None:
     """A failure is a row too, and it names the exception class rather than the wording."""
     from gigaxml.gui.job_history import read_report
@@ -1031,3 +1070,41 @@ def test_a_run_the_cli_stopped_is_shown_as_interrupted_and_can_be_continued(
     assert execution._checkpoint.value() == 10
     assert execution.is_resuming() is True
     assert execution.is_running() is False, "the button started a run"
+
+
+def test_a_temporary_generated_config_is_copied_into_the_state_dir(
+    tmp_path: pathlib.Path,
+) -> None:
+    """The history pointer outlives the temp directory the run's config came from."""
+    from gigaxml.workbench.job_history import JobHistory
+
+    history = JobHistory(tmp_path / "state" / "job_history.json")
+    temp_dir = tmp_path / "gigaxml-generate-abcd"
+    temp_dir.mkdir()
+    config = temp_dir / "config.yaml"
+    text = "record: /root/item\nfields:\n  id:\n    path: id\n"
+    config.write_text(text, encoding="utf-8")
+    output = tmp_path / "out.csv"
+
+    history.note(output, checkpointing=False, config=config)
+    config.unlink()
+    temp_dir.rmdir()
+
+    remembered = history.config_for(output.parent)
+    assert remembered is not None
+    assert remembered != config
+    assert remembered.is_file()
+    assert remembered.read_text(encoding="utf-8") == text
+
+
+def test_a_config_the_user_saved_is_remembered_where_it_is(tmp_path: pathlib.Path) -> None:
+    from gigaxml.workbench.job_history import JobHistory
+
+    history = JobHistory(tmp_path / "state" / "job_history.json")
+    config = tmp_path / "my-config.yaml"
+    config.write_text("record: /root/item\nfields:\n  id:\n    path: id\n", encoding="utf-8")
+    output = tmp_path / "out.csv"
+
+    history.note(output, checkpointing=False, config=config)
+
+    assert history.config_for(output.parent) == config
