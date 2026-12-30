@@ -135,3 +135,17 @@ def test_the_brand_mark_is_drawn_square_in_the_sidebar(window: MainWindow) -> No
     assert contents.width() >= logical.width()
     assert contents.height() >= logical.height()
     assert contents.width() == mark.width()
+
+
+def test_empty_state_children_never_overlap(window: MainWindow, qtbot: QtBot) -> None:
+    window.show()
+    qtbot.wait(50)
+    empty = window.document_panel()._recent_empty
+    assert empty.minimumHeight() >= 196
+    icon = empty.icon_label()
+    title = empty._title
+    description = empty._description
+    action = empty.action_button()
+    assert icon.geometry().bottom() < title.geometry().top()
+    assert title.geometry().bottom() < description.geometry().top()
+    assert description.geometry().bottom() < action.geometry().top()

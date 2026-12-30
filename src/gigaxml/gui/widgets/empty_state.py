@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QShowEvent
-from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from gigaxml.gui.icons import icon_pixmap
 from gigaxml.gui.theme import tokens
@@ -29,6 +29,7 @@ class EmptyState(QWidget):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("empty_state")
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self._icon_name = icon
         self._dark = False
 
@@ -120,6 +121,16 @@ class EmptyState(QWidget):
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 (Qt naming)
         self._sync_palette()
         super().showEvent(event)
+        self._pin_height()
+
+    def _pin_height(self) -> None:
+        """Keep the block at least as tall as its styled contents.
+
+        Inside a card the surrounding column is allowed to shrink the block below its
+        size hint, and Qt's vertical layout then overlaps the fixed icon with the title
+        instead of dropping the spacing. Pinning the styled height keeps every row apart.
+        """
+        self.setMinimumHeight(max(196, self.sizeHint().height()))
 
     def changeEvent(self, event: QEvent) -> None:  # noqa: N802 (Qt naming)
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange):
