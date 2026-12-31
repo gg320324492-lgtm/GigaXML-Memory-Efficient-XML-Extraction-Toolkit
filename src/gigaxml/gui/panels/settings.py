@@ -99,17 +99,21 @@ class SettingsPanel(QWidget):
         self._appearance_card.add_layout(appearance_form)
         layout.addWidget(self._appearance_card)
 
-        self._language_card = SectionCard(self, title=tr("Language"))
+        self._language_card = SectionCard(self, title=tr("Interface language"))
         language_form = QFormLayout()
         self._language = ComboBox(self._language_card)
         for value in LANGUAGES:
             self._language.addItem(_LANGUAGE_LABELS[value], value)
         self._language.setCurrentIndex(self._language.findData(current.language))
-        language_form.addRow(tr("Language"), self._language)
+        language_form.addRow(tr("Display language"), self._language)
         # Said where the choice is made: the window rebuilds itself in the new language,
         # which closes this window and reopens it on the same tab.
         self._language_note = QLabel(
-            tr("Switching language rebuilds the window"), self._language_card
+            tr(
+                "Changes apply immediately. If a task is still running, you will be "
+                "asked to confirm first."
+            ),
+            self._language_card,
         )
         self._language_note.setWordWrap(True)
         language_form.addRow("", self._language_note)

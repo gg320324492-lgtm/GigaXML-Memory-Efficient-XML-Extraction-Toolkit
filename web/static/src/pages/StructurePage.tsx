@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useState } from "react";
 
+import { CopyButton } from "../components/CopyButton";
 import { EmptyState } from "../components/EmptyState";
 import { PageHead } from "../components/PageHead";
 import { formatBytes, formatMib, formatNumber } from "../format";
+import { localizeEvidence } from "../localize";
 import { useWorkbench } from "../store";
 import type { Candidate } from "../types";
 
@@ -107,6 +109,7 @@ export function StructurePage() {
   const missingNsCount = report
     ? report.candidates.filter((candidate) => candidate.missing_namespaces.length > 0).length
     : 0;
+  const evidenceText = selected ? localizeEvidence(selected, t) : "";
 
   return (
     <section className="page active">
@@ -288,7 +291,7 @@ export function StructurePage() {
                             </span>
                           )}
                         </div>
-                        <div className="sub" title={candidate.evidence}>
+                        <div className="sub" title={localizeEvidence(candidate, t)}>
                           {candidateSub(candidate)}
                         </div>
                       </div>
@@ -400,9 +403,14 @@ export function StructurePage() {
                 )}
                 <div className="section-label">{t("structure.evidence")}</div>
                 {selected ? (
-                  <div className="hint" style={{ lineHeight: 1.7 }}>
-                    {selected.evidence}
-                  </div>
+                  <>
+                    <div className="hint evidence-text" style={{ lineHeight: 1.7 }}>
+                      {evidenceText}
+                    </div>
+                    <div style={{ marginTop: 8 }}>
+                      <CopyButton text={evidenceText} className="btn ghost sm" />
+                    </div>
+                  </>
                 ) : (
                   <div className="hint">—</div>
                 )}

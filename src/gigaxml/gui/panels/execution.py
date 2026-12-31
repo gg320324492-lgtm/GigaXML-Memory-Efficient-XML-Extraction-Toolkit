@@ -31,7 +31,6 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QPlainTextEdit,
     QProgressBar,
     QScrollArea,
@@ -46,11 +45,14 @@ from gigaxml.errors import ConfigError, GigaXMLError
 from gigaxml.gui.run_report import report_path_for
 from gigaxml.gui.widgets import (
     ComboBox,
+    EmptyState,
     PageHeader,
+    PathLineEdit,
     ProgressCurve,
     SectionCard,
     SpinBox,
     StatCard,
+    copy_path_button,
     make_button,
 )
 from gigaxml.workbench.cli_process import CliProcess, RunResult
@@ -100,8 +102,28 @@ def _discard_effective_config(path: Path | None) -> bool:
     return True
 
 
+def format_elapsed_compact(seconds: float) -> str:
+    """Elapsed time with a sub-second unit, matching the results panel's precision.
+
+    ``3.2s`` keeps the compact spelling the progress card has always used for seconds,
+    while a short run reads ``14 ms`` instead of the misleading ``0.0s``.
+    """
+    if seconds < 1:
+        return f"{seconds * 1000:.0f} ms"
+    return f"{seconds:.1f}s"
+
+
+def _set_field_error(widget: QWidget, error: bool) -> None:
+    widget.setProperty("state", "error" if error else "")
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
+
+
 class ExecutionPanel(QWidget):
     """Choose an output, run the extraction, watch it, stop it."""
+
+    #: Emitted when the empty state asks to open a document.
+    open_document_requested = Signal()
 
     #: Emitted once when a run ends, whatever the outcome. The window listens so it can
     #: look at the run report and show what went wrong; this panel does not read the report
@@ -192,27 +214,55 @@ class ExecutionPanel(QWidget):
         self._header.add_action(self._cancel)
         layout.addWidget(self._header)
 
+        self._empty_card = SectionCard(self)
+        self._empty = EmptyState(
+            self._empty_card,
+            icon="execute",
+            title=tr("Open a document to run the extractor"),
+            description=tr(
+                "Open a document on the Document page, or type a source path below. "
+                "The extraction runs in the CLI child process."
+            ),
+            action_text=tr("Open document…"),
+            hint=tr("You can also fill in the source and output paths by hand."),
+        )
+        self._empty.action_clicked.connect(self.open_document_requested.emit)
+        self._empty_card.add_widget(self._empty)
+        layout.addWidget(self._empty_card)
+
         self._source_card = SectionCard(self, title=tr("Source"))
         source_form = QFormLayout()
         source_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        self._source = QLineEdit(self._source_card)
+        self._source = PathLineEdit(self._source_card)
         self._source.setPlaceholderText(tr("an .xml or .xml.gz file"))
+        self._source.textChanged.connect(self._on_source_edited)
         browse = make_button(tr("Browse…"), self._source_card, kind="secondary", icon_name="folder")
         browse.clicked.connect(self.choose_source)
+        self._source_copy = copy_path_button(self._source, self._source_card)
         source_row = QHBoxLayout()
-        source_row.addWidget(self._source)
+        source_row.setSpacing(4)
+        source_row.addWidget(self._source, 1)
         source_row.addWidget(browse)
+        source_row.addWidget(self._source_copy)
         source_form.addRow(tr("Input file"), source_row)
+        self._source_error = QLabel("", self._source_card)
+        self._source_error.setObjectName("execution_error")
+        self._source_error.setWordWrap(True)
+        self._source_error.setVisible(False)
+        source_form.addRow(self._source_error)
 
-        self._config = QLineEdit(self._source_card)
+        self._config = PathLineEdit(self._source_card)
         self._config.setPlaceholderText(tr("a YAML or JSON config"))
         config_browse = make_button(
             tr("Browse…"), self._source_card, kind="secondary", icon_name="folder"
         )
         config_browse.clicked.connect(self._choose_config)
+        self._config_copy = copy_path_button(self._config, self._source_card)
         config_row = QHBoxLayout()
-        config_row.addWidget(self._config)
+        config_row.setSpacing(4)
+        config_row.addWidget(self._config, 1)
         config_row.addWidget(config_browse)
+        config_row.addWidget(self._config_copy)
         source_form.addRow(tr("Config"), config_row)
         # Typing a path and leaving the field is the other way a config is chosen, and it has
         # to sync the policy too. ``editingFinished`` rather than ``textChanged``: the latter
@@ -220,7 +270,7 @@ class ExecutionPanel(QWidget):
         self._config.editingFinished.connect(self._note_user_config)
         self._config.editingFinished.connect(self._sync_on_error_with_config)
 
-        self._record_path = QLineEdit(self._source_card)
+        self._record_path = PathLineEdit(self._source_card)
         self._record_path.setPlaceholderText("/catalog/products/product")
         self._record_path.setToolTip(
             tr(
@@ -229,22 +279,36 @@ class ExecutionPanel(QWidget):
             )
         )
         self._record_path.textChanged.connect(self._update_total_from_report)
-        source_form.addRow(tr("Record path (for the total)"), self._record_path)
+        self._record_copy = copy_path_button(self._record_path, self._source_card)
+        record_row = QHBoxLayout()
+        record_row.setSpacing(4)
+        record_row.addWidget(self._record_path, 1)
+        record_row.addWidget(self._record_copy)
+        source_form.addRow(tr("Record path (for the total)"), record_row)
         self._source_card.add_layout(source_form)
 
         self._output_card = SectionCard(self, title=tr("Output"))
         output_form = QFormLayout()
         output_form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        self._output = QLineEdit(self._output_card)
+        self._output = PathLineEdit(self._output_card)
         self._output.setPlaceholderText(tr("where to write the rows"))
+        self._output.textChanged.connect(self._on_output_edited)
         output_browse = make_button(
             tr("Browse…"), self._output_card, kind="secondary", icon_name="folder"
         )
         output_browse.clicked.connect(self._choose_output)
+        self._output_copy = copy_path_button(self._output, self._output_card)
         output_row = QHBoxLayout()
-        output_row.addWidget(self._output)
+        output_row.setSpacing(4)
+        output_row.addWidget(self._output, 1)
         output_row.addWidget(output_browse)
+        output_row.addWidget(self._output_copy)
         output_form.addRow(tr("Output"), output_row)
+        self._output_error = QLabel("", self._output_card)
+        self._output_error.setObjectName("execution_error")
+        self._output_error.setWordWrap(True)
+        self._output_error.setVisible(False)
+        output_form.addRow(self._output_error)
 
         # Every item carries its value in the item's data, and every read of a choice goes
         # through ``currentData``: the label is translatable, the value is not. These two
@@ -366,7 +430,7 @@ class ExecutionPanel(QWidget):
             self._progress_card, label=tr("Rejected"), value="0", description=tr("quarantined")
         )
         self._stat_elapsed = StatCard(
-            self._progress_card, label=tr("Elapsed"), value="0.0s", description=tr("elapsed")
+            self._progress_card, label=tr("Elapsed"), value="0 ms", description=tr("elapsed")
         )
         for card in (
             self._stat_records,
@@ -391,6 +455,7 @@ class ExecutionPanel(QWidget):
 
         layout.addWidget(self._progress_card)
         layout.addStretch(1)
+        self._sync_empty_state()
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 (Qt naming)
         super().resizeEvent(event)
@@ -411,6 +476,48 @@ class ExecutionPanel(QWidget):
         if self._settings_layout.direction() != direction:
             self._settings_layout.setDirection(direction)
             self._settings_layout.invalidate()
+
+    def _sync_empty_state(self) -> None:
+        if not hasattr(self, "_empty_card"):
+            return
+        empty = not self._source.text().strip()
+        self._empty_card.setVisible(empty)
+
+    def _on_source_edited(self) -> None:
+        self._sync_empty_state()
+        self._clear_field_error(self._source, self._source_error)
+
+    def _on_output_edited(self) -> None:
+        self._clear_field_error(self._output, self._output_error)
+
+    @staticmethod
+    def _clear_field_error(field: QWidget, label: QLabel) -> None:
+        label.setText("")
+        label.setVisible(False)
+        _set_field_error(field, False)
+
+    def _show_field_errors(self, source_missing: bool, output_missing: bool) -> None:
+        if source_missing:
+            self._source_error.setText(tr("Choose an input file first."))
+            self._source_error.setVisible(True)
+            _set_field_error(self._source, True)
+        else:
+            self._clear_field_error(self._source, self._source_error)
+        if output_missing:
+            self._output_error.setText(tr("Choose an output directory first."))
+            self._output_error.setVisible(True)
+            _set_field_error(self._output, True)
+        else:
+            self._clear_field_error(self._output, self._output_error)
+        target = self._source if source_missing else self._output
+        target.setFocus()
+        self._scroll.ensureWidgetVisible(self._source_card if source_missing else self._output_card)
+
+    def empty_state(self) -> EmptyState:
+        return self._empty
+
+    def scroll_to_top(self) -> None:
+        self._scroll.verticalScrollBar().setValue(0)
 
     def effective_config(self) -> Path:
         """The config to run with, with the panel's ``on_error`` choice applied.
@@ -694,9 +801,14 @@ class ExecutionPanel(QWidget):
         """Launch the extraction. Returns as soon as the child is started."""
         if self._process is not None and self._process.is_running:
             return
-        if not self._source.text().strip() or not self._output.text().strip():
+        source_missing = not self._source.text().strip()
+        output_missing = not self._output.text().strip()
+        if source_missing or output_missing:
+            self._show_field_errors(source_missing, output_missing)
             self._counts.setText(tr("choose an input and an output first"))
             return
+        self._clear_field_error(self._source, self._source_error)
+        self._clear_field_error(self._output, self._output_error)
         try:
             args = self.build_args()
         except GigaXMLError as exc:
@@ -1240,7 +1352,7 @@ class ExecutionPanel(QWidget):
         self._stat_records.set_description(tr("read"))
         self._stat_rows.set_value("0")
         self._stat_rejected.set_value("0")
-        self._stat_elapsed.set_value("0.0s")
+        self._stat_elapsed.set_value(format_elapsed_compact(0.0))
         self._curve.clear()
         self._log.clear()
 
@@ -1276,7 +1388,7 @@ class ExecutionPanel(QWidget):
         )
         self._stat_rows.set_value(f"{progress.rows:,}")
         self._stat_rejected.set_value(f"{progress.rejected:,}")
-        self._stat_elapsed.set_value(f"{progress.elapsed_seconds:.1f}s")
+        self._stat_elapsed.set_value(format_elapsed_compact(progress.elapsed_seconds))
 
         parts = [tr("{} records").format(f"{progress.records:,}")]
         if self._total is not None:
@@ -1284,7 +1396,7 @@ class ExecutionPanel(QWidget):
         parts.append(tr("{} rows").format(f"{progress.rows:,}"))
         if progress.rejected:
             parts.append(tr("{} rejected").format(f"{progress.rejected:,}"))
-        parts.append(f"{progress.elapsed_seconds:.1f}s")
+        parts.append(format_elapsed_compact(progress.elapsed_seconds))
         if progress.part is not None:
             parts.append(tr("part {}").format(progress.part))
         eta = format_eta(progress.elapsed_seconds, progress.records, self._total)
@@ -1325,19 +1437,32 @@ class ExecutionPanel(QWidget):
             self._log.appendPlainText(tr("cancelled"))
             return
         if state is RunState.FINISHED:
-            rows = (run.summary or {}).get("rows")
+            summary = run.summary if isinstance(run.summary, dict) else {}
+            rows = summary.get("rows")
+            elapsed = summary.get("elapsed_seconds")
+            if not isinstance(elapsed, (int, float)):
+                elapsed = (
+                    self._last_progress.elapsed_seconds if self._last_progress is not None else 0.0
+                )
             self._bar.setRange(0, 100)
             self._animate_bar(100)
             self._percent.setText("100%")
             self._set_status_pill(tr("finished"), "success")
             if isinstance(rows, int):
                 self._stat_rows.set_value(f"{rows:,}")
-            self._counts.setText(
-                tr("finished — {} rows").format(f"{rows:,}")
-                if isinstance(rows, int)
-                else tr("finished")
-            )
+            self._stat_elapsed.set_value(format_elapsed_compact(float(elapsed)))
+            if isinstance(rows, int):
+                self._counts.setText(
+                    tr("finished — {} rows").format(f"{rows:,}")
+                    + "  ·  "
+                    + format_elapsed_compact(float(elapsed))
+                )
+            else:
+                self._counts.setText(
+                    tr("finished") + "  ·  " + format_elapsed_compact(float(elapsed))
+                )
             self._log.appendPlainText(self._counts.text())
+            self.scroll_to_top()
             return
         if state is RunState.INTERRUPTED:
             self._counts.setText(tr("interrupted — a signal ended this run"))

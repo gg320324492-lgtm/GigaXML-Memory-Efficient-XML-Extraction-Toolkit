@@ -20,7 +20,9 @@ open a document.
 from __future__ import annotations
 
 import contextlib
+import platform
 import sys
+from collections.abc import Callable
 from html import escape
 from pathlib import Path
 
@@ -39,6 +41,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMainWindow,
+    QMenu,
     QMenuBar,
     QMessageBox,
     QPushButton,
@@ -58,7 +61,7 @@ from gigaxml.gui.error_advice import (
     KIND_NAMESPACES,
     KIND_QUARANTINE,
 )
-from gigaxml.gui.icons import TAB_ICON_NAMES, icon, tab_icon
+from gigaxml.gui.icons import TAB_ICON_NAMES, menu_icon, tab_icon
 from gigaxml.gui.logo import logo_icon, logo_pixmap
 from gigaxml.gui.panels.batch import BatchPanel
 from gigaxml.gui.panels.document import DocumentPanel
@@ -124,19 +127,76 @@ def about_text() -> str:
     from gigaxml import __version__
 
     title = escape(tr("GigaXML {} — the CLI does the work").format(__version__))
-    parts = [f"<p style='margin:0 0 6px 0;'><b>{title}</b></p>"]
+    parts = [
+        f"<p style='margin:0 0 8px 0; font-size:15px;'><b>{title}</b></p>",
+        "<p style='margin:0 0 4px 0;'>"
+        f"{escape(tr('Version'))}: {escape(__version__)}"
+        f" &nbsp;·&nbsp; {escape(tr('License'))}: MIT"
+        f" &nbsp;·&nbsp; {escape(tr('Python'))}: {escape(platform.python_version())}"
+        "</p>",
+        "<p style='margin:0 0 6px 0;'>"
+        f"{escape(tr('Desktop workbench'))}: PySide6"
+        f" &nbsp;·&nbsp; {escape(tr('CLI does the work'))}"
+        "</p>",
+    ]
     home = _homepage()
     if home:
         # A real anchor: the About box renders this as rich text, so the homepage is a
-        # link the user can click rather than a URL to copy out by hand.
+        # link the user can click rather than a URL to copy out by hand. The visible text
+        # is shortened so a long repository URL does not set the dialog's width.
         url = escape(home, quote=True)
-        parts.append(f"<p style='margin:0;'><a href='{url}'>{escape(home)}</a></p>")
+        short = home.replace("https://", "").replace("http://", "").rstrip("/")
+        if len(short) > 56:
+            short = short[:26] + "…" + short[-27:]
+        parts.append(f"<p style='margin:0;'><a href='{url}'>{escape(short)}</a></p>")
     return "".join(parts)
 
 
 def shortcuts_text() -> str:
-    """The keyboard shortcuts the Help menu lists."""
-    return tr("Ctrl+1…8 switch pages\nCtrl+O open a document\nCtrl+S save the config\nCtrl+Q quit")
+    """The keyboard shortcuts the Help menu lists, as grouped keycap rows."""
+    key_style = (
+        "display:inline-block; padding:1px 7px; margin-right:8px; border-radius:5px; "
+        "border:1px solid #cfdcdc; font-family:Consolas,monospace; font-size:12px;"
+    )
+    groups = (
+        (
+            tr("Pages"),
+            (
+                ("Ctrl+1…8", tr("Switch pages")),
+                ("Ctrl+Tab", tr("Next page")),
+            ),
+        ),
+        (
+            tr("Files"),
+            (
+                ("Ctrl+O", tr("Open a document")),
+                ("Ctrl+S", tr("Save the config")),
+                ("Ctrl+Q", tr("Quit")),
+            ),
+        ),
+        (
+            tr("Dialogs"),
+            (
+                ("Esc", tr("Close a dialog")),
+                ("Enter", tr("Confirm the focused button")),
+            ),
+        ),
+    )
+    rows: list[str] = []
+    for title, entries in groups:
+        rows.append(
+            "<tr><td colspan='2' style='padding:8px 0 4px 0; font-weight:600;'>"
+            f"{escape(title)}</td></tr>"
+        )
+        for keys, label in entries:
+            rows.append(
+                "<tr>"
+                f"<td style='padding:3px 12px 3px 0; white-space:nowrap;'>"
+                f"<span style='{key_style}'>{escape(keys)}</span></td>"
+                f"<td style='padding:3px 0;'>{escape(label)}</td>"
+                "</tr>"
+            )
+    return "<table cellspacing='0' cellpadding='0'>" + "".join(rows) + "</table>"
 
 
 def _homepage() -> str | None:
@@ -158,6 +218,41 @@ def _homepage() -> str | None:
         if label.strip().lower() == "homepage" and url.strip():
             return url.strip()
     return None
+
+
+def _compact_box(
+    parent: QWidget | None,
+    *,
+    title: str,
+    text: str,
+    rich: bool = False,
+    width: int = 460,
+) -> QMessageBox:
+    """A QMessageBox with a bounded width, wrapped text and no 641px empty margin.
+
+    Qt's default message box sizes itself to its text and icon; a long sentence or a
+    table made the dialog 641 logical pixels wide with a large blank area beside the icon.
+    Fixing the width to the compact range keeps the icon, text and buttons in one column.
+    """
+    box = QMessageBox(parent)
+    box.setWindowTitle(title)
+    box.setText(text)
+    box.setTextFormat(Qt.TextFormat.RichText if rich else Qt.TextFormat.PlainText)
+    box.setTextInteractionFlags(
+        Qt.TextInteractionFlag.TextBrowserInteraction
+        if rich
+        else Qt.TextInteractionFlag.TextSelectableByMouse
+    )
+    box.setIconPixmap(logo_pixmap(32))
+    box.setFixedWidth(width)
+    label = box.findChild(QLabel, "qt_msgbox_label")
+    if label is not None:
+        label.setWordWrap(True)
+        # QMessageBox resets its own width to its content hint when shown; pinning the
+        # text column is what actually keeps the dialog in the 420-560 px band (icon and
+        # margins add about 73 px beside the label).
+        label.setFixedWidth(max(280, width - 73))
+    return box
 
 
 class MainWindow(QMainWindow):
@@ -278,6 +373,7 @@ class MainWindow(QMainWindow):
         self._tab_actions: list[QAction] = []
         self._theme_actions: dict[str, QAction] = {}
         self._language_actions: dict[str, QAction] = {}
+        self._menu_icons: list[tuple[QAction, str]] = []
 
         self._connect_panels()
         self._tabs.currentChanged.connect(self._on_page_changed)
@@ -311,6 +407,13 @@ class MainWindow(QMainWindow):
         self._results.path_copy_requested.connect(self._on_path_copy_requested)
         self._history.resume_requested.connect(self._on_history_resume)
         self._history.path_copy_requested.connect(self._on_path_copy_requested)
+        self._structure.open_document_requested.connect(lambda: self._tabs.setCurrentIndex(0))
+        self._structure.fields_requested.connect(self._show_fields)
+        self._structure.analysis_failed.connect(self._on_structure_failed)
+        self._structure.analysis_succeeded.connect(self._on_structure_succeeded)
+        self._preview.fields_requested.connect(self._show_fields)
+        self._execution.open_document_requested.connect(lambda: self._tabs.setCurrentIndex(0))
+        self._documents.structure_requested.connect(self._on_structure_requested)
 
     def _on_run_start_failed(self, message: str, error_type: str) -> None:
         """A run that never started, because the config would not load.
@@ -496,7 +599,7 @@ class MainWindow(QMainWindow):
 
     def _on_path_copy_requested(self, path: str) -> None:
         QApplication.clipboard().setText(path)
-        self._notify(tr("copied {}").format(path), 5000, "info")
+        self._notify_copied(path)
 
     def _on_error_action(self, kind: str) -> None:
         """Do the thing the advice suggested. The panel does not know what any of it means.
@@ -515,7 +618,7 @@ class MainWindow(QMainWindow):
             target = failure.partial_path if failure is not None else None
             if target is not None:
                 QApplication.clipboard().setText(str(target))
-                self._notify(tr("copied {}").format(target), 5000, "info")
+                self._notify_copied(str(target))
             return
         if kind == KIND_NAMESPACES:
             self._tabs.setCurrentWidget(self._structure)
@@ -545,7 +648,7 @@ class MainWindow(QMainWindow):
             # with the path in hand rather than something this window does for them.
             directory = self._execution.output_path()
             QApplication.clipboard().setText(str(directory))
-            self._notify(tr("copied {}").format(directory), 5000, "info")
+            self._notify_copied(str(directory))
             return
         if kind == KIND_INTERRUPTED:
             # Go where the run can be picked up, and re-read first: the report that named
@@ -567,6 +670,31 @@ class MainWindow(QMainWindow):
         self._tabs.setCurrentWidget(self._execute_tab)
         self._notify(tr("config loaded: {}").format(path), 5000, "info")
 
+    def _show_fields(self) -> None:
+        self._tabs.setCurrentWidget(self._fields)
+
+    def _on_structure_requested(self) -> None:
+        self._tabs.setCurrentWidget(self._structure)
+        if self._structure.document() is not None and self._structure.report() is None:
+            self._structure.analyze()
+
+    def _on_structure_failed(self, message: str) -> None:
+        self._documents.note_parse_failure(message)
+        path = self._documents.current_document()
+        if path is not None:
+            self._notify(
+                tr("parse check failed: {} — metadata read, see Structure for details").format(
+                    path
+                ),
+                7000,
+                "error",
+                action_text=tr("View structure"),
+                action_callback=lambda: self._tabs.setCurrentWidget(self._structure),
+            )
+
+    def _on_structure_succeeded(self) -> None:
+        self._documents.note_parse_valid()
+
     def _on_document_changed(self, path: str) -> None:
         self._structure.set_document(path)
         self._preview.set_source(path)
@@ -576,7 +704,13 @@ class MainWindow(QMainWindow):
         self._fields.clear_generated_config()
         self._execution.set_source(path)
         self._execution.set_report(None)
-        self._notify(tr("opened {}").format(path), 5000, "success")
+        self._notify(
+            tr("metadata read: {} — run Analyse to verify").format(path),
+            5000,
+            "success",
+            action_text=tr("Run analysis") + " →",
+            action_callback=self._on_structure_requested,
+        )
 
     def _on_candidate_changed(self, candidate: object) -> None:
         """Pass the candidate, and its number in the report, to the field panel.
@@ -603,6 +737,7 @@ class MainWindow(QMainWindow):
         self._fields.set_namespaces(report.namespaces)
         self._fields.set_path_choices(tuple(entry.path for entry in report.paths))
         self._execution.set_report(report)
+        self._documents.note_parse_valid()
 
     def _on_fields_changed(self) -> None:
         """Hand the preview and execution panels the config the project accepted.
@@ -628,70 +763,90 @@ class MainWindow(QMainWindow):
             self._execution.set_config(saved)
             self._notify(tr("config saved: {}").format(saved), 5000, "success")
 
+    def _menu_action(
+        self,
+        menu: QMenu,
+        icon_name: str,
+        text: str,
+        *,
+        checkable: bool = False,
+        shortcut: QKeySequence | QKeySequence.StandardKey | None = None,
+    ) -> QAction:
+        action = QAction(menu_icon(icon_name), text, self)
+        if shortcut is not None:
+            action.setShortcut(shortcut)
+        action.setCheckable(checkable)
+        menu.addAction(action)
+        self._menu_icons.append((action, icon_name))
+        return action
+
     def _build_menus(self) -> None:
+        self._menu_icons = []
         file_menu = self.menuBar().addMenu(tr("&File"))
 
-        open_action = QAction(icon("open"), tr("&Open document…"), self)
-        open_action.setShortcut(QKeySequence.StandardKey.Open)
+        open_action = self._menu_action(
+            file_menu,
+            "open",
+            tr("&Open document…"),
+            shortcut=QKeySequence.StandardKey.Open,
+        )
         open_action.triggered.connect(self._documents.choose_document)
-        file_menu.addAction(open_action)
 
-        save_action = QAction(icon("save"), tr("&Save config…"), self)
-        save_action.setShortcut(QKeySequence.StandardKey.Save)
+        save_action = self._menu_action(
+            file_menu,
+            "save",
+            tr("&Save config…"),
+            shortcut=QKeySequence.StandardKey.Save,
+        )
         save_action.triggered.connect(self._fields.choose_save_path)
-        file_menu.addAction(save_action)
 
-        quit_action = QAction(icon("quit"), tr("&Quit"), self)
-        quit_action.setShortcut(QKeySequence("Ctrl+Q"))
+        quit_action = self._menu_action(
+            file_menu, "quit", tr("&Quit"), shortcut=QKeySequence("Ctrl+Q")
+        )
         quit_action.triggered.connect(self.close)
-        file_menu.addAction(quit_action)
 
         file_menu.addSeparator()
-        theme_menu = file_menu.addMenu(icon("sun"), tr("Theme"))
+        theme_menu = file_menu.addMenu(menu_icon("sun"), tr("Theme"))
         self._theme_actions = {}
         for value, label, icon_name in (
             ("system", "Follow the system", "monitor"),
             ("light", "Light", "sun"),
             ("dark", "Dark", "moon"),
         ):
-            action = QAction(icon(icon_name), tr(label), self)
-            action.setCheckable(True)
+            action = self._menu_action(theme_menu, icon_name, tr(label), checkable=True)
             action.triggered.connect(
                 lambda _checked=False, choice=value: self._settings.set_theme(choice)
             )
-            theme_menu.addAction(action)
             self._theme_actions[value] = action
 
-        language_menu = file_menu.addMenu(icon("language"), tr("Language"))
+        language_menu = file_menu.addMenu(menu_icon("language"), tr("Language"))
         self._language_actions = {}
         for value, label in (("en", "English"), ("zh", "中文")):
-            action = QAction(label, self)
-            action.setCheckable(True)
+            action = self._menu_action(language_menu, "language", label, checkable=True)
             action.triggered.connect(
                 lambda _checked=False, choice=value: self._settings.set_language(choice)
             )
-            language_menu.addAction(action)
             self._language_actions[value] = action
 
         view_menu = self.menuBar().addMenu(tr("&View"))
         self._tab_actions = []
         for index, name in enumerate(self._tab_icon_names):
-            action = QAction(self._tabs.tabText(index), self)
-            action.setShortcut(QKeySequence(f"Ctrl+{index + 1}"))
-            action.setIcon(tab_icon(name))
+            action = self._menu_action(
+                view_menu,
+                name,
+                self._tabs.tabText(index),
+                shortcut=QKeySequence(f"Ctrl+{index + 1}"),
+            )
             action.triggered.connect(
                 lambda _checked=False, page=index: self._tabs.setCurrentIndex(page)
             )
-            view_menu.addAction(action)
             self._tab_actions.append(action)
 
         help_menu = self.menuBar().addMenu(tr("&Help"))
-        shortcuts = QAction(icon("help"), tr("Keyboard shortcuts"), self)
+        shortcuts = self._menu_action(help_menu, "help", tr("Keyboard shortcuts"))
         shortcuts.triggered.connect(self._show_shortcuts)
-        help_menu.addAction(shortcuts)
-        about = QAction(icon("info"), tr("&About"), self)
+        about = self._menu_action(help_menu, "info", tr("&About"))
         about.triggered.connect(self._show_about)
-        help_menu.addAction(about)
 
     def _build_status_bar(self) -> None:
         from gigaxml import __version__
@@ -728,11 +883,44 @@ class MainWindow(QMainWindow):
         else:
             self._status_tasks.setText("")
 
-    def _notify(self, message: str, timeout: int = 5000, state: str = "info") -> None:
+    def _notify(
+        self,
+        message: str,
+        timeout: int = 5000,
+        state: str = "info",
+        *,
+        title: str | None = None,
+        body: str | None = None,
+        hint: str | None = None,
+        action_text: str | None = None,
+        action_callback: Callable[[], None] | None = None,
+    ) -> None:
         self.statusBar().showMessage(message, timeout)
-        self._toast_host.show_toast(message, state=state)
+        if state == "error":
+            self._toast_host.dismiss_non_errors()
+        self._toast_host.show_toast(
+            message,
+            state=state,
+            duration_ms=timeout,
+            title=title,
+            body=body,
+            hint=hint,
+            action_text=action_text,
+            action_callback=action_callback,
+        )
+
+    def _notify_copied(self, value: str) -> None:
+        self._notify(
+            tr("copied {}").format(value),
+            5000,
+            "info",
+            title=tr("Copied"),
+            body=value,
+        )
 
     def _toast(self, message: str, state: str = "success") -> None:
+        if state == "error":
+            self._toast_host.dismiss_non_errors()
         self._toast_host.show_toast(message, state=state)
 
     def _on_page_changed(self, index: int) -> None:
@@ -770,13 +958,18 @@ class MainWindow(QMainWindow):
             page.setGraphicsEffect(None)
 
     def _show_shortcuts(self) -> None:
-        box = QMessageBox(self)
-        box.setWindowTitle(tr("Keyboard shortcuts"))
-        box.setText(shortcuts_text())
-        box.setTextFormat(Qt.TextFormat.PlainText)
-        box.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        box.setIconPixmap(logo_pixmap(36))
-        box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        box = _compact_box(
+            self,
+            title=tr("Keyboard shortcuts"),
+            text=shortcuts_text(),
+            rich=True,
+            width=500,
+        )
+        close = box.addButton(tr("Close"), QMessageBox.ButtonRole.RejectRole)
+        close.setProperty("kind", "primary")
+        box.setDefaultButton(close)
+        box.setEscapeButton(close)
+        close.setFocus()
         box.exec()
 
     def _show_about(self) -> None:
@@ -792,13 +985,23 @@ class MainWindow(QMainWindow):
         The text is built by ``about_text`` so that a test can assert what it says without
         opening a modal dialog and blocking there.
         """
-        box = QMessageBox(self)
-        box.setWindowTitle(tr("About GigaXML"))
-        box.setText(about_text())
-        box.setTextFormat(Qt.TextFormat.RichText)
-        box.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
-        box.setIconPixmap(logo_pixmap(36))
-        box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        box = _compact_box(
+            self,
+            title=tr("About GigaXML"),
+            text=about_text(),
+            rich=True,
+            width=500,
+        )
+        home = _homepage()
+        if home:
+            copy_link = box.addButton(tr("Copy link"), QMessageBox.ButtonRole.ActionRole)
+            copy_link.setProperty("kind", "secondary")
+            copy_link.clicked.connect(lambda: QApplication.clipboard().setText(home))
+        close = box.addButton(tr("Close"), QMessageBox.ButtonRole.RejectRole)
+        close.setProperty("kind", "primary")
+        box.setDefaultButton(close)
+        box.setEscapeButton(close)
+        close.setFocus()
         box.exec()
 
     # -- dropping on the window --------------------------------------------
@@ -848,17 +1051,21 @@ class MainWindow(QMainWindow):
 
     def _confirm_switch_during_run(self) -> bool:
         """Ask before a language switch stops work that is still running."""
-        box = QMessageBox(self)
-        box.setWindowTitle(tr("Switch language"))
-        box.setText(
-            tr("A task is still running. Switching language will stop it and reload the window.")
+        box = _compact_box(
+            self,
+            title=tr("Switch language"),
+            text=tr(
+                "A task is still running. Switching language will stop it and reload the window."
+            ),
+            width=460,
         )
-        box.setIconPixmap(logo_pixmap(36))
         switch = box.addButton(tr("Switch anyway"), QMessageBox.ButtonRole.DestructiveRole)
         cancel = box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
         _style_as_danger(switch)
+        cancel.setProperty("kind", "primary")
         box.setDefaultButton(cancel)
         box.setEscapeButton(cancel)
+        cancel.setFocus()
         box.exec()
         return box.clickedButton() is switch
 
@@ -1012,7 +1219,10 @@ class MainWindow(QMainWindow):
             if app.styleSheet() != sheet:
                 app.setStyleSheet(sheet)
         self._apply_tab_icons(dark)
+        for action, icon_name in self._menu_icons:
+            action.setIcon(menu_icon(icon_name, dark=dark))
         self._sidebar.set_dark(dark)
+        self._toast_host.set_dark(dark)
         for header in self.findChildren(PageHeader):
             header.set_dark(dark)
         for curve in self.findChildren(ProgressCurve):
@@ -1077,19 +1287,25 @@ class MainWindow(QMainWindow):
 
     def _ask_close_action(self) -> str:
         """What the title-bar close button should do: minimise, close, or stay open."""
-        box = QMessageBox(self)
-        box.setWindowTitle(tr("Close GigaXML"))
-        box.setText(tr("Minimize to the taskbar, or close GigaXML?"))
-        box.setIconPixmap(logo_pixmap(36))
+        box = _compact_box(
+            self,
+            title=tr("Close GigaXML"),
+            text=tr("Minimize to the taskbar, or close GigaXML?"),
+            width=460,
+        )
         # Minimize is the accept role so it is laid out first (Minimize / Close / Cancel)
         # on Windows, where role ordering decides the visual order; Close keeps the
-        # destructive role and a danger colour, and Cancel stays the escape button.
+        # destructive role and an outline danger treatment, and Cancel stays the escape
+        # button and the default focus because it is the safe choice.
         minimize = box.addButton(tr("Minimize"), QMessageBox.ButtonRole.AcceptRole)
         close = box.addButton(tr("Close"), QMessageBox.ButtonRole.DestructiveRole)
         cancel = box.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+        minimize.setProperty("kind", "primary")
         _style_as_danger(close)
-        box.setDefaultButton(minimize)
+        cancel.setProperty("kind", "secondary")
+        box.setDefaultButton(cancel)
         box.setEscapeButton(cancel)
+        cancel.setFocus()
         box.exec()
         clicked = box.clickedButton()
         if clicked is minimize:

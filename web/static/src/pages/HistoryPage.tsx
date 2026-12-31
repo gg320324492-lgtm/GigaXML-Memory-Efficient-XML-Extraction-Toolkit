@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "react";
+
 import { PageHead } from "../components/PageHead";
 import {
   basename,
@@ -8,6 +10,7 @@ import {
   formatNumber,
 } from "../format";
 import type { Translate } from "../i18n";
+import { middleEllipsis } from "../localize";
 import { useWorkbench } from "../store";
 import type { HistoryEntry } from "../types";
 
@@ -19,6 +22,15 @@ function statusInfo(entry: HistoryEntry, t: Translate): { label: string; cls: st
     return { label: t("history.statusInterrupted"), cls: "warn" };
   }
   return { label: entry.status ?? t("history.statusFailed"), cls: "warn" };
+}
+
+function reportValue(report: Record<string, unknown> | null, key: string): string {
+  if (!report) return "—";
+  const value = report[key];
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "number") return formatNumber(value);
+  if (typeof value === "string") return value;
+  return String(value);
 }
 
 export function HistoryPage() {
@@ -35,6 +47,34 @@ export function HistoryPage() {
     openPath,
     navigate,
   } = useWorkbench();
+  const [copied, setCopied] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const copyTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!historyReport) return;
+    const previous = triggerRef.current;
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeHistoryReport();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      previous?.focus?.();
+    };
+  }, [historyReport, closeHistoryReport]);
+
+  useEffect(
+    () => () => {
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    },
+    [],
+  );
 
   const history = state?.history ?? [];
   const recent = state?.recent ?? [];
@@ -44,6 +84,55 @@ export function HistoryPage() {
     (sum, entry) => sum + (entry.rows_total ?? entry.rows ?? 0),
     0,
   );
+
+  const openReport = (directory: string) => {
+    triggerRef.current = document.activeElement as HTMLElement | null;
+    void openHistoryReport(directory);
+  };
+
+  const reportText = historyReport
+    ? historyReport.report
+      ? JSON.stringify(historyReport.report, null, 2)
+      : historyReport.text
+    : "";
+
+  const copyReport = async () => {
+    if (!reportText) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(reportText);
+      } else {
+        const area = document.createElement("textarea");
+        area.value = reportText;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+      }
+      setCopied(true);
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const downloadReport = () => {
+    if (!reportText || !historyReport) return;
+    const blob = new Blob([reportText], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "run-report.json";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const report = historyReport?.report ?? null;
 
   return (
     <section className="page active">
@@ -103,7 +192,7 @@ export function HistoryPage() {
               <div className="s">{t("history.emptySub")}</div>
             </div>
           ) : (
-            <div className="tbl-wrap" style={{ maxHeight: 520 }}>
+            <div className="tbl-wrap history-table" style={{ maxHeight: 520 }}>
               <div className="run-row head">
                 <span>{t("history.colStatus")}</span>
                 <span>{t("history.colSource")}</span>
@@ -113,7 +202,7 @@ export function HistoryPage() {
                 <span>{t("history.colElapsed")}</span>
                 <span>{t("history.colPeak")}</span>
                 <span>{t("history.colFinished")}</span>
-                <span />
+                <span className="row-actions"> </span>
               </div>
               {history.map((entry) => {
                 const status = statusInfo(entry, t);
@@ -122,6 +211,8 @@ export function HistoryPage() {
                   : !entry.readable
                     ? t("history.unknownUnreadable")
                     : formatNumber(entry.rows_total ?? entry.rows ?? 0);
+                const sourceName = entry.source ? basename(entry.source) : "—";
+                const outputText = entry.output ? middleEllipsis(entry.output, 36) : "—";
                 return (
                   <div className="run-row" key={entry.directory}>
                     <span>
@@ -130,54 +221,57 @@ export function HistoryPage() {
                         {status.label}
                       </span>
                     </span>
-                    <span className="path" title={entry.source ?? ""}>
-                      {entry.source ? basename(entry.source) : "—"}
+                    <span className="path ellipsis" title={entry.source ?? ""}>
+                      {sourceName}
                     </span>
-                    <span className="mono" title={entry.output ?? ""}>
-                      {entry.output ?? "—"}
+                    <span className="mono ellipsis" title={entry.output ?? ""}>
+                      {outputText}
                     </span>
-                    <span className="mono">{rowsText}</span>
-                    <span className="mono">
+                    <span className="mono nowrap">{rowsText}</span>
+                    <span className="mono nowrap">
                       {entry.rejected !== null ? formatNumber(entry.rejected) : "—"}
                     </span>
-                    <span className="mono">
+                    <span className="mono nowrap">
                       {entry.elapsed_seconds !== null
                         ? formatDuration(entry.elapsed_seconds)
                         : "—"}
                     </span>
-                    <span className="mono">
+                    <span className="mono nowrap">
                       {entry.peak_rss_mb !== null
                         ? formatMib(entry.peak_rss_mb)
                         : t("history.notRecorded")}
                     </span>
-                    <span className="mono">
+                    <span className="mono nowrap">
                       {formatDateTime(entry.finished_at ?? entry.started_at)}
                     </span>
-                    <span className="toolbar" style={{ gap: 6 }}>
+                    <span className="toolbar row-actions" style={{ gap: 6 }}>
                       {entry.has_report && (
-                        <span
+                        <button
+                          type="button"
                           className="link"
-                          onClick={() => void openHistoryReport(entry.directory)}
+                          onClick={() => openReport(entry.directory)}
                         >
                           {t("history.viewReport")}
-                        </span>
+                        </button>
                       )}
                       {entry.can_resume && (
-                        <span
+                        <button
+                          type="button"
                           className="link"
                           onClick={() => void resumeFromHistory(entry)}
                         >
                           {t("history.resume")}
-                        </span>
+                        </button>
                       )}
-                      <span
-                        className="link"
-                        style={{ color: "var(--dim)" }}
+                      <button
+                        type="button"
+                        className="link dim-link"
                         title={t("history.forget")}
+                        aria-label={t("history.forget")}
                         onClick={() => void forgetHistoryEntry(entry.directory)}
                       >
                         ×
-                      </span>
+                      </button>
                     </span>
                   </div>
                 );
@@ -231,14 +325,34 @@ export function HistoryPage() {
 
       {historyReport && (
         <div className="modal-back" onClick={closeHistoryReport}>
-          <div className="modal" onClick={(event) => event.stopPropagation()}>
-            <div className="toolbar" style={{ justifyContent: "space-between", marginBottom: 10 }}>
-              <h3 style={{ margin: 0 }}>{t("history.reportTitle")}</h3>
-              <button className="btn sm" type="button" onClick={closeHistoryReport}>
-                {t("history.reportClose")}
-              </button>
+          <div
+            className="modal report-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="history-report-title"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="modal-head">
+              <h3 id="history-report-title">{t("history.reportTitle")}</h3>
+              <div className="toolbar">
+                <button className="btn sm" type="button" onClick={() => void copyReport()}>
+                  {copied ? t("history.reportCopied") : t("history.reportCopy")}
+                </button>
+                <button className="btn sm" type="button" onClick={downloadReport}>
+                  {t("history.reportDownload")}
+                </button>
+                <button
+                  ref={closeRef}
+                  className="btn primary sm"
+                  type="button"
+                  onClick={closeHistoryReport}
+                >
+                  {t("history.reportClose")}
+                </button>
+              </div>
             </div>
-            <div className="hint" style={{ marginBottom: 12 }}>
+            <div className="hint report-path" title={historyReport.report_path}>
               {historyReport.report_path}
             </div>
             {historyReport.error && (
@@ -246,11 +360,55 @@ export function HistoryPage() {
                 <pre>{historyReport.error}</pre>
               </div>
             )}
-            <pre className="code" style={{ maxHeight: "60vh" }}>
-              {historyReport.report
-                ? JSON.stringify(historyReport.report, null, 2)
-                : historyReport.text}
-            </pre>
+            <div className="section-label">{t("history.reportSummary")}</div>
+            <div className="report-summary">
+              <div>
+                <span>{t("history.reportStatus")}</span>
+                <b>{reportValue(report, "status")}</b>
+              </div>
+              <div>
+                <span>{t("history.reportRows")}</span>
+                <b>{reportValue(report, "rows")}</b>
+              </div>
+              <div>
+                <span>{t("history.reportRejected")}</span>
+                <b>{reportValue(report, "rejected")}</b>
+              </div>
+              <div>
+                <span>{t("history.reportElapsed")}</span>
+                <b>
+                  {typeof report?.elapsed_seconds === "number"
+                    ? formatDuration(report.elapsed_seconds)
+                    : "—"}
+                </b>
+              </div>
+              <div>
+                <span>{t("history.reportPeak")}</span>
+                <b>
+                  {typeof report?.peak_rss_mb === "number"
+                    ? formatMib(report.peak_rss_mb)
+                    : "—"}
+                </b>
+              </div>
+              <div>
+                <span>{t("history.reportFormat")}</span>
+                <b>{reportValue(report, "format")}</b>
+              </div>
+              <div className="wide">
+                <span>{t("history.reportSource")}</span>
+                <b title={reportValue(report, "source")}>{reportValue(report, "source")}</b>
+              </div>
+              <div className="wide">
+                <span>{t("history.reportOutput")}</span>
+                <b title={reportValue(report, "output")}>{reportValue(report, "output")}</b>
+              </div>
+            </div>
+            <div className="section-label">JSON</div>
+            {reportText ? (
+              <pre className="code report-json">{reportText}</pre>
+            ) : (
+              <div className="hint">{t("history.reportEmpty")}</div>
+            )}
           </div>
         </div>
       )}

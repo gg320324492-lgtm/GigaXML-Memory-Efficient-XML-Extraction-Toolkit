@@ -29,6 +29,8 @@ as something this project refuses to do.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
@@ -37,12 +39,14 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QMenu,
+    QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
+from gigaxml.gui.icons import menu_icon
 from gigaxml.gui.panels.results import count_of, format_elapsed
 from gigaxml.gui.theme import tokens
 from gigaxml.gui.widgets import (
@@ -60,7 +64,7 @@ __all__ = ["HistoryPanel"]
 
 #: The table's columns. Translated on the way to the header, so the constant stays the
 #: identity the tests know.
-_COLUMNS = ("When", "Source", "Records", "Time", "Peak", "Status")
+_COLUMNS = ("When", "Source", "Records", "Time", "Peak", "Status", "Actions")
 
 
 def _set_warning_state(widget: QLabel, warning: bool) -> None:
@@ -179,6 +183,7 @@ class HistoryPanel(QWidget):
         super().__init__(parent)
         self._history = history
         self._entries: list[HistoryEntry] = []
+        self._action_entries: dict[int, HistoryEntry] = {}
         self._dark = False
 
         self._scroll, content = scrollable_content(self, "history")
@@ -228,9 +233,12 @@ class HistoryPanel(QWidget):
 
         self._table_card = SectionCard(self, title=tr("Runs"))
         self._table = QTableWidget(0, len(_COLUMNS), self._table_card)
+        self._table.setObjectName("history_table")
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self._table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self._table.setWordWrap(False)
+        self._table.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self._table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         for column in (0, 2, 3, 4):
             self._table.horizontalHeader().setSectionResizeMode(
@@ -238,6 +246,8 @@ class HistoryPanel(QWidget):
             )
         self._table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Fixed)
         self._table.setColumnWidth(5, 130)
+        self._table.horizontalHeader().setSectionResizeMode(6, QHeaderView.ResizeMode.Fixed)
+        self._table.setColumnWidth(6, 64)
         self._table.verticalHeader().setVisible(False)
         self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._table.customContextMenuRequested.connect(self._show_context_menu)
@@ -313,9 +323,12 @@ class HistoryPanel(QWidget):
         warn = QBrush(QColor(tokens(self._dark)["bad"]))
         for row, entry in enumerate(self._entries):
             status = format_status(entry)
+            source_name = (
+                Path(entry.source).name if entry.source is not None else tr("not recorded")
+            )
             cells = (
                 format_when(entry),
-                str(entry.source) if entry.source is not None else tr("not recorded"),
+                source_name,
                 format_records(entry),
                 format_elapsed(entry.elapsed_seconds) or tr("not recorded"),
                 format_peak(entry.peak_rss_mb),
@@ -330,6 +343,8 @@ class HistoryPanel(QWidget):
                     item.setForeground(warn)
                 if column == 5:
                     item.setForeground(QBrush(QColor(0, 0, 0, 0)))
+                if column == 1:
+                    item.setToolTip(str(entry.source) if entry.source is not None else "")
                 self._table.setItem(row, column, item)
             pill = QLabel(status, self._table)
             pill.setObjectName("status_pill")
@@ -337,10 +352,28 @@ class HistoryPanel(QWidget):
             pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
             pill.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
             self._table.setCellWidget(row, 5, pill)
+            action = self._table.cellWidget(row, 6)
+            if not (isinstance(action, QPushButton) and action.objectName() == "history_actions"):
+                action = QPushButton("\u22ef", self._table)
+                action.setObjectName("history_actions")
+                action.setToolTip(tr("Row actions"))
+                action.setFixedSize(34, 26)
+                action.setProperty("kind", "ghost")
+                action.clicked.connect(
+                    lambda _checked=False, button=action: self._open_actions_for_button(button)
+                )
+                self._table.setCellWidget(row, 6, action)
+            self._action_entries[id(action)] = entry
             if is_warning_text(status):
                 self._table.item(row, 0).setToolTip(
                     entry.unreadable_reason or entry.error_type or status
                 )
+        live = {id(self._table.cellWidget(row, 6)) for row in range(len(self._entries))}
+        for button in self._table.findChildren(QPushButton, "history_actions"):
+            if id(button) not in live:
+                self._action_entries.pop(id(button), None)
+                button.setParent(None)
+                button.deleteLater()
         self._table.setHorizontalHeaderLabels([tr(column) for column in _COLUMNS])
         ok_count = sum(1 for entry in self._entries if entry.is_ok)
         resumable_count = sum(1 for entry in self._entries if entry.can_resume)
@@ -446,15 +479,26 @@ class HistoryPanel(QWidget):
 
     def _context_menu(self, entry: HistoryEntry) -> QMenu:
         menu = QMenu(self)
-        resume = menu.addAction(tr("Resume this job"))
+        resume = menu.addAction(menu_icon("play"), tr("Resume this job"))
         resume.setEnabled(entry.can_resume)
         resume.triggered.connect(self._on_resume)
-        forget = menu.addAction(tr("Forget this directory"))
+        forget = menu.addAction(menu_icon("delete"), tr("Forget this directory"))
         forget.triggered.connect(self._on_forget)
-        copy = menu.addAction(tr("Copy report path"))
+        copy = menu.addAction(menu_icon("copy"), tr("Copy report path"))
         copy.setEnabled(entry.report_path.is_file())
         copy.triggered.connect(lambda: self.path_copy_requested.emit(str(entry.report_path)))
+        copy_dir = menu.addAction(menu_icon("copy"), tr("Copy directory path"))
+        copy_dir.triggered.connect(lambda: self.path_copy_requested.emit(str(entry.directory)))
         return menu
+
+    def _open_actions_for_button(self, button: QPushButton) -> None:
+        entry = self._action_entries.get(id(button))
+        if entry is None:
+            return
+        self._context_menu(entry).exec(button.mapToGlobal(QPoint(0, button.height())))
+
+    def _show_context_menu_for(self, entry: HistoryEntry, position: QPoint) -> None:
+        self._context_menu(entry).exec(position)
 
     def _show_context_menu(self, position: QPoint) -> None:
         row = self._table.rowAt(position.y())

@@ -46,10 +46,24 @@ export function RunPage() {
     navigate,
   } = useWorkbench();
   const logRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const autoScrolledRef = useRef("");
 
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [jobLogs.length]);
+
+  useEffect(() => {
+    const active = ["starting", "running", "cancelling"].includes(jobState);
+    if (active || !jobId) return;
+    const key = `${jobId}:${jobState}`;
+    if (autoScrolledRef.current === key) return;
+    autoScrolledRef.current = key;
+    const timer = window.setTimeout(() => {
+      resultRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    }, 160);
+    return () => window.clearTimeout(timer);
+  }, [jobId, jobState]);
 
   if (!jobId && !job) {
     return (
@@ -170,17 +184,30 @@ export function RunPage() {
                   : ""}
               </div>
             </div>
-            <div className="pct">
-              {fraction !== null ? (
-                <>
-                  {Math.round(fraction * 100)}
-                  <small>%</small>
-                </>
-              ) : (
-                <>
-                  {formatNumber(records)}
-                  <small> {t("common.recordsUnit")}</small>
-                </>
+            <div className="run-top-right">
+              <div className="pct">
+                {fraction !== null ? (
+                  <>
+                    {Math.round(fraction * 100)}
+                    <small>%</small>
+                  </>
+                ) : (
+                  <>
+                    {formatNumber(records)}
+                    <small> {t("common.recordsUnit")}</small>
+                  </>
+                )}
+              </div>
+              {!active && (
+                <button
+                  className="btn sm"
+                  type="button"
+                  onClick={() =>
+                    resultRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" })
+                  }
+                >
+                  {t("run.viewResult")}
+                </button>
               )}
             </div>
           </div>
@@ -280,7 +307,9 @@ export function RunPage() {
                 jobLogs.map((entry, index) => (
                   <div className="ln" key={index}>
                     <span className="ts">{formatTime(entry.ts)}</span>
-                    <span className="msg">{entry.line}</span>
+                    <span className="msg">
+                      {entry.code ? t(entry.code, entry.vars) : entry.line}
+                    </span>
                   </div>
                 ))
               )}
@@ -339,7 +368,7 @@ export function RunPage() {
       </div>
 
       {!active && (
-        <div className="card">
+        <div className="card" id="run-result" ref={resultRef}>
           <div className="glow" />
           <div className="card-body">
             {jobState === "finished" && (

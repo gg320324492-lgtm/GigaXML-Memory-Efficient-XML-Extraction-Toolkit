@@ -2,9 +2,24 @@ import type { Lang } from "./types";
 
 type Entry = { zh: string; en: string };
 
-const STRINGS: Record<string, Entry> = {
-  "brand.sub": { zh: "Web Workbench · 2.0", en: "Web Workbench · 2.0" },
+export const STRINGS: Record<string, Entry> = {
+  "brand.sub": { zh: "Web Workbench · {version}", en: "Web Workbench · {version}" },
   "header.cli": { zh: "CLI 子进程", en: "CLI child process" },
+  "header.cliReady": { zh: "就绪", en: "ready" },
+  "header.cliRunning": { zh: "运行中", en: "running" },
+  "header.cliError": { zh: "错误", en: "error" },
+  "header.cliTitleReady": {
+    zh: "CLI 子进程已就绪，当前没有任务在运行",
+    en: "CLI child process is ready; no job is running",
+  },
+  "header.cliTitleRunning": {
+    zh: "CLI 子进程正在执行任务",
+    en: "CLI child process is running a job",
+  },
+  "header.cliTitleError": {
+    zh: "最近一次 CLI 任务失败，请查看运行页或错误信息",
+    en: "The last CLI job failed; check the Run page or the error message",
+  },
   "header.langTitle": { zh: "切换语言 / Switch language", en: "Switch language / 切换语言" },
   "header.themeTitle": { zh: "切换亮暗 / Toggle theme", en: "Toggle theme / 切换亮暗" },
 
@@ -40,6 +55,8 @@ const STRINGS: Record<string, Entry> = {
   },
   "open.opening": { zh: "正在打开…", en: "Opening…" },
   "open.statSize": { zh: "输入大小", en: "Input size" },
+  "open.statSizeSmall": { zh: "小于 1 MiB", en: "under 1 MiB" },
+  "open.pathCopy": { zh: "复制路径", en: "Copy path" },
   "open.statRecords": { zh: "预估记录", en: "Est. records" },
   "open.statRecordsSub": { zh: "来自上次 inspect", en: "from last inspect" },
   "open.statRecordsNone": { zh: "尚未分析", en: "not analyzed yet" },
@@ -140,6 +157,10 @@ const STRINGS: Record<string, Entry> = {
     en: "{n} candidate(s) use a prefix that no single config can express",
   },
   "structure.evidence": { zh: "证据", en: "Evidence" },
+  "structure.evidenceText": {
+    zh: "{count} 次出现；兄弟结构一致性 {consistency}；重复项得分 {repeat}（相对于文档中最常见的路径）",
+    en: "{count} occurrences; sibling structure consistency {consistency}; repeat term {repeat} (relative to the most frequent path in this document)",
+  },
   "structure.generateError": { zh: "无法生成配置：{msg}", en: "Could not generate config: {msg}" },
 
   "fields.eyebrow": { zh: "Step 03 · 字段配置", en: "Step 03 · Fields" },
@@ -200,6 +221,30 @@ const STRINGS: Record<string, Entry> = {
   "fields.goStructure": { zh: "去分析结构", en: "Analyze structure" },
   "fields.valid": { zh: "配置有效", en: "Config is valid" },
   "fields.unsaved": { zh: "未保存", en: "unsaved" },
+  "fields.yamlBlocked": {
+    zh: "修正字段错误后显示 YAML 预览",
+    en: "Fix the field errors to preview YAML",
+  },
+  "fields.err.recordRequired": { zh: "请填写记录路径", en: "A record path is required" },
+  "fields.err.fieldsRequired": { zh: "至少需要一个字段", en: "At least one field is required" },
+  "fields.err.fieldNameRequired": { zh: "请填写字段名", en: "Field name is required" },
+  "fields.err.fieldPathRequired": { zh: "请填写字段路径", en: "Field path is required" },
+  "fields.err.fieldNameDuplicate": {
+    zh: "字段名 “{name}” 与第 {other} 行重复",
+    en: 'Field name "{name}" duplicates row {other}',
+  },
+  "fields.err.namespaceUriRequired": {
+    zh: "命名空间前缀 “{prefix}” 缺少 URI",
+    en: 'Namespace prefix "{prefix}" is missing its URI',
+  },
+  "fields.err.namespacePrefixDuplicate": {
+    zh: "命名空间前缀 “{prefix}” 重复",
+    en: 'Namespace prefix "{prefix}" is duplicated',
+  },
+  "fields.err.summary": {
+    zh: "配置还有 {n} 项问题，请先修正后再保存或预览",
+    en: "The config has {n} problem(s); fix them before saving or previewing",
+  },
 
   "preview.eyebrow": { zh: "Step 04 · 预览", en: "Step 04 · Preview" },
   "preview.title1": { zh: "先看", en: "Look at the first" },
@@ -225,8 +270,20 @@ const STRINGS: Record<string, Entry> = {
     en: "Check the record path and field paths.",
   },
   "preview.foot": {
-    zh: "{rows} 行 · {elapsed} s · 未写入磁盘 · {rejected} rejected",
+    zh: "{rows} 行 · {elapsed} s · 未写入磁盘 · {rejected} 条已隔离",
     en: "{rows} rows · {elapsed} s · not written to disk · {rejected} rejected",
+  },
+  "preview.noteExhausted": {
+    zh: "文档只有 {written} 条记录，少于请求的 {requested} 条；已写出全部记录",
+    en: "the document holds only {written} record(s), fewer than the {requested} requested; all of them were written",
+  },
+  "preview.noteSlice": {
+    zh: "按文档顺序取前 {written} 条记录。该样本有偏差：文档首尾的记录结构常与中间不同，前段样本不会显示它们。",
+    en: "the first {written} record(s) in document order. This slice is BIASED: documents often carry structurally different records at the head or tail, so a sample from the front will not show them.",
+  },
+  "preview.noteRejected": {
+    zh: "{rejected} 条记录被拒绝，不在本次样本中。",
+    en: "{rejected} record(s) were rejected and are not in this sample.",
   },
   "preview.next": { zh: "下一步：导出 →", en: "Next: Export →" },
   "preview.empty": { zh: "先配置字段再预览", en: "Configure fields before previewing" },
@@ -255,6 +312,11 @@ const STRINGS: Record<string, Entry> = {
   "export.optionsTitle": { zh: "输出设置", en: "Output settings" },
   "export.optionsMeta": { zh: "EXTRACT OPTIONS", en: "EXTRACT OPTIONS" },
   "export.outDir": { zh: "输出目录", en: "Output directory" },
+  "export.outDirCopy": { zh: "复制输出目录", en: "Copy output directory" },
+  "export.outDirPlaceholder": {
+    zh: "D:\\exports\\gigaxml-out",
+    en: "D:\\exports\\gigaxml-out",
+  },
   "export.outputName": { zh: "输出文件名", en: "Output name" },
   "export.outputNameHint": { zh: "留空则自动使用 {name}", en: "Leave empty to use {name}" },
   "export.format": { zh: "输出格式", en: "Output format" },
@@ -378,6 +440,7 @@ const STRINGS: Record<string, Entry> = {
   "run.logFinished": { zh: "完成 · {rows} 行 · {elapsed}", en: "finished · {rows} rows · {elapsed}" },
   "run.logFailed": { zh: "失败 · {message}", en: "failed · {message}" },
   "run.logCancelled": { zh: "已停止", en: "stopped" },
+  "run.viewResult": { zh: "查看结果 ↓", en: "View result ↓" },
 
   "history.eyebrow": { zh: "History · 运行记录", en: "History · Run records" },
   "history.title1": { zh: "每一次运行，", en: "Every run, " },
@@ -420,6 +483,19 @@ const STRINGS: Record<string, Entry> = {
   "history.reportTitle": { zh: "运行报告", en: "Run report" },
   "history.reportClose": { zh: "关闭", en: "Close" },
   "history.reportError": { zh: "报告读取失败：{msg}", en: "Could not read the report: {msg}" },
+  "history.reportSummary": { zh: "关键指标", en: "Key metrics" },
+  "history.reportCopy": { zh: "复制 JSON", en: "Copy JSON" },
+  "history.reportDownload": { zh: "下载报告", en: "Download report" },
+  "history.reportCopied": { zh: "已复制 JSON", en: "JSON copied" },
+  "history.reportRows": { zh: "行数", en: "Rows" },
+  "history.reportRejected": { zh: "拒绝", en: "Rejected" },
+  "history.reportElapsed": { zh: "耗时", en: "Elapsed" },
+  "history.reportPeak": { zh: "峰值内存", en: "Peak RSS" },
+  "history.reportFormat": { zh: "格式", en: "Format" },
+  "history.reportStatus": { zh: "状态", en: "Status" },
+  "history.reportSource": { zh: "源文件", en: "Source" },
+  "history.reportOutput": { zh: "输出", en: "Output" },
+  "history.reportEmpty": { zh: "没有可显示的 JSON", en: "No JSON to show" },
   "history.recentTitle": { zh: "最近文件", en: "Recent files" },
   "history.recentEmpty": { zh: "还没有最近文件", en: "No recent files" },
   "history.forget": { zh: "从历史中移除", en: "Forget" },

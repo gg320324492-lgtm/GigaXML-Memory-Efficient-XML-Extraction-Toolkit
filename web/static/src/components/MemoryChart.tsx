@@ -63,7 +63,7 @@ export function MemoryChart({
                 x={padL - 8}
                 y={gy + 3}
                 textAnchor="end"
-                fontSize="9"
+                fontSize="11"
                 fill="var(--chart-axis)"
               >
                 {value.toFixed(0)}
@@ -95,7 +95,7 @@ export function MemoryChart({
           x={width - padR}
           y={Math.max(12, y(peakValue) - 5)}
           textAnchor="end"
-          fontSize="9"
+          fontSize="11"
           fill="var(--chart-label)"
         >
           {labels.peak} {formatMib(peakValue)}
@@ -107,10 +107,10 @@ export function MemoryChart({
           r="3.5"
           fill="var(--chart-dot)"
         />
-        <text x={padL} y={height - 8} fontSize="9" fill="var(--chart-axis)">
+        <text x={padL} y={height - 8} fontSize="11" fill="var(--chart-axis)">
           0s
         </text>
-        <text x={width - padR} y={height - 8} textAnchor="end" fontSize="9" fill="var(--chart-axis)">
+        <text x={width - padR} y={height - 8} textAnchor="end" fontSize="11" fill="var(--chart-axis)">
           {maxT.toFixed(1)}s
         </text>
       </svg>

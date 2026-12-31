@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { CopyButton } from "../components/CopyButton";
 import { EmptyState } from "../components/EmptyState";
 import { PageHead } from "../components/PageHead";
 import { documentStem, formatDuration, formatNumber, formatRate } from "../format";
@@ -36,6 +37,8 @@ export function ExportPage() {
     state,
     navigate,
   } = useWorkbench();
+  const [outDirError, setOutDirError] = useState<string | null>(null);
+  const outDirRef = useRef<HTMLTextAreaElement>(null);
 
   const lastRate = useMemo(() => {
     const history = state?.history ?? [];
@@ -88,6 +91,17 @@ export function ExportPage() {
       ? candidateCount / lastRate
       : null;
 
+  const submitRun = () => {
+    if (!exportSettings.outDir.trim()) {
+      setOutDirError(t("export.outDirRequired"));
+      outDirRef.current?.focus();
+      outDirRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      return;
+    }
+    setOutDirError(null);
+    void startRun();
+  };
+
   return (
     <section className="page active">
       <PageHead
@@ -115,14 +129,38 @@ export function ExportPage() {
           </div>
           <div className="card-body">
             <div className="form">
-              <label>{t("export.outDir")}</label>
-              <input
-                className="inp"
-                value={exportSettings.outDir}
-                onChange={(event) =>
-                  setExportSettings((prev) => ({ ...prev, outDir: event.target.value }))
-                }
-              />
+              <div className="form-field">
+                <label htmlFor="export-out-dir">{t("export.outDir")}</label>
+                <div>
+                  <div className="path-edit">
+                    <textarea
+                      id="export-out-dir"
+                      ref={outDirRef}
+                      className={`inp path-input${outDirError ? " error" : ""}`}
+                      rows={2}
+                      value={exportSettings.outDir}
+                      title={exportSettings.outDir}
+                      placeholder={t("export.outDirPlaceholder")}
+                      aria-invalid={Boolean(outDirError)}
+                      aria-describedby={outDirError ? "export-out-dir-error" : undefined}
+                      onChange={(event) => {
+                        setOutDirError(null);
+                        setExportSettings((prev) => ({ ...prev, outDir: event.target.value }));
+                      }}
+                    />
+                    <CopyButton
+                      text={exportSettings.outDir}
+                      label={t("export.outDirCopy")}
+                      className="btn sm"
+                    />
+                  </div>
+                  {outDirError && (
+                    <div id="export-out-dir-error" className="field-error" role="alert">
+                      {outDirError}
+                    </div>
+                  )}
+                </div>
+              </div>
               <label>{t("export.outputName")}</label>
               <div>
                 <input
@@ -309,7 +347,7 @@ export function ExportPage() {
                 className="btn primary"
                 type="button"
                 disabled={jobStarting || !configValid}
-                onClick={() => void startRun()}
+                onClick={submitRun}
               >
                 {jobStarting ? t("export.starting") : t("export.start")}
               </button>

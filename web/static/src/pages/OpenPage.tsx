@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent } from "react";
 
+import { CopyButton } from "../components/CopyButton";
 import { formatBytes, formatClock, formatDateTime, formatMib, formatNumber } from "../format";
 import { useWorkbench } from "../store";
 
@@ -87,12 +88,14 @@ export function OpenPage() {
                   ref={inputRef}
                   className="inp"
                   value={pathInput}
+                  title={pathInput}
                   placeholder={t("open.pathPlaceholder")}
                   onChange={(event) => setPathInput(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") void submit();
                   }}
                 />
+                <CopyButton text={pathInput} label={t("open.pathCopy")} className="btn sm" />
                 <button
                   className="btn primary"
                   type="button"
@@ -130,7 +133,11 @@ export function OpenPage() {
                     <div className="v">
                       {formatBytes(doc.size_bytes)}
                     </div>
-                    <div className="s">{formatMib(doc.size_mib)}</div>
+                    <div className="s">
+                      {doc.size_bytes < 1024 * 1024
+                        ? t("open.statSizeSmall")
+                        : formatMib(doc.size_mib)}
+                    </div>
                   </div>
                   <div className="big-stat">
                     <div className="k">{t("open.statRecords")}</div>

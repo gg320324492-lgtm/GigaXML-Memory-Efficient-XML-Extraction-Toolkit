@@ -60,7 +60,7 @@ ZH: dict[str, str] = {
     "Maximize": "最大化",
     "Restore": "还原",
     "Close window": "关闭窗口",
-    "Close": "直接关闭",
+    "Close": "关闭",
     "&Help": "帮助(&H)",
     "&About": "关于(&A)",
     "ready": "就绪",
@@ -398,8 +398,8 @@ ZH: dict[str, str] = {
     ),
     "{} bytes": "{} 字节",
     # -- error panel and advice ---------------------------------------------
-    "Show the raw output": "显示原始输出",
-    "Hide the raw output": "隐藏原始输出",
+    "Show the raw output": "显示技术详情",
+    "Hide the raw output": "隐藏技术详情",
     "the tool did not say what kind of failure this was": "工具未说明这是哪类失败",
     "the tool called this: {}": "工具将其归类为：{}",
     "Set on_error to quarantine": "将 on_error 设为 quarantine",
@@ -578,6 +578,8 @@ ZH: dict[str, str] = {
     ),
     # -- UI-P1 components and navigation ------------------------------------
     "Dismiss": "关闭",
+    "Run analysis": "运行分析",
+    "View structure": "查看结构",
     "Flow": "流程",
     "Scale": "规模化",
     "Assets": "资产",
@@ -680,10 +682,112 @@ ZH: dict[str, str] = {
     "successful": "成功",
     "can continue": "可继续",
     "Copy report path": "复制报告路径",
+    "Actions": "操作",
     "Appearance": "外观",
     "Defaults": "默认导出",
     "Saved": "已保存",
     "Progress log": "进度日志",
+    "opened {} (parse check passed)": "已打开 {}（解析校验通过）",
+    (
+        "Analyse needs a document. Open one on the Document page, then come back "
+        "to see its record candidates and namespaces."
+    ): ("分析需要先打开文档。请在「文档」页打开一份，再回到这里查看候选记录路径与命名空间。"),
+    "Analyse structure": "分析结构",
+    "Analysis failed": "分析失败",
+    "CLI does the work": "实际工作由 CLI 完成",
+    "Changes apply immediately. If a task is still running, you will be asked to confirm first.": (
+        "更改立即生效；如有任务正在运行，会先请你确认。"
+    ),
+    "Choose an input file first.": "请先选择输入文件。",
+    "Choose an output directory first.": "请先选择输出目录。",
+    "Close a dialog": "关闭对话框",
+    "Confirm the focused button": "确认当前焦点按钮",
+    "Copied": "已复制",
+    "Copy directory path": "复制目录路径",
+    "Copy error": "复制错误",
+    "Copy link": "复制链接",
+    "Copy path": "复制路径",
+    "Copy technical details": "复制技术详情",
+    "Desktop workbench": "桌面工作台",
+    "Dialogs": "对话框",
+    "Display language": "显示语言",
+    "Document loaded — drop another file or choose one.": "文档已加载 — 可拖入或选择另一份文档。",
+    "Files": "文件",
+    "Go to Fields": "前往字段",
+    "Interface language": "界面语言",
+    "Metadata read — run Analyse to verify well-formedness.": (
+        "已读取元数据 — 请运行「分析」校验其格式是否正确。"
+    ),
+    "License": "许可",
+    "Next page": "下一页",
+    "Not checked yet": "未校验",
+    (
+        "Open a document on the Document page, or type a source path below. "
+        "The extraction runs in the CLI child process."
+    ): ("请在「文档」页打开文档，或在下方手动填写源路径。提取在 CLI 子进程中运行。"),
+    "Open a document to analyse": "先打开一份文档再分析",
+    "Open a document to run the extractor": "打开文档以运行提取",
+    "Output directory": "输出目录",
+    "Pages": "页面",
+    "Parse check failed": "解析校验失败",
+    "Parse check passed": "解析通过",
+    "Preview failed": "预览失败",
+    "Python": "Python",
+    "Quit": "退出",
+    "Retry": "重试",
+    "Row actions": "行操作",
+    "Row {}: {}": "第 {} 行：{}",
+    "Save the config": "保存配置",
+    "Scroll inside this table to see every candidate; click a row to inspect it.": (
+        "可在表格内滚动查看所有候选；点击一行查看详情。"
+    ),
+    "Switch pages": "切换页面",
+    "The analysis runs in the CLI child process, never in this window.": (
+        "分析在 CLI 子进程中运行，绝不在本窗口内解析文档。"
+    ),
+    "Expand the technical details for the original error.": "展开「技术详情」可查看原始错误。",
+    "Version": "版本",
+    "You can also fill in the source and output paths by hand.": "也可以手动填写源路径与输出路径。",
+    "analysis failed": "分析失败",
+    (
+        "duplicate field name(s): {}; a config stores fields by name, so a later "
+        "field would replace an earlier one"
+    ): ("字段名重复：{}；配置以字段名为键，后面的字段会覆盖前面的字段。"),
+    "field name cannot be empty": "字段名不能为空",
+    (
+        "field name “{}” is duplicated; rename this row or the other one"
+    ): "字段名“{}”重复；请重命名本行或另一行",
+    "field name “{}” is already used by row {}": "字段名“{}”已被第 {} 行使用",
+    "field path cannot be empty": "字段路径不能为空",
+    "field path is not valid; check for a leading slash, an empty segment or unsupported XPath": (
+        "字段路径无效：请检查是否以斜杠开头、包含空段或使用了不支持的 XPath。"
+    ),
+    "metadata read: {} — run Analyse to verify": "已读取元数据：{} — 请运行「分析」校验",
+    "no fields yet: add at least one field": "还没有字段：请至少添加一个字段",
+    "parse check failed: {} — metadata read, see Structure for details": (
+        "解析校验失败：{} — 已读取元数据，详情见「结构」页"
+    ),
+    "row {}: {}": "第 {} 行：{}",
+    "sample failed": "采样失败",
+    "the field table is not valid yet: {}": "字段表尚未通过校验：{}",
+    "the record path is required": "请填写记录路径",
+    "this row is not valid": "这一行无效",
+    "type “{}” is not supported": "类型“{}”不受支持",
+    "configuration file could not be read": "配置文件读取失败",
+    "field path error": "字段路径错误",
+    "record path error": "记录路径错误",
+    "field type mismatch": "字段类型不匹配",
+    "a required field is missing": "缺少必填字段",
+    "output could not be written": "输出写入失败",
+    "checkpoint error": "检查点错误",
+    "the run was interrupted": "运行被中断",
+    "input could not be read": "输入读取失败",
+    "a security policy refused this": "安全策略拒绝",
+    "schema error": "Schema 错误",
+    "analysis error": "分析错误",
+    "system file access error": "系统文件访问错误",
+    "permission denied": "权限不足",
+    "file not found": "找不到文件",
 }
 
 _TABLES: dict[str, dict[str, str]] = {"zh": ZH}

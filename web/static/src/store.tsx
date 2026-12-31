@@ -34,7 +34,14 @@ import {
   updateSettings,
   validateConfig,
 } from "./api";
-import { draftToMapping, emptyDraft, mappingToDraft, newId } from "./config";
+import {
+  draftToMapping,
+  emptyDraft,
+  mappingToDraft,
+  newId,
+  validateDraft,
+  type DraftValidation,
+} from "./config";
 import {
   basename,
   dirname,
@@ -45,6 +52,7 @@ import {
   joinPath,
 } from "./format";
 import { makeTranslator, type Translate } from "./i18n";
+import { draftSummaryText, localizeBackendMessage } from "./localize";
 import type {
   Candidate,
   ConfigDraft,
@@ -98,6 +106,7 @@ interface WorkbenchValue {
   navigate: (page: Page) => void;
   toasts: Toast[];
   toast: (message: string, kind?: "ok" | "bad") => void;
+  dismissToast: (id: string) => void;
 
   doc: DocumentInfo | null;
   openPath: (path: string) => Promise<DocumentInfo | null>;
@@ -125,6 +134,7 @@ interface WorkbenchValue {
   configYaml: string;
   configError: string | null;
   configValid: boolean;
+  draftValidation: DraftValidation;
   loadSavedConfig: (name: string) => Promise<void>;
   saveCurrentConfig: (name?: string) => Promise<boolean>;
   deleteSavedConfig: (name: string) => Promise<void>;
@@ -253,6 +263,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const t = useMemo(() => makeTranslator(lang), [lang]);
   const tRef = useRef(t);
   tRef.current = t;
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const draftValidation = useMemo(() => validateDraft(draft), [draft]);
   const initializedRef = useRef(false);
   const autoOutDirRef = useRef("");
   const inspectStreamRef = useRef<(() => void) | null>(null);
@@ -263,10 +276,16 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((message: string, kind: "ok" | "bad" = "ok") => {
     const id = newId("toast");
     setToasts((prev) => [...prev, { id, message, kind }].slice(-4));
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 4200);
   }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const localizedError = useCallback(
+    (error: unknown) => localizeBackendMessage(errorText(error), langRef.current),
+    [],
+  );
 
   const navigate = useCallback((next: Page) => {
     setPage(next);
@@ -303,7 +322,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       if (error instanceof ApiError && error.status === 401) {
         setAuthError(true);
       } else {
-        setLoadError(errorText(error));
+        setLoadError(localizeBackendMessage(errorText(error), langRef.current));
       }
       return null;
     }
@@ -394,11 +413,11 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         void refreshState();
         return info;
       } catch (error) {
-        toast(errorText(error), "bad");
+        toast(localizedError(error), "bad");
         return null;
       }
     },
-    [refreshState, reportPath, toast],
+    [localizedError, refreshState, reportPath, toast],
   );
 
   const removeRecentEntry = useCallback(
@@ -407,10 +426,10 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         await removeRecent(path);
         await refreshState();
       } catch (error) {
-        toast(errorText(error), "bad");
+        toast(localizedError(error), "bad");
       }
     },
-    [refreshState, toast],
+    [localizedError, refreshState, toast],
   );
 
   // -- inspect -----------------------------------------------------------
@@ -441,21 +460,23 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
                   setReportPath(target);
                   setSelectedCandidate(0);
                 }
-                if (snapshot.error) setInspectError(snapshot.error);
+                if (snapshot.error) {
+                  setInspectError(localizeBackendMessage(snapshot.error, langRef.current));
+                }
               })
-              .catch((error) => setInspectError(errorText(error)));
+              .catch((error) => setInspectError(localizedError(error)));
           },
           onError: (message) => {
-            setInspectError(message);
+            setInspectError(localizeBackendMessage(message, langRef.current));
             setInspectState("failed");
           },
         });
       } catch (error) {
-        setInspectError(errorText(error));
+        setInspectError(localizedError(error));
         setInspectState("failed");
       }
     },
-    [doc?.path],
+    [doc?.path, localizedError],
   );
 
   const stopInspect = useCallback(async () => {
@@ -463,9 +484,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     try {
       await stopJob(inspectJobId);
     } catch (error) {
-      toast(errorText(error), "bad");
+      toast(localizedError(error), "bad");
     }
-  }, [inspectJobId, toast]);
+  }, [inspectJobId, localizedError, toast]);
 
   const generateFromCandidate = useCallback(
     async (
@@ -479,23 +500,32 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         if (result.warnings.length > 0) toast(result.warnings[0], "bad");
         navigate("fields");
       } catch (error) {
-        toast(errorText(error), "bad");
+        toast(localizedError(error), "bad");
       }
     },
-    [doc?.name, navigate, toast],
+    [doc?.name, localizedError, navigate, toast],
   );
 
   // -- config validation -------------------------------------------------
 
   useEffect(() => {
-    const empty = !draft.record.trim() && draft.fields.length === 0;
+    const empty =
+      !draft.record.trim() && draft.fields.length === 0 && draft.namespaces.length === 0;
     if (empty) {
       setConfigYaml("");
       setConfigError(null);
       setConfigValid(false);
       return;
     }
+    if (!draftValidation.ok) {
+      validateSeq.current += 1;
+      setConfigYaml("");
+      setConfigError(null);
+      setConfigValid(false);
+      return;
+    }
     const seq = ++validateSeq.current;
+    setConfigValid(false);
     const timer = window.setTimeout(() => {
       const mapping = draftToMapping(draft);
       validateConfig(mapping)
@@ -506,18 +536,20 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
             setConfigError(null);
             setConfigValid(true);
           } else {
-            setConfigError(result.error ?? "invalid config");
+            setConfigError(
+              localizeBackendMessage(result.error ?? "invalid config", langRef.current),
+            );
             setConfigValid(false);
           }
         })
         .catch((error) => {
           if (validateSeq.current !== seq) return;
-          setConfigError(errorText(error));
+          setConfigError(localizedError(error));
           setConfigValid(false);
         });
     }, 220);
     return () => window.clearTimeout(timer);
-  }, [draft]);
+  }, [draft, draftValidation, localizedError]);
 
   const loadSavedConfig = useCallback(
     async (name: string) => {
@@ -529,13 +561,16 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
           toast(tRef.current("fields.loaded", { name: loaded.name }), "ok");
           void refreshState();
         } else {
-          toast(loaded.error ?? "could not parse config", "bad");
+          toast(
+            localizeBackendMessage(loaded.error ?? "could not parse config", langRef.current),
+            "bad",
+          );
         }
       } catch (error) {
-        toast(errorText(error), "bad");
+        toast(localizedError(error), "bad");
       }
     },
-    [refreshState, toast],
+    [localizedError, refreshState, toast],
   );
 
   const saveCurrentConfig = useCallback(
@@ -543,6 +578,11 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       const target = (name ?? configName).trim();
       if (!target) {
         toast(tRef.current("fields.configName"), "bad");
+        return false;
+      }
+      const validation = validateDraft(draft);
+      if (!validation.ok) {
+        toast(draftSummaryText(tRef.current, validation), "bad");
         return false;
       }
       try {
@@ -555,11 +595,11 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         toast(tRef.current("fields.saved", { name: saved.name }), "ok");
         return true;
       } catch (error) {
-        toast(errorText(error), "bad");
+        toast(localizedError(error), "bad");
         return false;
       }
     },
-    [configName, draft, refreshState, toast],
+    [configName, draft, localizedError, refreshState, toast],
   );
 
   const deleteSavedConfig = useCallback(
@@ -569,16 +609,21 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         await refreshState();
         toast(tRef.current("fields.deleted", { name }), "ok");
       } catch (error) {
-        toast(errorText(error), "bad");
+        toast(localizedError(error), "bad");
       }
     },
-    [refreshState, toast],
+    [localizedError, refreshState, toast],
   );
 
   // -- preview -----------------------------------------------------------
 
   const runSample = useCallback(async () => {
     if (!doc) return;
+    const validation = validateDraft(draft);
+    if (!validation.ok) {
+      setPreviewError(draftSummaryText(tRef.current, validation));
+      return;
+    }
     if (!configValid) {
       setPreviewError(configError ?? tRef.current("fields.invalid", { msg: "" }));
       return;
@@ -593,13 +638,13 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       setPreview(result);
       setPreviewKey(key);
     } catch (error) {
-      setPreviewError(errorText(error));
+      setPreviewError(localizedError(error));
       setPreview(null);
       setPreviewKey(null);
     } finally {
       setPreviewLoading(false);
     }
-  }, [configError, configValid, doc, draft, previewLimit]);
+  }, [configError, configValid, doc, draft, localizedError, previewLimit]);
 
   // -- extraction --------------------------------------------------------
 
@@ -611,13 +656,22 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         onProgress: (data) => {
           setJobProgress(data);
           const totalText = data.total ? formatNumber(data.total) : "?";
-          const line = tRef.current("run.logProgress", {
+          const vars = {
             records: formatNumber(data.records),
             total: totalText,
             rate: formatRate(data.throughput),
-          });
+          };
           setJobLogs((prev) =>
-            [...prev, { ts: Date.now() / 1000, stream: "system", line }].slice(-400),
+            [
+              ...prev,
+              {
+                ts: Date.now() / 1000,
+                stream: "system",
+                line: tRef.current("run.logProgress", vars),
+                code: "run.logProgress",
+                vars,
+              },
+            ].slice(-400),
           );
         },
         onLog: (data) =>
@@ -625,12 +679,18 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         onMem: (data) => setJobMem((prev) => [...prev, data].slice(-1200)),
         onDone: (data) => {
           setJobState(data.state);
-          setJobError(data.error);
+          setJobError(
+            data.error ? localizeBackendMessage(data.error, langRef.current) : null,
+          );
           void getJob(id)
             .then((snapshot) => {
               setJob(snapshot);
               setJobState(snapshot.state);
-              setJobError(snapshot.error);
+              setJobError(
+                snapshot.error
+                  ? localizeBackendMessage(snapshot.error, langRef.current)
+                  : null,
+              );
               setJobReport(snapshot.report);
               setJobResult(snapshot.result);
               setJobProgress(snapshot.progress ?? null);
@@ -642,25 +702,43 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
                 typeof report?.elapsed_seconds === "number"
                   ? report.elapsed_seconds
                   : data.elapsed_seconds;
-              let line: string;
+              let code: string;
+              let vars: Record<string, string | number>;
               if (snapshot.state === "finished") {
-                line = tRef.current("run.logFinished", {
+                code = "run.logFinished";
+                vars = {
                   rows: formatNumber(rows ?? 0),
                   elapsed: formatDuration(elapsed),
-                });
+                };
               } else if (snapshot.state === "cancelled") {
-                line = tRef.current("run.logCancelled");
+                code = "run.logCancelled";
+                vars = {};
               } else {
-                line = tRef.current("run.logFailed", { message: snapshot.error ?? "" });
+                code = "run.logFailed";
+                vars = {
+                  message: snapshot.error
+                    ? localizeBackendMessage(snapshot.error, langRef.current)
+                    : "",
+                };
               }
               setJobLogs((prev) =>
-                [...prev, { ts: Date.now() / 1000, stream: "system", line }].slice(-400),
+                [
+                  ...prev,
+                  {
+                    ts: Date.now() / 1000,
+                    stream: "system",
+                    line: tRef.current(code, vars),
+                    code,
+                    vars,
+                  },
+                ].slice(-400),
               );
               void refreshState();
             })
             .catch(() => undefined);
         },
-        onError: (message) => setJobError(message),
+        onError: (message) =>
+          setJobError(localizeBackendMessage(message, langRef.current)),
       });
     },
     [refreshState],
@@ -668,6 +746,11 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   const startRun = useCallback(async () => {
     if (!doc) return;
+    const validation = validateDraft(draft);
+    if (!validation.ok) {
+      toast(draftSummaryText(tRef.current, validation), "bad");
+      return;
+    }
     if (!configValid) {
       toast(tRef.current("export.invalidConfig", { msg: configError ?? "" }), "bad");
       return;
@@ -702,6 +785,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
           ts: Date.now() / 1000,
           stream: "system",
           line: tRef.current("run.logStarted", { source: doc.name }),
+          code: "run.logStarted",
+          vars: { source: doc.name },
         },
       ]);
       setJobMem([]);
@@ -723,7 +808,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       navigate("run");
       attachJob(started.job_id);
     } catch (error) {
-      toast(errorText(error), "bad");
+      toast(localizedError(error), "bad");
     } finally {
       setJobStarting(false);
     }
@@ -748,9 +833,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       const snapshot = await stopJob(jobId);
       setJobState(snapshot.state);
     } catch (error) {
-      toast(errorText(error), "bad");
+      toast(localizedError(error), "bad");
     }
-  }, [jobId, toast]);
+  }, [jobId, localizedError, toast]);
 
   const resumeFromHistory = useCallback(
     async (entry: HistoryEntry) => {
@@ -770,7 +855,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
           const info = await openDocument(entry.source);
           setDoc(info);
         } catch (error) {
-          toast(errorText(error), "bad");
+          toast(localizedError(error), "bad");
         }
       }
       try {
@@ -784,7 +869,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       }
       navigate("export");
     },
-    [navigate, toast],
+    [localizedError, navigate, toast],
   );
 
   // -- history -----------------------------------------------------------
@@ -795,9 +880,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       const payload = await historyReport(directory);
       setHistoryReportValue(payload);
     } catch (error) {
-      setHistoryReportError(errorText(error));
+      setHistoryReportError(localizedError(error));
     }
-  }, []);
+  }, [localizedError]);
 
   const closeHistoryReport = useCallback(() => {
     setHistoryReportValue(null);
@@ -813,10 +898,10 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         }
         await refreshState();
       } catch (error) {
-        toast(errorText(error), "bad");
+        toast(localizedError(error), "bad");
       }
     },
-    [historyReportValue?.directory, refreshState, toast],
+    [historyReportValue?.directory, localizedError, refreshState, toast],
   );
 
   // -- restore the latest extraction job after a reload ------------------
@@ -835,7 +920,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         setJobProgress(latest.progress);
         setJobLogs(latest.logs ?? []);
         setJobMem(latest.mem ?? []);
-        setJobError(latest.error);
+        setJobError(
+          latest.error ? localizeBackendMessage(latest.error, langRef.current) : null,
+        );
         setJobReport(latest.report);
         setJobResult(latest.result);
         setJobMeta(latest.meta ?? {});
@@ -859,6 +946,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     navigate,
     toasts,
     toast,
+    dismissToast,
     doc,
     openPath,
     removeRecentEntry,
@@ -880,6 +968,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     configYaml,
     configError,
     configValid,
+    draftValidation,
     loadSavedConfig,
     saveCurrentConfig,
     deleteSavedConfig,

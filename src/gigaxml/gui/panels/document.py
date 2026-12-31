@@ -92,6 +92,9 @@ class DocumentPanel(QWidget):
     #: Emitted with the path of a config the user picked from the recent-configs card.
     config_chosen = Signal(str)
 
+    #: Emitted when the user asks to inspect the open document from its information card.
+    structure_requested = Signal()
+
     def __init__(
         self,
         recent: RecentFiles,
@@ -103,6 +106,9 @@ class DocumentPanel(QWidget):
         self._recent = recent
         self._library = library
         self._path: Path | None = None
+        self._validation_state = "unchecked"
+        self._validation_detail = ""
+        self._hero_collapsed = False
 
         self.setAcceptDrops(True)
         self._build()
@@ -144,10 +150,12 @@ class DocumentPanel(QWidget):
         hero_icon.setPixmap(icon_pixmap("document", 28, tokens(False)["acc"]))
         hero_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hero_layout.addWidget(hero_icon, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._hero_icon = hero_icon
         hero_title = QLabel(tr("Drop an XML document here"), self._hero)
         hero_title.setObjectName("hero_title")
         hero_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hero_layout.addWidget(hero_title)
+        self._hero_title = hero_title
         hero_description = QLabel(
             tr("or choose a file from disk — GigaXML streams it without loading it into memory."),
             self._hero,
@@ -158,6 +166,13 @@ class DocumentPanel(QWidget):
         hero_description.setFixedWidth(520)
         hero_layout.addWidget(hero_description, 0, Qt.AlignmentFlag.AlignHCenter)
         self._hero_description = hero_description
+        self._compact_hint = QLabel(
+            tr("Document loaded — drop another file or choose one."), self._hero
+        )
+        self._compact_hint.setObjectName("hero_compact_hint")
+        self._compact_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._compact_hint.setVisible(False)
+        hero_layout.addWidget(self._compact_hint, 0, Qt.AlignmentFlag.AlignHCenter)
         self._open = make_button(tr("Open document…"), self._hero, kind="primary", icon_name="open")
         self._open.clicked.connect(self.choose_document)
         hero_layout.addWidget(self._open, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -176,6 +191,12 @@ class DocumentPanel(QWidget):
         layout.addWidget(self._hero)
 
         self._info_card = SectionCard(self, title=tr("Current document"))
+        self._analyse = make_button(
+            tr("Analyse structure"), self._info_card, kind="secondary", icon_name="search"
+        )
+        self._analyse.clicked.connect(self.structure_requested.emit)
+        self._analyse.setVisible(False)
+        self._info_card.add_header_action(self._analyse)
         # Filled by `_show_info`, which owns the wording for both the empty and the
         # populated case -- two places to write "no document open" is one place too many.
         self._info = QLabel("", self._info_card)
@@ -183,6 +204,12 @@ class DocumentPanel(QWidget):
         self._info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self._info.setObjectName("document_info")
         self._info_card.add_widget(self._info)
+        self._validation_note = QLabel("", self._info_card)
+        self._validation_note.setObjectName("document_validation")
+        self._validation_note.setWordWrap(True)
+        self._validation_note.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self._validation_note.setVisible(False)
+        self._info_card.add_widget(self._validation_note)
         layout.addWidget(self._info_card)
 
         recent_row = QHBoxLayout()
@@ -257,6 +284,9 @@ class DocumentPanel(QWidget):
         translation wrap onto a third line the layout then clipped. Summing the laid-out
         heights keeps the drop zone tall enough for any language.
         """
+        if self._path is not None:
+            self._apply_hero_state()
+            return
         layout = self._hero.layout()
         margins = layout.contentsMargins()
         description_height = self._hero_description.heightForWidth(self._hero_description.width())
@@ -276,6 +306,56 @@ class DocumentPanel(QWidget):
         self._hero.setMinimumHeight(max(232, needed))
         self._open.setMinimumHeight(max(36, self._open.sizeHint().height()))
         self._open.setMinimumWidth(max(125, self._open.sizeHint().width() + 8))
+
+    def _apply_hero_state(self) -> None:
+        """Collapse the drop zone to a compact bar once a document is loaded."""
+        collapsed = self._path is not None
+        if collapsed == self._hero_collapsed:
+            return
+        self._hero_collapsed = collapsed
+        layout = self._hero.layout()
+        if layout is not None:
+            layout.setContentsMargins(16, 8, 16, 8) if collapsed else layout.setContentsMargins(
+                28, 24, 28, 24
+            )
+            layout.setSpacing(4 if collapsed else 8)
+        for widget in (
+            self._hero_icon,
+            self._hero_title,
+            self._hero_description,
+            self._drag_hint,
+        ):
+            widget.setVisible(not collapsed)
+        self._compact_hint.setVisible(collapsed)
+        if collapsed:
+            self._hero.setMinimumHeight(72)
+            self._hero.setMaximumHeight(88)
+        else:
+            self._hero.setMaximumHeight(16777215)
+            self._pin_hero_size()
+
+    def validation_state(self) -> str:
+        return self._validation_state
+
+    def validation_badge_text(self) -> str:
+        return self._info_card.badge_text()
+
+    def validation_note_text(self) -> str:
+        return self._validation_note.text()
+
+    def note_parse_failure(self, message: str) -> None:
+        if self._path is None:
+            return
+        self._validation_state = "invalid"
+        self._validation_detail = message
+        self._show_info()
+
+    def note_parse_valid(self) -> None:
+        if self._path is None:
+            return
+        self._validation_state = "valid"
+        self._validation_detail = ""
+        self._show_info()
 
     # -- opening -----------------------------------------------------------
 
@@ -306,9 +386,12 @@ class DocumentPanel(QWidget):
             return False
 
         self._path = target
+        self._validation_state = "unchecked"
+        self._validation_detail = ""
         self._recent.add(target)
         self._refresh_recent()
         self._show_info()
+        self._apply_hero_state()
         self.document_changed.emit(str(target))
         return True
 
@@ -323,7 +406,10 @@ class DocumentPanel(QWidget):
         the file as recent and announced it, so the replacement only has to show it.
         """
         self._path = Path(path) if path is not None else None
+        self._validation_state = "unchecked"
+        self._validation_detail = ""
         self._show_info()
+        self._apply_hero_state()
 
     def recent_paths(self) -> tuple[Path, ...]:
         """What the list is showing, in order. For the panel's own callers."""
@@ -477,6 +563,10 @@ class DocumentPanel(QWidget):
     def _show_info(self) -> None:
         if self._path is None:
             self._info.setText(tr("no document open"))
+            self._info_card.set_badge("")
+            self._validation_note.setText("")
+            self._validation_note.setVisible(False)
+            self._analyse.setVisible(False)
             return
         info = describe(self._path)
         when = info.modified.strftime("%Y-%m-%d %H:%M:%S") if info.modified else tr("unknown")
@@ -489,6 +579,30 @@ class DocumentPanel(QWidget):
         if note:
             parts.append(note)
         self._info.setText("\n".join(parts))
+        badge = {
+            "valid": tr("Parse check passed"),
+            "invalid": tr("Parse check failed"),
+            "unchecked": tr("Not checked yet"),
+        }.get(self._validation_state, tr("Not checked yet"))
+        self._info_card.set_badge(badge)
+        badge_widget = self._info_card._badge
+        badge_widget.setProperty(
+            "state",
+            {"invalid": "error", "unchecked": "warning"}.get(self._validation_state, ""),
+        )
+        badge_widget.style().unpolish(badge_widget)
+        badge_widget.style().polish(badge_widget)
+        validation_text = self._validation_detail
+        if not validation_text and self._validation_state == "unchecked":
+            validation_text = tr("Metadata read — run Analyse to verify well-formedness.")
+        self._validation_note.setText(validation_text)
+        self._validation_note.setVisible(bool(validation_text))
+        self._validation_note.setProperty(
+            "state", "error" if self._validation_state == "invalid" else ""
+        )
+        self._validation_note.style().unpolish(self._validation_note)
+        self._validation_note.style().polish(self._validation_note)
+        self._analyse.setVisible(True)
 
     # -- dropping ----------------------------------------------------------
 

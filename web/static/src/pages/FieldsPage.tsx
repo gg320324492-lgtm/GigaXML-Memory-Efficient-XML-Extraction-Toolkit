@@ -2,6 +2,7 @@ import { EmptyState } from "../components/EmptyState";
 import { PageHead } from "../components/PageHead";
 import { YamlCode } from "../components/YamlCode";
 import { newField, newNamespace } from "../config";
+import { draftIssueText, draftSummaryText } from "../localize";
 import { useWorkbench } from "../store";
 import { FIELD_TYPES, type FieldRow, type FieldType } from "../types";
 
@@ -11,6 +12,7 @@ export function FieldsPage() {
     doc,
     draft,
     setDraft,
+    draftValidation,
     configName,
     setConfigName,
     configYaml,
@@ -85,6 +87,8 @@ export function FieldsPage() {
   };
 
   const savedConfigs = state?.configs ?? [];
+  const validation = draftValidation;
+  const canSave = validation.ok && configValid && !configError;
 
   return (
     <section className="page active">
@@ -116,13 +120,17 @@ export function FieldsPage() {
               {t("fields.recordLabel")}
             </div>
             <input
-              className="inp"
+              className={`inp${validation.recordIssue ? " error" : ""}`}
               value={draft.record}
               placeholder="/catalog/products/product"
+              aria-invalid={Boolean(validation.recordIssue)}
               onChange={(event) =>
                 setDraft((prev) => ({ ...prev, record: event.target.value }))
               }
             />
+            {validation.recordIssue && (
+              <div className="field-error">{draftIssueText(t, validation.recordIssue)}</div>
+            )}
 
             <div className="frow head" style={{ marginTop: 16 }}>
               <span>{t("fields.colName")}</span>
@@ -131,48 +139,72 @@ export function FieldsPage() {
               <span>{t("fields.colRequired")}</span>
               <span />
             </div>
-            {draft.fields.map((row) => (
-              <div className="frow" key={row.id}>
-                <input
-                  className="inp"
-                  value={row.name}
-                  placeholder="id"
-                  onChange={(event) => updateField(row.id, { name: event.target.value })}
-                />
-                <input
-                  className="inp"
-                  value={row.path}
-                  placeholder="@id"
-                  onChange={(event) => updateField(row.id, { path: event.target.value })}
-                />
-                <select
-                  className="inp"
-                  value={row.type}
-                  onChange={(event) =>
-                    updateField(row.id, { type: event.target.value as FieldType })
-                  }
-                >
-                  {FIELD_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
-                <label className="chk">
-                  <input
-                    type="checkbox"
-                    checked={row.required}
-                    onChange={(event) =>
-                      updateField(row.id, { required: event.target.checked })
-                    }
-                  />
-                  {row.required ? t("fields.yes") : t("fields.no")}
-                </label>
-                <span className="x" onClick={() => removeField(row.id)}>
-                  ×
-                </span>
-              </div>
-            ))}
+            {draft.fields.map((row, index) => {
+              const errors = validation.fieldErrors[row.id];
+              return (
+                <div className="frow-group" key={row.id}>
+                  <div className={`frow${errors ? " invalid" : ""}`}>
+                    <input
+                      className={`inp${errors?.name ? " error" : ""}`}
+                      value={row.name}
+                      placeholder="id"
+                      aria-invalid={Boolean(errors?.name)}
+                      aria-label={`${t("fields.colName")} ${index + 1}`}
+                      onChange={(event) => updateField(row.id, { name: event.target.value })}
+                    />
+                    <input
+                      className={`inp${errors?.path ? " error" : ""}`}
+                      value={row.path}
+                      placeholder="@id"
+                      aria-invalid={Boolean(errors?.path)}
+                      aria-label={`${t("fields.colPath")} ${index + 1}`}
+                      onChange={(event) => updateField(row.id, { path: event.target.value })}
+                    />
+                    <select
+                      className="inp"
+                      value={row.type}
+                      onChange={(event) =>
+                        updateField(row.id, { type: event.target.value as FieldType })
+                      }
+                    >
+                      {FIELD_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </select>
+                    <label className="chk">
+                      <input
+                        type="checkbox"
+                        checked={row.required}
+                        onChange={(event) =>
+                          updateField(row.id, { required: event.target.checked })
+                        }
+                      />
+                      {row.required ? t("fields.yes") : t("fields.no")}
+                    </label>
+                    <button
+                      type="button"
+                      className="x"
+                      aria-label={t("fields.delete")}
+                      onClick={() => removeField(row.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  {errors && (
+                    <div className="row-errors" role="alert">
+                      {errors.name && (
+                        <span className="field-error">{draftIssueText(t, errors.name)}</span>
+                      )}
+                      {errors.path && (
+                        <span className="field-error">{draftIssueText(t, errors.path)}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
             <div className="run-actions">
               <button className="btn sm" type="button" onClick={addField}>
                 {t("fields.add")}
@@ -181,25 +213,49 @@ export function FieldsPage() {
             </div>
 
             <div className="section-label">{t("fields.namespacesLabel")}</div>
-            {draft.namespaces.map((row) => (
-              <div className="ns-row" key={row.id}>
-                <input
-                  className="inp"
-                  value={row.prefix}
-                  placeholder={t("fields.prefix")}
-                  onChange={(event) => updateNamespace(row.id, { prefix: event.target.value })}
-                />
-                <input
-                  className="inp"
-                  value={row.uri}
-                  placeholder={t("fields.uri")}
-                  onChange={(event) => updateNamespace(row.id, { uri: event.target.value })}
-                />
-                <span className="x" onClick={() => removeNamespace(row.id)}>
-                  ×
-                </span>
-              </div>
-            ))}
+            {draft.namespaces.map((row, index) => {
+              const errors = validation.namespaceErrors[row.id];
+              return (
+                <div className="ns-group" key={row.id}>
+                  <div className={`ns-row${errors ? " invalid" : ""}`}>
+                    <input
+                      className={`inp${errors?.prefix ? " error" : ""}`}
+                      value={row.prefix}
+                      placeholder={t("fields.prefix")}
+                      aria-invalid={Boolean(errors?.prefix)}
+                      aria-label={`${t("fields.prefix")} ${index + 1}`}
+                      onChange={(event) => updateNamespace(row.id, { prefix: event.target.value })}
+                    />
+                    <input
+                      className={`inp${errors?.uri ? " error" : ""}`}
+                      value={row.uri}
+                      placeholder={t("fields.uri")}
+                      aria-invalid={Boolean(errors?.uri)}
+                      aria-label={`${t("fields.uri")} ${index + 1}`}
+                      onChange={(event) => updateNamespace(row.id, { uri: event.target.value })}
+                    />
+                    <button
+                      type="button"
+                      className="x"
+                      aria-label={t("fields.delete")}
+                      onClick={() => removeNamespace(row.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  {errors && (
+                    <div className="row-errors" role="alert">
+                      {errors.prefix && (
+                        <span className="field-error">{draftIssueText(t, errors.prefix)}</span>
+                      )}
+                      {errors.uri && (
+                        <span className="field-error">{draftIssueText(t, errors.uri)}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
             <div className="run-actions">
               <button className="btn sm" type="button" onClick={addNamespace}>
                 {t("fields.addNamespace")}
@@ -240,14 +296,21 @@ export function FieldsPage() {
               placeholder="catalog-2026"
               onChange={(event) => setConfigName(event.target.value)}
             />
-            {configError ? (
-              <div className="banner bad" style={{ marginBottom: 0 }}>
+            {!validation.ok ? (
+              <>
+                <div className="banner bad" role="alert" style={{ marginTop: 14, marginBottom: 10 }}>
+                  <pre>{draftSummaryText(t, validation)}</pre>
+                </div>
+                <div className="hint yaml-blocked">{t("fields.yamlBlocked")}</div>
+              </>
+            ) : configError ? (
+              <div className="banner bad" role="alert" style={{ marginTop: 14, marginBottom: 0 }}>
                 <pre>{t("fields.invalid", { msg: configError })}</pre>
               </div>
             ) : (
               <YamlCode text={configYaml} />
             )}
-            {configValid && !configError && (
+            {canSave && (
               <div className="hint" style={{ marginTop: 8, color: "var(--acc)" }}>
                 ✓ {t("fields.valid")}
               </div>
@@ -258,14 +321,15 @@ export function FieldsPage() {
                 <button
                   className="btn sm"
                   type="button"
+                  disabled={!canSave}
                   onClick={() => void saveCurrentConfig()}
                 >
                   {t("fields.save")}
                 </button>
                 <button
-                  className="btn primary"
+                  className="btn primary sm"
                   type="button"
-                  disabled={!configValid}
+                  disabled={!canSave}
                   onClick={() => {
                     void saveCurrentConfig().then((ok) => {
                       if (ok) navigate("preview");
