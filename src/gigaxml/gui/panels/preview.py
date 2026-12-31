@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 
 from gigaxml.gui.widgets import (
     EmptyState,
+    ErrorCard,
     PageHeader,
     SectionCard,
     SpinBox,
@@ -67,6 +68,9 @@ REJECTED_HEADERS = ["index", "record_path", "error", "field", "raw", "message"]
 
 class PreviewPanel(QWidget):
     """Sample the current config and show the rows it produces."""
+
+    #: Emitted when the error card asks to go to the field panel.
+    fields_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -134,6 +138,11 @@ class PreviewPanel(QWidget):
         controls.addWidget(self._status, 1)
         self._controls_card.add_layout(controls)
         layout.addWidget(self._controls_card)
+
+        self._error_card = ErrorCard(self, title=tr("Preview failed"))
+        self._error_card.add_action(tr("Retry"), self.preview, kind="primary")
+        self._error_card.add_action(tr("Go to Fields"), self.fields_requested.emit)
+        layout.addWidget(self._error_card)
 
         self._output_card = SectionCard(self, title=tr("Sample output"))
         self._tabs = QTabWidget(self._output_card)
@@ -246,6 +255,7 @@ class PreviewPanel(QWidget):
         self._run_result = None
         self._table = None
         self._clear_tables()
+        self._error_card.clear()
         self._status.setText(tr("sampling…"))
         self._run.setEnabled(False)
         self._cancel.setEnabled(True)
@@ -401,10 +411,11 @@ class PreviewPanel(QWidget):
         self._fill(sampled)
         if not run.ok:
             first = next((line for line in run.warnings if line.strip()), None)
-            self._status.setText(
-                first or tr("sample failed with exit code {}").format(run.exit_code)
-            )
+            detail = first or tr("sample failed with exit code {}").format(run.exit_code)
+            self._status.setText(tr("sample failed"))
+            self._error_card.set_error(detail, title=tr("Preview failed"))
             return
+        self._error_card.clear()
         self._status.setText(self._describe(sampled))
 
     def _describe(self, sampled: SampledTable) -> str:
@@ -435,6 +446,9 @@ class PreviewPanel(QWidget):
     def empty_state(self) -> EmptyState:
         """The block shown before anything has been sampled."""
         return self._empty
+
+    def error_card(self) -> ErrorCard:
+        return self._error_card
 
     def _fill(self, sampled: SampledTable) -> None:
         self._show_empty(False)

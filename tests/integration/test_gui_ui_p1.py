@@ -76,8 +76,8 @@ def test_document_open_shows_toast_and_status(window: MainWindow, tmp_path: path
         encoding="utf-8",
     )
     assert window.document_panel().open_document(source) is True
-    assert "opened" in window._toast_host.last_message()
-    assert "opened" in window.statusBar().currentMessage()
+    assert "metadata read" in window._toast_host.last_message()
+    assert "metadata read" in window.statusBar().currentMessage()
     window._toast_host.clear()
 
 

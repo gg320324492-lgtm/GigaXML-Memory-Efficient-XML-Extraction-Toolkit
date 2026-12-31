@@ -20,6 +20,7 @@ __all__ = [
     "TAB_ICON_NAMES",
     "icon",
     "icon_pixmap",
+    "menu_icon",
     "tab_icon",
 ]
 
@@ -377,4 +378,21 @@ def tab_icon(name: str, *, dark: bool = False) -> QIcon:
     ):
         for state, ink in ((QIcon.State.Off, color), (QIcon.State.On, palette["acc"])):
             result.addPixmap(icon_pixmap(name, 18, ink), mode, state)
+    return result
+
+
+def menu_icon(name: str, *, dark: bool = False) -> QIcon:
+    """A menu action icon using the accent colour, with an explicit dim disabled state.
+
+    Menus used to mix the muted tab icon (the View menu) with the hard-coded light accent
+    (every other menu). Both now use the active palette's accent and an explicit disabled
+    colour, so a disabled item is visibly greyed rather than merely unresponsive.
+    """
+    palette = tokens(dark)
+    result = QIcon()
+    for mode, color in (
+        (QIcon.Mode.Normal, palette["acc"]),
+        (QIcon.Mode.Disabled, palette["dim"]),
+    ):
+        result.addPixmap(icon_pixmap(name, 18, color), mode, QIcon.State.Off)
     return result

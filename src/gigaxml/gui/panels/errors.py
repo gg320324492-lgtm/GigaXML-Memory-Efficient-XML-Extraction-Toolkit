@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QApplication,
     QHBoxLayout,
     QLabel,
     QPlainTextEdit,
@@ -33,7 +34,7 @@ from gigaxml.gui.error_advice import (
 )
 from gigaxml.gui.run_report import RunFailure
 from gigaxml.gui.widgets import SectionCard
-from gigaxml.workbench.i18n import tr
+from gigaxml.workbench.i18n import current_language, tr
 
 __all__ = ["ErrorPanel", "action_label_for"]
 
@@ -76,6 +77,35 @@ def _wrapping_label(parent: QWidget) -> QLabel:
 def action_label_for(advice: Advice) -> str:
     """The button's text for this advice."""
     return tr(_ACTION_LABELS.get(advice.kind, _FALLBACK_LABEL))
+
+
+_EXCEPTION_LABELS: dict[str, str] = {
+    "ConfigError": "configuration file could not be read",
+    "ConfigValidationError": "configuration file could not be read",
+    "FieldPathError": "field path error",
+    "RecordPathError": "record path error",
+    "FieldTypeError": "field type mismatch",
+    "MissingRequiredFieldError": "a required field is missing",
+    "WriterError": "output could not be written",
+    "CheckpointError": "checkpoint error",
+    "RunInterruptedError": "the run was interrupted",
+    "InputError": "input could not be read",
+    "SecurityError": "a security policy refused this",
+    "SchemaError": "schema error",
+    "InspectionError": "analysis error",
+    "OSError": "system file access error",
+    "PermissionError": "permission denied",
+    "FileNotFoundError": "file not found",
+}
+
+
+def _exception_label(error_type: str | None) -> str:
+    if error_type is None:
+        return tr("the tool did not say what kind of failure this was")
+    key = _EXCEPTION_LABELS.get(error_type)
+    if current_language() == "zh" and key is not None:
+        return tr(key)
+    return error_type
 
 
 class ErrorPanel(QWidget):
@@ -125,6 +155,11 @@ class ErrorPanel(QWidget):
         self._toggle.setArrowType(Qt.ArrowType.RightArrow)
         self._toggle.toggled.connect(self._on_toggled)
         buttons.addWidget(self._toggle)
+        self._copy_tech = QPushButton(tr("Copy technical details"), self)
+        self._copy_tech.setObjectName("copy_technical")
+        self._copy_tech.setProperty("kind", "ghost")
+        self._copy_tech.clicked.connect(self._copy_technical_details)
+        buttons.addWidget(self._copy_tech)
         buttons.addStretch(1)
         layout.addLayout(buttons)
 
@@ -143,15 +178,34 @@ class ErrorPanel(QWidget):
         self._advice = advice_for_failure(failure)
         self._headline.setText(self._advice.headline)
         self._detail.setText(self._advice.detail)
-        self._kind_line.setText(
-            tr("the tool did not say what kind of failure this was")
-            if failure.error_type is None
-            else tr("the tool called this: {}").format(failure.error_type)
-        )
-        self._message.setText(failure.message)
-        self._stderr.setPlainText("\n".join(stderr_lines))
+        if failure.error_type is None:
+            self._kind_line.setText(tr("the tool did not say what kind of failure this was"))
+        else:
+            self._kind_line.setText(
+                tr("the tool called this: {}").format(_exception_label(failure.error_type))
+            )
+        if current_language() == "zh" and failure.error_type in _EXCEPTION_LABELS:
+            key = _EXCEPTION_LABELS[failure.error_type]
+            self._message.setText(
+                tr(
+                    "This failure is classified as: {}. Expand the technical details for the "
+                    "original error."
+                ).format(tr(key))
+            )
+        else:
+            self._message.setText(failure.message)
+        technical = list(stderr_lines)
+        if failure.error_type:
+            prefix = f"{failure.error_type}:"
+            if not (technical and technical[0].startswith(prefix)):
+                technical.insert(0, f"{prefix} {failure.message}")
+        elif not technical:
+            technical = [failure.message]
+        self._stderr.setPlainText("\n".join(technical))
         self._action.setText(action_label_for(self._advice))
-        self._toggle.setVisible(bool(stderr_lines))
+        has_tech = bool(technical)
+        self._toggle.setVisible(has_tech)
+        self._copy_tech.setVisible(has_tech)
         self.setVisible(True)
 
     def clear(self) -> None:
@@ -197,6 +251,13 @@ class ErrorPanel(QWidget):
         """Whether the raw output is showing. The toggle's state, not ``isVisible`` --
         a widget inside a window that was never shown is invisible either way."""
         return self._toggle.isChecked()
+
+    def copy_technical_button(self) -> QPushButton:
+        return self._copy_tech
+
+    def _copy_technical_details(self) -> None:
+        QApplication.clipboard().setText(self._stderr.toPlainText())
+        self._copy_tech.setToolTip(tr("Copied"))
 
     # -- internals ---------------------------------------------------------
 

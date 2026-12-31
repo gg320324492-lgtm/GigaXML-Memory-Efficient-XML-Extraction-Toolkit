@@ -4,6 +4,7 @@ import { EmptyState } from "../components/EmptyState";
 import { PageHead } from "../components/PageHead";
 import { draftToMapping } from "../config";
 import { formatNumber } from "../format";
+import { localizeSampleNote } from "../localize";
 import { useWorkbench } from "../store";
 
 export function PreviewPage() {
@@ -12,6 +13,7 @@ export function PreviewPage() {
     page,
     doc,
     draft,
+    draftValidation,
     configValid,
     configName,
     preview,
@@ -31,10 +33,10 @@ export function PreviewPage() {
     () =>
       JSON.stringify({
         source: doc?.path ?? "",
-        config: draftToMapping(draft),
+        config: draftValidation.ok ? draftToMapping(draft) : draft,
         limit: previewLimit,
       }),
-    [doc?.path, draft, previewLimit],
+    [doc?.path, draft, draftValidation, previewLimit],
   );
 
   useEffect(() => {
@@ -224,7 +226,7 @@ export function PreviewPage() {
           )}
           {preview?.note && (
             <div className="hint" style={{ marginTop: 12 }}>
-              {t("preview.note")}: {preview.note}
+              {t("preview.note")}: {localizeSampleNote(preview, t)}
             </div>
           )}
         </div>

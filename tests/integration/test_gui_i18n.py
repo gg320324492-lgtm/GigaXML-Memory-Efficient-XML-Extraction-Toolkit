@@ -176,7 +176,10 @@ def test_the_settings_combo_switches_the_language_live(
         ]
         assert len(visible) == 1, visible
         assert visible[0].tabs().tabText(0) == "文档"
-        assert visible[0]._settings._language_note.text() == "切换语言会重新加载窗口"
+        assert (
+            visible[0]._settings._language_note.text()
+            == "更改立即生效；如有任务正在运行，会先请你确认。"
+        )
         visible[0].close()
     finally:
         window.close()

@@ -1,4 +1,9 @@
-"""Bottom-right toast notifications with a short fade in and out."""
+"""Top-right toast notifications with a short fade in and out.
+
+At most three cards are visible at once; any further notifications wait in a queue and are
+promoted when one of the visible cards is dismissed. Each card keeps the height its own
+message needs, so a wrapped two-line message is never squeezed into a one-line strip.
+"""
 
 from __future__ import annotations
 
@@ -19,6 +24,8 @@ __all__ = ["Toast", "ToastHost"]
 
 _FADE_MS = 200
 _DEFAULT_MS = 3500
+_MAX_VISIBLE = 3
+_MARGIN = 22
 
 
 class Toast(QFrame):
@@ -30,6 +37,7 @@ class Toast(QFrame):
         super().__init__(parent)
         self.setObjectName("toast")
         self.setProperty("state", state)
+        self.setSizePolicy(self.sizePolicy().horizontalPolicy(), self.sizePolicy().verticalPolicy())
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -65,7 +73,7 @@ class Toast(QFrame):
 
 
 class ToastHost(QWidget):
-    """Owns the toast stack and keeps it pinned to the parent's bottom-right corner."""
+    """Owns the toast stack and keeps it pinned to the parent's top-right corner."""
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
@@ -73,8 +81,9 @@ class ToastHost(QWidget):
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._layout.setSpacing(8)
-        self._layout.setAlignment(Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignRight)
+        self._layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
         self._toasts: list[Toast] = []
+        self._pending: list[tuple[Toast, int]] = []
         self._timers: dict[Toast, QTimer] = {}
         self._animations: list[QPropertyAnimation] = []
         self.hide()
@@ -84,19 +93,28 @@ class ToastHost(QWidget):
         self, message: str, state: str = "success", duration_ms: int = _DEFAULT_MS
     ) -> Toast:
         toast = Toast(message, state, self)
-        self._layout.addWidget(toast, 0, Qt.AlignmentFlag.AlignRight)
-        self._toasts.append(toast)
         toast.closed.connect(self._remove_toast)
-        self._position()
-        self.show()
-        self.raise_()
-        self._animate_opacity(toast, 0.0, 1.0)
-        timer = QTimer(self)
-        timer.setSingleShot(True)
-        timer.timeout.connect(lambda item=toast: self._dismiss(item))
-        timer.start(max(0, duration_ms))
-        self._timers[toast] = timer
+        self._pending.append((toast, duration_ms))
+        self._promote()
         return toast
+
+    def _promote(self) -> None:
+        while len(self._toasts) < _MAX_VISIBLE and self._pending:
+            toast, duration_ms = self._pending.pop(0)
+            toast.setParent(self)
+            self._layout.addWidget(toast, 0, Qt.AlignmentFlag.AlignRight)
+            self._toasts.append(toast)
+            self._position()
+            self.show()
+            self.raise_()
+            self._animate_opacity(toast, 0.0, 1.0)
+            timer = QTimer(self)
+            timer.setSingleShot(True)
+            timer.timeout.connect(lambda item=toast: self._dismiss(item))
+            timer.start(max(0, duration_ms))
+            self._timers[toast] = timer
+        if not self._toasts and not self._pending:
+            self.hide()
 
     def _animate_opacity(self, toast: Toast, start: float, end: float) -> QPropertyAnimation:
         effect = toast.graphicsEffect()
@@ -128,6 +146,11 @@ class ToastHost(QWidget):
         animation.finished.connect(lambda item=toast: self._remove_toast(item))
 
     def _remove_toast(self, toast: Toast) -> None:
+        if toast in self._pending:
+            self._pending = [entry for entry in self._pending if entry[0] is not toast]
+            toast.setParent(None)
+            toast.deleteLater()
+            return
         if toast not in self._toasts:
             return
         timer = self._timers.pop(toast, None)
@@ -141,6 +164,8 @@ class ToastHost(QWidget):
         self._toasts.remove(toast)
         toast.setParent(None)
         toast.deleteLater()
+        if self._pending:
+            self._promote()
         if not self._toasts:
             self.hide()
         else:
@@ -150,14 +175,25 @@ class ToastHost(QWidget):
         for animation in list(self._animations):
             animation.stop()
         self._animations.clear()
+        for toast, _duration in list(self._pending):
+            toast.setParent(None)
+            toast.deleteLater()
+        self._pending.clear()
         for toast in list(self._toasts):
             self._remove_toast(toast)
 
     def toasts(self) -> tuple[Toast, ...]:
         return tuple(self._toasts)
 
+    def pending_toasts(self) -> tuple[Toast, ...]:
+        return tuple(toast for toast, _duration in self._pending)
+
     def last_message(self) -> str:
-        return self._toasts[-1].message_text() if self._toasts else ""
+        if self._toasts:
+            return self._toasts[-1].message_text()
+        if self._pending:
+            return self._pending[-1][0].message_text()
+        return ""
 
     def reposition(self) -> None:
         self._position()
@@ -166,11 +202,23 @@ class ToastHost(QWidget):
         parent = self.parentWidget()
         if parent is None:
             return
-        width = min(380, max(240, parent.width() - 48))
+        width = min(360, max(240, parent.width() - 44))
         self.setFixedWidth(width)
-        self.adjustSize()
-        height = max(self.sizeHint().height(), 44)
-        self.setGeometry(parent.width() - width - 24, parent.height() - height - 24, width, height)
+        heights: list[int] = []
+        for toast in self._toasts:
+            toast.setFixedWidth(width)
+            layout = toast.layout()
+            if layout is not None:
+                layout.activate()
+            height = max(44, toast.sizeHint().height())
+            toast.setFixedHeight(height)
+            heights.append(height)
+        spacing = self._layout.spacing() * max(0, len(heights) - 1)
+        total = max(44, sum(heights) + spacing)
+        self._layout.activate()
+        self.setFixedSize(width, total)
+        self.setGeometry(parent.width() - width - _MARGIN, _MARGIN, width, total)
+        self.raise_()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 (Qt naming)
         if watched is self.parentWidget() and event.type() == QEvent.Type.Resize:

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { Header } from "./components/Header";
@@ -94,21 +94,61 @@ function Pages() {
   );
 }
 
+function ToastItem({
+  item,
+  onDismiss,
+}: {
+  item: { id: string; message: string; kind: "ok" | "bad" };
+  onDismiss: (id: string) => void;
+}) {
+  const { t } = useWorkbench();
+  const [paused, setPaused] = useState(false);
+  const remaining = useRef(4200);
+  const started = useRef(Date.now());
+
+  useEffect(() => {
+    if (paused) return;
+    started.current = Date.now();
+    const timer = window.setTimeout(() => onDismiss(item.id), remaining.current);
+    return () => {
+      window.clearTimeout(timer);
+      remaining.current = Math.max(0, remaining.current - (Date.now() - started.current));
+    };
+  }, [paused, item.id, onDismiss]);
+
+  return (
+    <motion.div
+      className={`item ${item.kind}`}
+      initial={{ opacity: 0, y: 12, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 8, scale: 0.97 }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      role={item.kind === "bad" ? "alert" : "status"}
+    >
+      <span className="toast-text">{item.message}</span>
+      <button
+        type="button"
+        className="toast-close"
+        aria-label={t("common.close")}
+        title={t("common.close")}
+        onClick={() => onDismiss(item.id)}
+      >
+        ×
+      </button>
+    </motion.div>
+  );
+}
+
 function Toasts() {
-  const { toasts } = useWorkbench();
+  const { toasts, dismissToast } = useWorkbench();
   return (
     <div className="toast">
       <AnimatePresence>
         {toasts.map((item) => (
-          <motion.div
-            key={item.id}
-            className={`item ${item.kind}`}
-            initial={{ opacity: 0, y: 12, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.97 }}
-          >
-            {item.message}
-          </motion.div>
+          <ToastItem key={item.id} item={item} onDismiss={dismissToast} />
         ))}
       </AnimatePresence>
     </div>

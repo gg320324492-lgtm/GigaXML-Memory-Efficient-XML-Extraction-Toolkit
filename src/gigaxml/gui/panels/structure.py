@@ -23,11 +23,13 @@ from pathlib import Path
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
+    QSizePolicy,
     QSplitter,
     QStyle,
     QStyleOptionHeader,
@@ -41,6 +43,8 @@ from PySide6.QtWidgets import (
 from gigaxml.errors import InspectionError
 from gigaxml.gui.inspect_report import Candidate, InspectReport, parse_report, paths_to_csv
 from gigaxml.gui.widgets import (
+    EmptyState,
+    ErrorCard,
     PageHeader,
     SectionCard,
     SpinBox,
@@ -207,6 +211,18 @@ class StructurePanel(QWidget):
     #: path list to the field panel, which is what completes the path boxes.
     report_changed = Signal()
 
+    #: Emitted when the empty state's action asks to open a document.
+    open_document_requested = Signal()
+
+    #: Emitted when an error card action asks to jump to the field panel.
+    fields_requested = Signal()
+
+    #: Emitted with the failure text so the document panel can mark the parse failed.
+    analysis_failed = Signal(str)
+
+    #: Emitted when a report has been parsed successfully.
+    analysis_succeeded = Signal()
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._source: Path | None = None
@@ -265,6 +281,7 @@ class StructurePanel(QWidget):
             accent=tr("made of"),
         )
         self._analyze = make_button(tr("Analyse"), self, kind="primary", icon_name="search")
+        self._analyze.setEnabled(False)
         self._analyze.clicked.connect(self.analyze)
         self._cancel = make_button(tr("Cancel"), self, kind="ghost", icon_name="stop")
         self._cancel.clicked.connect(self.cancel)
@@ -272,6 +289,27 @@ class StructurePanel(QWidget):
         self._header.add_action(self._analyze)
         self._header.add_action(self._cancel)
         layout.addWidget(self._header)
+
+        self._empty_card = SectionCard(self)
+        self._empty = EmptyState(
+            self._empty_card,
+            icon="structure",
+            title=tr("Open a document to analyse"),
+            description=tr(
+                "Analyse needs a document. Open one on the Document page, then come back "
+                "to see its record candidates and namespaces."
+            ),
+            action_text=tr("Open document…"),
+            hint=tr("The analysis runs in the CLI child process, never in this window."),
+        )
+        self._empty.action_clicked.connect(self.open_document_requested.emit)
+        self._empty_card.add_widget(self._empty)
+        layout.addWidget(self._empty_card)
+
+        self._error_card = ErrorCard(self, title=tr("Analysis failed"))
+        self._error_card.add_action(tr("Retry"), self.analyze, kind="primary")
+        self._error_card.add_action(tr("Go to Fields"), self.fields_requested.emit)
+        layout.addWidget(self._error_card)
 
         self._controls_card = SectionCard(self, title=tr("Analysis settings"))
         controls = QHBoxLayout()
@@ -290,6 +328,9 @@ class StructurePanel(QWidget):
         self._status = QLabel(tr("no document analysed"), self._controls_card)
         self._status.setObjectName("structure_status")
         self._status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self._status.setWordWrap(True)
+        self._status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self._status.setMinimumWidth(1)
         controls.addWidget(self._status, 1)
         self._controls_card.add_layout(controls)
 
@@ -308,6 +349,7 @@ class StructurePanel(QWidget):
         layout.addWidget(self._controls_card)
 
         splitter = QSplitter(Qt.Orientation.Vertical, self)
+        self._splitter = splitter
 
         self._candidate_labels = _headers(CANDIDATE_HEADERS)
         self._path_labels = _headers(PATH_HEADERS)
@@ -323,12 +365,21 @@ class StructurePanel(QWidget):
         self._candidates.setSortingEnabled(True)
         self._candidates.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._candidates.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self._candidates.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self._candidates.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self._candidates.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+        self._candidates.setWordWrap(False)
+        self._candidates.setMinimumHeight(140)
+        self._candidates.setToolTip(
+            tr("Scroll inside this table to see every candidate; click a row to inspect it.")
+        )
         self._candidates.itemSelectionChanged.connect(self._show_selected_candidate)
         candidates_header = self._candidates.horizontalHeader()
         candidates_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
         for column in range(1, len(CANDIDATE_HEADERS) - 1):
             candidates_header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
         candidates_header.setSectionResizeMode(4, QHeaderView.ResizeMode.Interactive)
+        self._candidates.setColumnWidth(0, _PATH_MIN_WIDTH)
         self._candidates.setColumnWidth(4, _NESTED_COLUMN_WIDTH)
         candidates_header.sortIndicatorChanged.connect(self._fit_structure_tables)
         self._candidates.viewport().installEventFilter(self)
@@ -356,6 +407,7 @@ class StructurePanel(QWidget):
         self._paths.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         paths_header = self._paths.horizontalHeader()
         paths_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
+        self._paths.setColumnWidth(0, _PATH_MIN_WIDTH)
         for column in range(1, len(PATH_HEADERS)):
             paths_header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
         paths_header.sortIndicatorChanged.connect(self._fit_structure_tables)
@@ -374,6 +426,12 @@ class StructurePanel(QWidget):
         splitter.addWidget(self._paths_card)
 
         layout.addWidget(splitter, 1)
+        self._show_empty(True)
+
+    def _show_empty(self, empty: bool) -> None:
+        self._empty_card.setVisible(empty)
+        self._controls_card.setVisible(not empty)
+        self._splitter.setVisible(not empty)
 
     def eventFilter(self, watched: object, event: QEvent) -> bool:  # noqa: N802 (Qt naming)
         if event.type() == QEvent.Type.Resize:
@@ -438,6 +496,8 @@ class StructurePanel(QWidget):
             tr("ready to analyse {}").format(self._source) if self._source else tr("no document")
         )
         self._analyze.setEnabled(self._source is not None)
+        self._show_empty(self._source is None)
+        self._error_card.clear()
 
     def document(self) -> Path | None:
         return self._source
@@ -493,6 +553,7 @@ class StructurePanel(QWidget):
         self._run_result = None
         self._report = None
         self._clear_tables()
+        self._error_card.clear()
         self._status.setText(tr("analysing…"))
         self._analyze.setEnabled(False)
         self._cancel.setEnabled(True)
@@ -581,6 +642,12 @@ class StructurePanel(QWidget):
         """The parsed report, or ``None`` until a run has succeeded."""
         return self._report
 
+    def error_card(self) -> ErrorCard:
+        return self._error_card
+
+    def empty_state(self) -> EmptyState:
+        return self._empty
+
     # -- the UI-thread pump ------------------------------------------------
 
     def _drain(self) -> None:
@@ -606,13 +673,16 @@ class StructurePanel(QWidget):
         report = parse_report(run.summary)
         if report is None:
             first = next((line for line in run.warnings if line.strip()), None)
-            self._status.setText(
-                first or tr("inspect failed with exit code {}").format(run.exit_code)
-            )
+            detail = first or tr("inspect failed with exit code {}").format(run.exit_code)
+            self._status.setText(tr("analysis failed"))
+            self._error_card.set_error(detail, title=tr("Analysis failed"))
+            self.analysis_failed.emit(detail)
             return
         self._report = report
+        self._error_card.clear()
         self._fill(report)
         self.report_changed.emit()
+        self.analysis_succeeded.emit()
 
     # -- filling the tables ------------------------------------------------
 
@@ -661,6 +731,8 @@ class StructurePanel(QWidget):
                 nested_item,
             ]
             for column, item in enumerate(cells):
+                if not item.toolTip():
+                    item.setToolTip(item.text())
                 self._candidates.setItem(row, column, item)
         self._candidates.setSortingEnabled(True)
         # The view's default indicator is column 0 descending, which put the nested

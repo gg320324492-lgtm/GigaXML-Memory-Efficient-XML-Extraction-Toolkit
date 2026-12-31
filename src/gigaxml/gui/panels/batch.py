@@ -18,6 +18,7 @@ is the half that spawns.
 
 from __future__ import annotations
 
+import json
 import pathlib
 
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -28,7 +29,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QLineEdit,
     QProgressBar,
     QTableWidget,
     QTableWidgetItem,
@@ -37,12 +37,15 @@ from PySide6.QtWidgets import (
 )
 
 from gigaxml.gui.batch_queue import BatchQueue, JobState
+from gigaxml.gui.panels.results import format_elapsed
 from gigaxml.gui.widgets import (
     ComboBox,
     EmptyState,
     PageHeader,
+    PathLineEdit,
     SectionCard,
     StatCard,
+    copy_path_button,
     make_button,
     scrollable_content,
 )
@@ -150,10 +153,13 @@ class BatchPanel(QWidget):
         self._queue_card = SectionCard(self, title=tr("Queue"))
         self._queue_card.body_layout().setSpacing(10)
         top = QHBoxLayout()
-        self._config = QLineEdit(self._queue_card)
+        self._config = PathLineEdit(self._queue_card)
         self._config.setPlaceholderText(tr("config file"))
+        self._config.textChanged.connect(self._on_config_edited)
         top.addWidget(QLabel(tr("Config"), self._queue_card))
         top.addWidget(self._config, 2)
+        self._config_copy = copy_path_button(self._config, self._queue_card)
+        top.addWidget(self._config_copy)
         self._format = ComboBox(self._queue_card)
         # From ``FORMATS`` rather than a literal, so this combo and :data:`_SUFFIXES` cannot
         # drift apart. See the note there. Each item carries its value in its data, and the
@@ -172,11 +178,24 @@ class BatchPanel(QWidget):
         )
         self._add.clicked.connect(self._choose_documents)
         buttons.addWidget(self._add)
-        self._output = QLineEdit(self._queue_card)
+        buttons.addWidget(QLabel(tr("Output directory"), self._queue_card))
+        self._output = PathLineEdit(self._queue_card)
         self._output.setPlaceholderText(tr("output directory"))
-        self._output.textChanged.connect(self._sync_outputs)
+        self._output.textChanged.connect(self._on_output_edited)
         buttons.addWidget(self._output, 2)
+        self._output_copy = copy_path_button(self._output, self._queue_card)
+        buttons.addWidget(self._output_copy)
         self._queue_card.add_layout(buttons)
+        self._config_error = QLabel("", self._queue_card)
+        self._config_error.setObjectName("batch_error")
+        self._config_error.setWordWrap(True)
+        self._config_error.setVisible(False)
+        self._queue_card.add_widget(self._config_error)
+        self._output_error = QLabel("", self._queue_card)
+        self._output_error.setObjectName("batch_error")
+        self._output_error.setWordWrap(True)
+        self._output_error.setVisible(False)
+        self._queue_card.add_widget(self._output_error)
 
         queue_actions = QHBoxLayout()
         self._remove = make_button(
@@ -346,11 +365,13 @@ class BatchPanel(QWidget):
         """
         if self.is_running():
             return
-        problem = self._check_ready()
+        problem, field = self._ready_problem()
         if problem is not None:
+            self._set_field_error(field, problem)
             self._set_message(problem)
             self._refresh()
             return
+        self._clear_field_errors()
         self._sync_outputs()
         self._set_message("")
         self._start.setEnabled(False)
@@ -363,28 +384,76 @@ class BatchPanel(QWidget):
         Also marks queued sources that no longer exist as skipped, so a queue holding one
         deleted file does not fail on it halfway through the batch.
         """
+        problem, _field = self._ready_problem()
+        return problem
+
+    def _ready_problem(self) -> tuple[str | None, QWidget | None]:
         waiting = [job for job in self._queue.jobs if job.state is JobState.WAITING]
         if not waiting:
             if not self._queue.jobs:
-                return tr("Add at least one document to the queue before starting.")
-            return tr("No jobs are waiting. Use Retry failed or Reset all to run them again.")
+                return tr("Add at least one document to the queue before starting."), None
+            return (
+                tr("No jobs are waiting. Use Retry failed or Reset all to run them again."),
+                None,
+            )
         config = self._config.text().strip()
         if not config:
-            return tr("Choose a config file before starting.")
+            return tr("Choose a config file before starting."), self._config
         if not pathlib.Path(config).is_file():
-            return tr("Config file not found: {}").format(config)
+            return tr("Config file not found: {}").format(config), self._config
         output = self._output.text().strip()
         if not output:
-            return tr("Choose an output directory before starting.")
+            return tr("Choose an output directory before starting."), self._output
         base = pathlib.Path(output)
         if base.exists() and base.is_file():
-            return tr("The output path is a file, not a directory: {}").format(output)
+            return (
+                tr("The output path is a file, not a directory: {}").format(output),
+                self._output,
+            )
         missing = [job for job in waiting if not job.source.is_file()]
         for job in missing:
             self._queue.skip(job, tr("source not found: {}").format(job.source))
         if len(missing) == len(waiting):
-            return tr("None of the queued documents exist on disk.")
-        return None
+            return tr("None of the queued documents exist on disk."), None
+        return None, None
+
+    def _on_config_edited(self) -> None:
+        self._clear_one_field_error(self._config, self._config_error)
+
+    def _on_output_edited(self) -> None:
+        self._clear_one_field_error(self._output, self._output_error)
+        self._sync_outputs()
+
+    @staticmethod
+    def _set_widget_error(field: QWidget | None, error: bool) -> None:
+        if field is None:
+            return
+        field.setProperty("state", "error" if error else "")
+        field.style().unpolish(field)
+        field.style().polish(field)
+
+    def _clear_one_field_error(self, field: QWidget, label: QLabel) -> None:
+        label.setText("")
+        label.setVisible(False)
+        self._set_widget_error(field, False)
+
+    def _clear_field_errors(self) -> None:
+        self._clear_one_field_error(self._config, self._config_error)
+        self._clear_one_field_error(self._output, self._output_error)
+
+    def _set_field_error(self, field: QWidget | None, message: str) -> None:
+        self._clear_field_errors()
+        if field is self._config:
+            self._config_error.setText(message)
+            self._config_error.setVisible(True)
+            self._set_widget_error(self._config, True)
+        elif field is self._output:
+            self._output_error.setText(message)
+            self._output_error.setVisible(True)
+            self._set_widget_error(self._output, True)
+        if field is not None:
+            field.setFocus()
+            self._scroll.ensureWidgetVisible(field)
 
     def _start_next(self) -> None:
         """Take the next job and start **one** child process for it.
@@ -472,8 +541,10 @@ class BatchPanel(QWidget):
                 self._queue.note_cancelled(job, tr("cancelled"))
             else:
                 ok = state is RunState.FINISHED
-                if ok or outcome is None:
-                    detail = "" if ok else tr("no result")
+                if ok:
+                    detail = self._success_detail(job, outcome)
+                elif outcome is None:
+                    detail = tr("no result")
                 elif state is RunState.INTERRUPTED:
                     detail = tr("interrupted")
                 else:
@@ -481,6 +552,39 @@ class BatchPanel(QWidget):
                 self._queue.note_finished(job, ok=ok, detail=detail)
         self._refresh()
         self._start_next()
+
+    @staticmethod
+    def _success_detail(job, outcome: RunResult | None) -> str:  # noqa: ANN001
+        """Rows, elapsed time and output file for a completed row."""
+        rows = None
+        elapsed = None
+        output = None
+        summary = (
+            outcome.summary if outcome is not None and isinstance(outcome.summary, dict) else {}
+        )
+        rows = summary.get("rows")
+        elapsed = summary.get("elapsed_seconds")
+        output = summary.get("output")
+        report = job.output / "run-report.json"
+        if report.is_file():
+            try:
+                payload = json.loads(report.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                payload = {}
+            if isinstance(payload, dict):
+                rows = payload.get("rows", rows)
+                elapsed = payload.get("elapsed_seconds", elapsed)
+                output = payload.get("output", output)
+        parts: list[str] = []
+        if isinstance(rows, int):
+            parts.append(tr("{} rows").format(f"{rows:,}"))
+        if isinstance(elapsed, (int, float)):
+            formatted = format_elapsed(float(elapsed))
+            if formatted:
+                parts.append(formatted)
+        if isinstance(output, str) and output:
+            parts.append(pathlib.Path(output).name)
+        return " · ".join(parts) if parts else tr("done")
 
     @staticmethod
     def _failure_detail(outcome: RunResult) -> str:

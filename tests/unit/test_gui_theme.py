@@ -11,8 +11,8 @@ def test_light_tokens_match_the_web_workbench_c1_palette() -> None:
     assert LIGHT["bg"] == "#f6f9f9"
     assert LIGHT["card"] == "#ffffff"
     assert LIGHT["line"] == "#e3ecec"
-    assert LIGHT["acc"] == "#0d9488"
-    assert LIGHT["acc2"] == "#14b8a6"
+    assert LIGHT["acc"] == "#0f766e"
+    assert LIGHT["acc2"] == "#0b6f68"
     assert LIGHT["blue"] == "#3b82f6"
 
 

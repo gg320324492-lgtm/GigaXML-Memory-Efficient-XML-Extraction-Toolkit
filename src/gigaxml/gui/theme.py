@@ -19,21 +19,25 @@ LIGHT: dict[str, str] = {
     "line": "#e3ecec",
     "line2": "#cfdcdc",
     "ink": "#0f1c1e",
-    "muted": "#5c6f72",
-    "dim": "#8a9a9c",
-    "acc": "#0d9488",
-    "acc2": "#14b8a6",
-    "acc_soft": "rgba(20, 184, 166, 0.12)",
-    "acc_border": "rgba(13, 148, 136, 0.42)",
+    "muted": "#46595c",
+    "dim": "#5c6f72",
+    "acc": "#0f766e",
+    "acc2": "#0b6f68",
+    "acc_soft": "rgba(15, 118, 110, 0.12)",
+    "acc_border": "rgba(15, 118, 110, 0.42)",
     "blue": "#3b82f6",
-    "hover": "rgba(13, 148, 136, 0.06)",
-    "warn": "#b45309",
-    "warn_soft": "rgba(180, 83, 9, 0.12)",
-    "bad": "#c0392b",
-    "bad_soft": "rgba(192, 57, 43, 0.12)",
+    "hover": "rgba(15, 118, 110, 0.06)",
+    "warn": "#92400e",
+    "warn_soft": "rgba(146, 64, 14, 0.12)",
+    "bad": "#b42318",
+    "bad_soft": "rgba(180, 35, 24, 0.12)",
+    "danger": "#b42318",
+    "danger_text": "#b42318",
     "on_acc": "#ffffff",
     "on_bad": "#ffffff",
-    "sel": "#0d9488",
+    "on_danger": "#ffffff",
+    "sel": "#0f766e",
+    "sel_row": "rgba(15, 118, 110, 0.2)",
 }
 
 DARK: dict[str, str] = {
@@ -43,8 +47,8 @@ DARK: dict[str, str] = {
     "line": "#213638",
     "line2": "#2d474a",
     "ink": "#e6f1f1",
-    "muted": "#93a8aa",
-    "dim": "#6c8385",
+    "muted": "#a9bdbd",
+    "dim": "#7f9698",
     "acc": "#2dd4bf",
     "acc2": "#5eead4",
     "acc_soft": "rgba(45, 212, 191, 0.16)",
@@ -55,9 +59,13 @@ DARK: dict[str, str] = {
     "warn_soft": "rgba(245, 158, 11, 0.16)",
     "bad": "#f87171",
     "bad_soft": "rgba(248, 113, 113, 0.16)",
+    "danger": "#dc2626",
+    "danger_text": "#f87171",
     "on_acc": "#04120f",
     "on_bad": "#ffffff",
+    "on_danger": "#ffffff",
     "sel": "#0f766e",
+    "sel_row": "rgba(45, 212, 191, 0.22)",
 }
 
 _TEMPLATE = """
@@ -332,12 +340,20 @@ QPushButton[kind="ghost"]:disabled {{
 }}
 QPushButton[kind="danger"] {{
     background: transparent;
-    border: 1px solid {bad};
-    color: {bad};
+    border: 1px solid {danger};
+    color: {danger_text};
 }}
-QPushButton[kind="danger"]:hover {{ background: {bad}; border-color: {bad}; color: {on_bad}; }}
-QPushButton[kind="danger"]:pressed {{ background: {bad}; border-color: {bad}; color: {on_bad}; }}
-QPushButton[kind="danger"]:focus {{ border: 2px solid {bad}; padding: 7px 15px; }}
+QPushButton[kind="danger"]:hover {{
+    background: {danger};
+    border-color: {danger};
+    color: {on_danger};
+}}
+QPushButton[kind="danger"]:pressed {{
+    background: {danger};
+    border-color: {danger};
+    color: {on_danger};
+}}
+QPushButton[kind="danger"]:focus {{ border: 2px solid {danger_text}; padding: 7px 15px; }}
 QPushButton[kind="danger"]:disabled {{
     background: {card2};
     border-color: {line};
@@ -382,10 +398,37 @@ QTextBrowser:focus {{
 }}
 QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled,
 QTextEdit:disabled, QPlainTextEdit:disabled {{ color: {dim}; background: {card2}; }}
-QLineEdit[state="error"], QComboBox[state="error"], QCheckBox[state="error"] {{
+QLineEdit[state="error"], QComboBox[state="error"], QCheckBox[state="error"],
+QPlainTextEdit[state="error"] {{
     background-color: {bad_soft};
     border-color: {bad};
 }}
+QLineEdit[state="error"]:focus, QComboBox[state="error"]:focus {{
+    border: 2px solid {bad};
+    padding: 5px 9px;
+}}
+QLabel#field_error, QLabel#execution_error, QLabel#batch_error,
+QLabel#field_row_hint, QLabel#error_title {{ color: {bad}; }}
+QLabel#field_error, QLabel#execution_error, QLabel#batch_error,
+QLabel#field_row_hint {{ font-size: 12px; }}
+QFrame#error_card {{
+    background: {bad_soft};
+    border: 1px solid {bad};
+    border-radius: 14px;
+}}
+QTextBrowser#error_detail {{
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: {ink};
+}}
+QPushButton#path_copy {{
+    padding: 0;
+    border-radius: 8px;
+    color: {muted};
+    font-size: 13px;
+}}
+QPushButton#path_copy:hover {{ color: {acc}; border-color: {acc}; }}
 QComboBox QAbstractItemView {{
     background: {card};
     border: 1px solid {line};
@@ -406,7 +449,11 @@ QTableView, QTableWidget, QTreeView, QListView {{
 QTableView::item, QListView::item, QTreeView::item {{ padding: 4px 6px; }}
 QTableView::item:hover, QTableWidget::item:hover {{ background: {hover}; }}
 QTableView::item:selected, QTableWidget::item:selected {{
-    background: {acc_soft};
+    background: {sel_row};
+    color: {ink};
+}}
+QTableWidget#history_table::item:selected {{
+    background: {sel_row};
     color: {ink};
 }}
 QHeaderView::section {{
@@ -506,6 +553,8 @@ QLabel#section_card_badge {{
     font-size: 11px;
     font-weight: 600;
 }}
+QLabel#section_card_badge[state="error"] {{ background: {bad_soft}; color: {bad}; }}
+QLabel#section_card_badge[state="warning"] {{ background: {warn_soft}; color: {warn}; }}
 QWidget#page_header {{ background: transparent; }}
 QLabel#page_eyebrow {{ color: {acc}; font-size: 11px; font-weight: 600; }}
 QLabel#page_title {{
@@ -589,17 +638,60 @@ QLabel#status_dot[state="error"] {{ color: {bad}; }}
 QLabel#status_version {{ color: {dim}; }}
 QLabel#status_tasks {{ color: {acc}; }}
 QLabel#document_info {{ color: {muted}; font-size: 12.5px; }}
+QLabel#document_validation {{ color: {muted}; font-size: 12px; }}
+QLabel#document_validation[state="error"] {{ color: {bad}; }}
+QLabel#hero_compact_hint {{ color: {muted}; font-size: 12px; }}
 QLabel#drag_hint {{ color: {dim}; font-size: 11.5px; }}
+QPushButton#history_actions {{ padding: 0; font-size: 14px; }}
 QLabel#structure_status, QLabel#preview_status, QLabel#rejected_note {{ color: {muted}; }}
 
 QMessageBox {{ background: {card}; }}
-QMessageBox QLabel {{ color: {ink}; font-size: 13px; min-width: 300px; }}
-QMessageBox QPushButton {{ min-width: 84px; padding: 8px 18px; }}
+QMessageBox QLabel {{ color: {ink}; font-size: 13px; }}
+QMessageBox QPushButton {{ min-width: 72px; padding: 8px 16px; }}
+QMessageBox QPushButton:focus {{ border: 2px solid {acc}; padding: 7px 15px; }}
+QMessageBox QPushButton:default {{
+    background: {card};
+    border: 2px solid {acc};
+    color: {ink};
+    padding: 7px 15px;
+}}
+QMessageBox QPushButton:default:hover {{ background: {hover}; border-color: {acc}; color: {acc}; }}
+QMessageBox QPushButton[kind="primary"] {{
+    background: {ink};
+    border: 1px solid {ink};
+    color: {card};
+    font-weight: 600;
+}}
+QMessageBox QPushButton[kind="primary"]:hover {{
+    background: {ink};
+    border-color: {acc};
+    color: {card};
+}}
+QMessageBox QPushButton[kind="primary"]:default {{
+    background: {ink};
+    border: 2px solid {acc2};
+    color: {card};
+    padding: 7px 15px;
+}}
+QMessageBox QPushButton[kind="primary"]:disabled {{
+    background: {card2}; border-color: {line}; color: {dim};
+}}
 QMessageBox QPushButton[kind="danger"] {{
-    background: {bad}; border-color: {bad}; color: {on_bad};
+    background: transparent;
+    border: 1px solid {danger};
+    color: {danger_text};
 }}
 QMessageBox QPushButton[kind="danger"]:hover {{
-    background: {bad}; border-color: {bad}; color: {on_bad};
+    background: {danger}; border-color: {danger}; color: {on_danger};
+}}
+QMessageBox QPushButton[kind="danger"]:default {{
+    background: transparent;
+    border: 2px solid {danger_text};
+    color: {danger_text};
+    padding: 7px 15px;
+}}
+QMessageBox QPushButton[kind="danger"]:disabled {{
+    background: {card2}; border-color: {line}; color: {dim};
 }}
 """
 

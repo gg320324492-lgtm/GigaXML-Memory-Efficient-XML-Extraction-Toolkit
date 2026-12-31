@@ -29,7 +29,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from gigaxml.config_shape import ExtractionConfig, parse_config
-from gigaxml.errors import GigaXMLError
+from gigaxml.errors import FieldPathError, GigaXMLError
 from gigaxml.field_shape import FieldType
 
 __all__ = [
@@ -90,6 +90,9 @@ class ValidationResult:
     message: str
     row_index: int | None
     config: ExtractionConfig | None
+    error_kind: str = ""
+    params: tuple[str, ...] = ()
+    row_hints: tuple[tuple[int, str, tuple[str, ...]], ...] = ()
 
 
 def build_config_dict(
@@ -182,6 +185,14 @@ def validate(
     collapsed = len(data["fields"])  # type: ignore[arg-type]
     if collapsed != len(rows):
         repeated = _duplicated_names(rows)
+        first_rows: dict[str, int] = {}
+        for index, row in enumerate(rows):
+            first_rows.setdefault(row.name, index)
+        hints = tuple(
+            (index, "duplicateName", (row.name, str(first_rows[row.name] + 1)))
+            for index, row in enumerate(rows)
+            if row.name in repeated
+        )
         return ValidationResult(
             ok=False,
             message=(
@@ -191,16 +202,43 @@ def validate(
             ),
             row_index=_duplicate_index(rows, repeated[0]) if repeated else None,
             config=None,
+            error_kind="duplicateName",
+            params=tuple(repeated),
+            row_hints=hints,
         )
 
     try:
         config = parse_config(data, source=source)
     except GigaXMLError as exc:
+        row_index = _blame_row(rows, record_path, namespaces, on_error, source)
+        hints: list[tuple[int, str, tuple[str, ...]]] = []
+        if not rows:
+            kind = "emptyFields"
+        elif row_index is not None:
+            row = rows[row_index]
+            name = row.name.strip() or str(row_index + 1)
+            if not row.name.strip():
+                kind = "emptyName"
+            elif not row.path.strip():
+                kind = "emptyPath"
+            elif row.type_name not in FIELD_TYPE_NAMES:
+                kind = "badType"
+            elif isinstance(exc, FieldPathError):
+                kind = "badPath"
+            else:
+                kind = "invalidRow"
+            hints.append((row_index, kind, (name,)))
+        elif not record_path.strip():
+            kind = "recordPath"
+        else:
+            kind = type(exc).__name__
         return ValidationResult(
             ok=False,
             message=str(exc),
-            row_index=_blame_row(rows, record_path, namespaces, on_error, source),
+            row_index=row_index,
             config=None,
+            error_kind=kind,
+            row_hints=tuple(hints),
         )
     return ValidationResult(ok=True, message="", row_index=None, config=config)
 

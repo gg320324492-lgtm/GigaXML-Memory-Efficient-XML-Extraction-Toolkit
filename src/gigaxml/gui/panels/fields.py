@@ -64,7 +64,7 @@ from gigaxml.inspection.candidate_config import (
     render_config,
 )
 from gigaxml.workbench.cli_process import CliProcess, RunResult
-from gigaxml.workbench.i18n import tr
+from gigaxml.workbench.i18n import current_language, tr
 from gigaxml.workbench.sampling import (
     discard_run_directory,
     make_run_directory,
@@ -269,6 +269,12 @@ class FieldConfigPanel(QWidget):
         self._message.setWordWrap(True)
         self._message.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self._table_card.add_widget(self._message)
+        self._row_hint = QLabel("", self._table_card)
+        self._row_hint.setObjectName("field_row_hint")
+        self._row_hint.setWordWrap(True)
+        self._row_hint.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self._row_hint.setVisible(False)
+        self._table_card.add_widget(self._row_hint)
         layout.addWidget(self._table_card, 1)
 
     # -- the data ----------------------------------------------------------
@@ -728,6 +734,7 @@ class FieldConfigPanel(QWidget):
 
     def _show(self, result: ValidationResult) -> None:
         neutral = bool(self._rows) and not self._has_entered_fields()
+        hints: dict[int, str] = {}
         if result.ok:
             text = tr("this is a config the CLI accepts — {} fields").format(len(self._rows))
             if self._type_sample_note:
@@ -749,14 +756,84 @@ class FieldConfigPanel(QWidget):
             )
             _set_error_state(self._message, False)
         else:
-            # The library's own sentence, unedited. Rewording it here would be the first
-            # step towards a second implementation of the rules behind it -- and it is a
-            # contract string from the CLI layer, the same class of text as CLI output,
-            # which is why it stays in English in every language.
-            self._message.setText(result.message)
+            # English keeps the library's own sentence verbatim: it is the contract text
+            # the field-table tests pin. Chinese renders the same structured verdict in
+            # the interface language, with the row hints below naming the offending row.
+            if current_language() == "zh":
+                text = self._localized_message(result, neutral=False)
+            else:
+                text = result.message
+            self._message.setText(text)
             _set_error_state(self._message, True)
+            if not neutral:
+                hints = self._build_row_hints(result)
         self._export.setEnabled(result.ok)
-        self._mark_rows(() if neutral and not result.ok else self.invalid_rows())
+        self._row_hints = hints
+        self._show_row_hints(hints)
+        self._mark_rows(
+            () if neutral and not result.ok else tuple(sorted({*self.invalid_rows(), *hints}))
+        )
+
+    def _localized_message(self, result: ValidationResult, *, neutral: bool) -> str:
+        del neutral
+        if result.error_kind == "duplicateName":
+            return tr(
+                "duplicate field name(s): {}; a config stores fields by name, so a later "
+                "field would replace an earlier one"
+            ).format(", ".join(result.params))
+        if result.error_kind == "emptyFields":
+            return tr("no fields yet: add at least one field")
+        if result.error_kind == "recordPath":
+            return tr("the record path is required")
+        if result.row_hints:
+            row, code, params = result.row_hints[0]
+            hint = self._hint_text(code, params)
+            return tr("row {}: {}").format(row + 1, hint)
+        return tr("the field table is not valid yet: {}").format(result.message)
+
+    def _hint_text(self, code: str, params: tuple[str, ...]) -> str:
+        if code == "duplicateName":
+            name = params[0] if params else ""
+            first = params[1] if len(params) > 1 else "1"
+            return tr("field name “{}” is already used by row {}").format(name, first)
+        if code == "emptyName":
+            return tr("field name cannot be empty")
+        if code == "emptyPath":
+            return tr("field path cannot be empty")
+        if code == "badType":
+            return tr("type “{}” is not supported").format(params[0] if params else "")
+        if code == "badPath":
+            return tr(
+                "field path is not valid; check for a leading slash, an empty segment "
+                "or unsupported XPath"
+            )
+        return tr("this row is not valid")
+
+    def _build_row_hints(self, result: ValidationResult) -> dict[int, str]:
+        hints: dict[int, str] = {}
+        for row, code, params in result.row_hints:
+            if code == "duplicateName" and params and row + 1 == int(params[1]):
+                hints[row] = tr(
+                    "field name “{}” is duplicated; rename this row or the other one"
+                ).format(params[0])
+            else:
+                hints[row] = self._hint_text(code, params)
+        return hints
+
+    def row_hints(self) -> dict[int, str]:
+        """Localized row-level hints for the current validation result."""
+        return dict(getattr(self, "_row_hints", {}))
+
+    def _show_row_hints(self, hints: dict[int, str]) -> None:
+        lines = [tr("Row {}: {}").format(row + 1, text) for row, text in sorted(hints.items())]
+        self._row_hint.setText("\n".join(lines))
+        self._row_hint.setVisible(bool(lines))
+        for row in range(self._table.rowCount()):
+            hint = hints.get(row, "")
+            for column in (_COLUMN_NAME, _COLUMN_PATH):
+                editor = self._table.cellWidget(row, column)
+                if editor is not None:
+                    editor.setToolTip(hint)
 
     def _has_entered_fields(self) -> bool:
         """Whether the table holds any row the user or a candidate has filled in."""

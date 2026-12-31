@@ -194,6 +194,8 @@ export interface LogLine {
   line: string;
   stream: string;
   ts: number;
+  code?: string;
+  vars?: Record<string, string | number>;
 }
 
 export interface MemSample {
