@@ -22,6 +22,7 @@ from __future__ import annotations
 import contextlib
 import platform
 import sys
+from collections.abc import Callable
 from html import escape
 from pathlib import Path
 
@@ -598,7 +599,7 @@ class MainWindow(QMainWindow):
 
     def _on_path_copy_requested(self, path: str) -> None:
         QApplication.clipboard().setText(path)
-        self._notify(tr("copied {}").format(path), 5000, "info")
+        self._notify_copied(path)
 
     def _on_error_action(self, kind: str) -> None:
         """Do the thing the advice suggested. The panel does not know what any of it means.
@@ -617,7 +618,7 @@ class MainWindow(QMainWindow):
             target = failure.partial_path if failure is not None else None
             if target is not None:
                 QApplication.clipboard().setText(str(target))
-                self._notify(tr("copied {}").format(target), 5000, "info")
+                self._notify_copied(str(target))
             return
         if kind == KIND_NAMESPACES:
             self._tabs.setCurrentWidget(self._structure)
@@ -647,7 +648,7 @@ class MainWindow(QMainWindow):
             # with the path in hand rather than something this window does for them.
             directory = self._execution.output_path()
             QApplication.clipboard().setText(str(directory))
-            self._notify(tr("copied {}").format(directory), 5000, "info")
+            self._notify_copied(str(directory))
             return
         if kind == KIND_INTERRUPTED:
             # Go where the run can be picked up, and re-read first: the report that named
@@ -687,6 +688,8 @@ class MainWindow(QMainWindow):
                 ),
                 7000,
                 "error",
+                action_text=tr("View structure"),
+                action_callback=lambda: self._tabs.setCurrentWidget(self._structure),
             )
 
     def _on_structure_succeeded(self) -> None:
@@ -701,7 +704,13 @@ class MainWindow(QMainWindow):
         self._fields.clear_generated_config()
         self._execution.set_source(path)
         self._execution.set_report(None)
-        self._notify(tr("metadata read: {} — run Analyse to verify").format(path), 5000, "success")
+        self._notify(
+            tr("metadata read: {} — run Analyse to verify").format(path),
+            5000,
+            "success",
+            action_text=tr("Run analysis") + " →",
+            action_callback=self._on_structure_requested,
+        )
 
     def _on_candidate_changed(self, candidate: object) -> None:
         """Pass the candidate, and its number in the report, to the field panel.
@@ -874,11 +883,44 @@ class MainWindow(QMainWindow):
         else:
             self._status_tasks.setText("")
 
-    def _notify(self, message: str, timeout: int = 5000, state: str = "info") -> None:
+    def _notify(
+        self,
+        message: str,
+        timeout: int = 5000,
+        state: str = "info",
+        *,
+        title: str | None = None,
+        body: str | None = None,
+        hint: str | None = None,
+        action_text: str | None = None,
+        action_callback: Callable[[], None] | None = None,
+    ) -> None:
         self.statusBar().showMessage(message, timeout)
-        self._toast_host.show_toast(message, state=state)
+        if state == "error":
+            self._toast_host.dismiss_non_errors()
+        self._toast_host.show_toast(
+            message,
+            state=state,
+            duration_ms=timeout,
+            title=title,
+            body=body,
+            hint=hint,
+            action_text=action_text,
+            action_callback=action_callback,
+        )
+
+    def _notify_copied(self, value: str) -> None:
+        self._notify(
+            tr("copied {}").format(value),
+            5000,
+            "info",
+            title=tr("Copied"),
+            body=value,
+        )
 
     def _toast(self, message: str, state: str = "success") -> None:
+        if state == "error":
+            self._toast_host.dismiss_non_errors()
         self._toast_host.show_toast(message, state=state)
 
     def _on_page_changed(self, index: int) -> None:
@@ -1180,6 +1222,7 @@ class MainWindow(QMainWindow):
         for action, icon_name in self._menu_icons:
             action.setIcon(menu_icon(icon_name, dark=dark))
         self._sidebar.set_dark(dark)
+        self._toast_host.set_dark(dark)
         for header in self.findChildren(PageHeader):
             header.set_dark(dark)
         for curve in self.findChildren(ProgressCurve):

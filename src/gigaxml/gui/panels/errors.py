@@ -185,13 +185,7 @@ class ErrorPanel(QWidget):
                 tr("the tool called this: {}").format(_exception_label(failure.error_type))
             )
         if current_language() == "zh" and failure.error_type in _EXCEPTION_LABELS:
-            key = _EXCEPTION_LABELS[failure.error_type]
-            self._message.setText(
-                tr(
-                    "This failure is classified as: {}. Expand the technical details for the "
-                    "original error."
-                ).format(tr(key))
-            )
+            self._message.setText(tr("Expand the technical details for the original error."))
         else:
             self._message.setText(failure.message)
         technical = list(stderr_lines)

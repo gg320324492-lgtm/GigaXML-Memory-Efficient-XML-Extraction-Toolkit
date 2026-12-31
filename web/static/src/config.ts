@@ -118,11 +118,13 @@ export function validateDraft(draft: ConfigDraft): DraftValidation {
     if (rows.length < 2) continue;
     const name = rows[0].name.trim();
     duplicateNames.push(name);
+    const indices = rows.map((row) => draft.fields.indexOf(row));
     rows.forEach((row, index) => {
       const entry = fieldErrors[row.id] ?? {};
+      const otherIndex = indices.find((candidate) => candidate !== indices[index]) ?? indices[0];
       entry.name = {
         code: "fieldNameDuplicate",
-        params: { name, row: draft.fields.indexOf(row) + 1, first: draft.fields.indexOf(rows[0]) + 1 },
+        params: { name, row: indices[index] + 1, other: otherIndex + 1 },
       };
       fieldErrors[row.id] = entry;
       if (index === 0) {

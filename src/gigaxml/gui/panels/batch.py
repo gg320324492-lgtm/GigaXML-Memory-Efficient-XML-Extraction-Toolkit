@@ -368,7 +368,7 @@ class BatchPanel(QWidget):
         problem, field = self._ready_problem()
         if problem is not None:
             self._set_field_error(field, problem)
-            self._set_message(problem)
+            self._set_message(problem, visible=field is None)
             self._refresh()
             return
         self._clear_field_errors()
@@ -718,12 +718,12 @@ class BatchPanel(QWidget):
             return tr("cancelled")
         return detail
 
-    def _set_message(self, text: str) -> None:
+    def _set_message(self, text: str, *, visible: bool = True) -> None:
         self._message.setText(text)
         self._message.setProperty("state", "error" if text else "")
         self._message.style().unpolish(self._message)
         self._message.style().polish(self._message)
-        self._message.setVisible(bool(text))
+        self._message.setVisible(bool(text) and visible)
 
     def message_text(self) -> str:
         """The validation message shown above the queue, or ``""``."""

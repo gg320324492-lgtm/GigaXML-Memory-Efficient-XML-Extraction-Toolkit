@@ -578,6 +578,8 @@ ZH: dict[str, str] = {
     ),
     # -- UI-P1 components and navigation ------------------------------------
     "Dismiss": "关闭",
+    "Run analysis": "运行分析",
+    "View structure": "查看结构",
     "Flow": "流程",
     "Scale": "规模化",
     "Assets": "资产",
@@ -743,9 +745,7 @@ ZH: dict[str, str] = {
     "The analysis runs in the CLI child process, never in this window.": (
         "分析在 CLI 子进程中运行，绝不在本窗口内解析文档。"
     ),
-    "This failure is classified as: {}. Expand the technical details for the original error.": (
-        "该失败被归类为：{}。展开「技术详情」可查看原始错误。"
-    ),
+    "Expand the technical details for the original error.": "展开「技术详情」可查看原始错误。",
     "Version": "版本",
     "You can also fill in the source and output paths by hand.": "也可以手动填写源路径与输出路径。",
     "analysis failed": "分析失败",

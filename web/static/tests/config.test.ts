@@ -29,6 +29,8 @@ test("duplicate field names are reported on every row and never silently overwri
     assert.equal(validation.fieldErrors[row.id]?.name?.code, "fieldNameDuplicate");
     assert.equal(validation.fieldErrors[row.id]?.name?.params?.name, "id");
   }
+  assert.equal(validation.fieldErrors[draft.fields[0].id]?.name?.params?.other, 2);
+  assert.equal(validation.fieldErrors[draft.fields[1].id]?.name?.params?.other, 1);
   assert.equal(validation.issues.filter((i) => i.code === "fieldNameDuplicate").length, 1);
   assert.throws(() => draftToMapping(draft), (error: unknown) => {
     assert.ok(error instanceof DraftValidationError);

@@ -578,17 +578,37 @@ QLabel#stat_description {{ color: {dim}; font-size: 11.5px; }}
 QFrame#toast {{
     background: {card};
     border: 1px solid {line};
-    border-radius: 12px;
+    border-radius: 16px;
 }}
-QFrame#toast_bar[state="success"] {{ background: {acc}; }}
-QFrame#toast_bar[state="warning"] {{ background: {warn}; }}
-QFrame#toast_bar[state="error"] {{ background: {bad}; }}
-QFrame#toast_bar[state="info"] {{ background: {blue}; }}
-QLabel#toast_message {{ color: {ink}; font-size: 12.5px; }}
+QLabel#toast_title {{
+    color: {ink};
+    font-size: 13px;
+    font-weight: 600;
+}}
+QLabel#toast_body {{
+    color: {muted};
+    font-family: "Cascadia Mono", "Consolas", "Microsoft YaHei", monospace;
+    font-size: 11px;
+}}
+QLabel#toast_hint {{ color: {dim}; font-size: 11.5px; }}
+QPushButton#toast_action {{
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    color: {acc};
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 8px;
+}}
+QPushButton#toast_action:hover {{ background: {hover}; }}
+QPushButton#toast_action[state="warning"] {{ color: {warn}; }}
+QPushButton#toast_action[state="error"] {{ color: {bad}; }}
 QPushButton#toast_close {{
     background: transparent;
     border: 0;
-    color: {muted};
+    border-radius: 12px;
+    color: {dim};
+    font-size: 18px;
     padding: 0;
 }}
 QPushButton#toast_close:hover {{ color: {ink}; background: {hover}; }}

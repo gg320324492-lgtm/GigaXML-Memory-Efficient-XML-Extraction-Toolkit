@@ -230,8 +230,8 @@ export const STRINGS: Record<string, Entry> = {
   "fields.err.fieldNameRequired": { zh: "请填写字段名", en: "Field name is required" },
   "fields.err.fieldPathRequired": { zh: "请填写字段路径", en: "Field path is required" },
   "fields.err.fieldNameDuplicate": {
-    zh: "字段名 “{name}” 与第 {first} 行重复",
-    en: 'Field name "{name}" duplicates row {first}',
+    zh: "字段名 “{name}” 与第 {other} 行重复",
+    en: 'Field name "{name}" duplicates row {other}',
   },
   "fields.err.namespaceUriRequired": {
     zh: "命名空间前缀 “{prefix}” 缺少 URI",

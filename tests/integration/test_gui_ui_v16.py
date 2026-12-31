@@ -134,9 +134,9 @@ def test_toast_stack_shows_three_keeps_full_height_and_promotes_queue(
     assert len(host.pending_toasts()) == 1
     for toast in host.toasts():
         assert toast.height() >= 44
-        assert toast.width() <= 360
+        assert toast.width() <= 400
     assert any(toast.height() > 44 for toast in host.toasts()), "wrapped message kept one line"
-    assert host.width() <= 360
+    assert host.width() <= 400
     parent = host.parentWidget()
     assert parent is not None
     assert host.y() == 22
@@ -169,13 +169,73 @@ def test_toast_at_900px_keeps_its_margin_and_does_not_cover_the_document_card(
     host = window._toast_host
     parent = host.parentWidget()
     assert parent is not None
-    assert host.width() <= 360
+    assert host.width() <= 400
     assert host.x() + host.width() == parent.width() - 22
     card = window.document_panel()._info_card
     card_top_left = card.mapTo(parent, QPoint(0, 0))
     card_rect = card.rect().translated(card_top_left)
     assert not host.geometry().intersects(card_rect), "toast covers the current document card"
     window._toast_host.clear()
+
+
+def test_toast_variant_b_has_icon_hierarchy_and_action(window: MainWindow, qtbot: QtBot) -> None:
+    window.resize(1100, 720)
+    window.show()
+    qtbot.wait(40)
+    host = window._toast_host
+    host.clear()
+    clicked: list[bool] = []
+    raw = r"metadata read: C:\data\s10.xml — run Analyse to verify"
+    toast = host.show_toast(
+        raw,
+        "success",
+        60_000,
+        action_text="Run analysis →",
+        action_callback=lambda: clicked.append(True),
+    )
+    QApplication.processEvents()
+    assert toast.message_text() == raw
+    assert toast.title_text() == "Metadata read"
+    assert toast.body_text() == r"C:\data\s10.xml"
+    assert toast.hint_text() == "Run Analyse to verify"
+    assert toast.icon_widget().isVisible()
+    assert toast.icon_widget().width() == 36
+    assert toast._title.wordWrap() is True
+    assert toast._body.wordWrap() is True
+    assert toast.width() == 400
+    assert toast.action_button().text() == "Run analysis →"
+    assert toast.action_button().isHidden() is False
+    assert toast.close_button().width() == 24
+    toast.action_button().click()
+    QApplication.processEvents()
+    assert clicked == [True]
+    assert host.toasts() == ()
+
+    explicit = host.show_toast(
+        "raw message",
+        "error",
+        60_000,
+        title="Parse check failed",
+        body=r"C:\data\broken.xml",
+        hint="Metadata read, see Structure for details",
+        action_text="View structure",
+    )
+    QApplication.processEvents()
+    assert explicit.title_text() == "Parse check failed"
+    assert explicit.body_text() == r"C:\data\broken.xml"
+    assert explicit.hint_text() == "Metadata read, see Structure for details"
+    assert explicit.action_button().text() == "View structure"
+    assert explicit.state_name() == "error"
+    explicit.set_dark(True)
+    assert not explicit.icon_widget().grab().isNull()
+
+    host.clear()
+    window._notify("older success", 60_000, "success")
+    window._notify("older info", 60_000, "info")
+    window._notify("latest error", 60_000, "error")
+    QApplication.processEvents()
+    assert [toast.title_text() for toast in host.toasts()] == ["Latest error"]
+    host.clear()
 
 
 # --- UI-D02: execution inline validation --------------------------------------
@@ -490,6 +550,7 @@ def test_batch_validates_with_red_border_focus_and_shows_completion_detail(
     QApplication.processEvents()
     assert batch._config_error.isHidden() is False
     assert batch._config_error.text() == "Choose a config file before starting."
+    assert batch._message.isHidden() is True
     assert batch._config.property("state") == "error"
     assert batch._config.hasFocus() or window.focusWidget() is batch._config
     assert batch.message_text() == "Choose a config file before starting."
@@ -499,6 +560,7 @@ def test_batch_validates_with_red_border_focus_and_shows_completion_detail(
     QApplication.processEvents()
     assert batch._output_error.isHidden() is False
     assert batch._output_error.text() == "Choose an output directory before starting."
+    assert batch._message.isHidden() is True
     assert batch._output.property("state") == "error"
     assert batch.message_text() == "Choose an output directory before starting."
 
@@ -744,7 +806,8 @@ def test_error_panel_localizes_the_classification_and_copies_technical_details(
         )
         assert "配置文件读取失败" in panel.kind_text()
         assert "ConfigError" not in panel.kind_text()
-        assert "技术详情" in panel.message_text()
+        assert panel.message_text() == "展开「技术详情」可查看原始错误。"
+        assert "归类" not in panel.message_text()
         assert panel.stderr_text().startswith("ConfigError:")
         assert "OSError" in panel.stderr_text()
         assert panel._toggle.text() == "显示技术详情"
