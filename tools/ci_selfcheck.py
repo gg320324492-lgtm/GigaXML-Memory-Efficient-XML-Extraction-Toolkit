@@ -159,6 +159,7 @@ RUNS_ON_TO_SYS_PLATFORM = {
 WINDOWS_ONLY_TESTS = (
     "tests/integration/test_atomic_output.py::test_a_target_held_open_is_one_clear_error_and_the_partial_survives",
     "tests/integration/test_atomic_output.py::test_the_held_open_error_names_the_partial_file",
+    "tests/unit/test_gui_window_chrome.py::test_the_shown_window_has_a_native_resizable_frame",
 )
 
 #: Skips that are correct by construction, keyed by test id, mapped to the reason the run

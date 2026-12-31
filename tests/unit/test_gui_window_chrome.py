@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import pathlib
+import subprocess
 import sys
+import textwrap
 
 import pytest
 
@@ -139,21 +142,53 @@ def test_enable_native_resize_is_a_noop_off_windows(
     assert enable_native_resize(QWidget()) is False
 
 
-def test_the_shown_window_has_a_native_resizable_frame(
-    app: QApplication, qtbot: QtBot, tmp_path: pathlib.Path
-) -> None:
-    """On the real Windows platform plugin the window carries WS_THICKFRAME."""
-    del app
-    if sys.platform != "win32" or QApplication.platformName() != "windows":
-        pytest.skip("needs the real Windows platform plugin")
+_WINDOWS_FRAME_PROBE = textwrap.dedent(
+    """
     import ctypes
+    import sys
+    import time
+    from pathlib import Path
 
-    window = MainWindow(state_dir=tmp_path / "state")
-    qtbot.addWidget(window)
+    from PySide6.QtWidgets import QApplication
+
+    from gigaxml.gui.main_window import MainWindow
+    from gigaxml.gui.widgets.window_chrome import WS_POPUP, WS_THICKFRAME
+
+    app = QApplication([])
+    window = MainWindow(state_dir=Path(sys.argv[1]) / "state")
     window.show()
-    qtbot.wait(50)
+    for _ in range(20):
+        app.processEvents()
+        time.sleep(0.02)
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
     style = int(user32.GetWindowLongPtrW(int(window.winId()), -16))
-    assert style & WS_THICKFRAME
-    assert not style & WS_POPUP
+    assert style & WS_THICKFRAME, hex(style)
+    assert not style & WS_POPUP, hex(style)
+    print(f"style={style:#x}")
+    window.close()
+    """
+)
+
+
+def test_the_shown_window_has_a_native_resizable_frame(tmp_path: pathlib.Path) -> None:
+    """On the real Windows platform plugin the window carries WS_THICKFRAME.
+
+    CI runs the suite under the offscreen plugin, where ``winId()`` is not an HWND. On
+    Windows this test launches a child with the real ``windows`` plugin so the platform
+    leg checks the native style instead of skipping; elsewhere it still skips.
+    """
+    if sys.platform != "win32":
+        pytest.skip("needs the real Windows platform plugin")
+    env = dict(os.environ)
+    env["QT_QPA_PLATFORM"] = "windows"
+    completed = subprocess.run(
+        [sys.executable, "-c", _WINDOWS_FRAME_PROBE, str(tmp_path)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        env=env,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "style=0x" in completed.stdout
