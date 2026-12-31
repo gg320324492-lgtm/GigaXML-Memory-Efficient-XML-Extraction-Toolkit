@@ -457,6 +457,13 @@ def test_a_current_rss_reading_is_not_the_peak_the_harness_needs() -> None:
     machine and 273.117 MiB on windows-latest, from identical code. The relationship
     holds wherever the OS keeps a high-water mark at all, which is the claim worth
     making -- and it is the one the harness actually depends on.
+
+    The probe runs in a fresh interpreter: inside the full suite the pytest process can
+    already hold gigabytes of resident memory from earlier tests, which masks the ratio
+    on macOS even though the two counters still differ. The ballast is an anonymous
+    ``mmap`` that is explicitly unmapped, because macOS keeps freed heap pages resident;
+    a ``bytearray`` leaves current RSS at the peak there even though the allocation is
+    gone, while ``munmap`` returns the pages on every platform.
     """
     from gigaxml.run import peak_rss_mb
 
@@ -464,21 +471,19 @@ def test_a_current_rss_reading_is_not_the_peak_the_harness_needs() -> None:
     probe = textwrap.dedent(
         """
         import json
+        import mmap
 
         import psutil
 
         from gigaxml.run import peak_rss_mb
 
         me = psutil.Process()
-
-        def hold() -> None:
-            ballast = [bytearray(8 * 1024 * 1024) for _ in range(32)]
-            for block in ballast:
-                block[::4096] = b"1" * len(block[::4096])
-
-        hold()
+        size = 256 * 1024 * 1024
+        region = mmap.mmap(-1, size)
+        for offset in range(0, size, 4096):
+            region[offset] = 1
         peak = peak_rss_mb()
-        hold()
+        region.close()
         current = me.memory_info().rss / (1024 * 1024)
         print(json.dumps({"peak": peak, "current": current}))
         """
