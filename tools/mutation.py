@@ -116,10 +116,10 @@ class Mutant:
 
 
 MUTANTS: tuple[Mutant, ...] = (
-    # --- config.py: unknown keys are a hard error, and the version is checked ----
+    # --- config_shape.py: unknown keys are a hard error, and the version is checked ----
     Mutant(
         "config-unknown-key-ignored",
-        "src/gigaxml/config.py",
+        "src/gigaxml/config_shape.py",
         "unknown = sorted(str(key) for key in keys if key not in allowed)",
         "unknown = sorted(str(key) for key in keys if False)",
         "an unknown key is a hard error at every level (red line 14)",
@@ -127,7 +127,7 @@ MUTANTS: tuple[Mutant, ...] = (
     ),
     Mutant(
         "config-field-unknown-key-ignored",
-        "src/gigaxml/config.py",
+        "src/gigaxml/config_shape.py",
         '_FIELD_KEYS: Final = frozenset({"path", "type", "required"})',
         '_FIELD_KEYS: Final = frozenset({"path", "type", "required", "requried"})',
         "an unknown key inside a field entry is a hard error",
@@ -135,7 +135,7 @@ MUTANTS: tuple[Mutant, ...] = (
     ),
     Mutant(
         "config-version-value-compare",
-        "src/gigaxml/config.py",
+        "src/gigaxml/config_shape.py",
         "if type(version) is int and version == 1:",
         "if version == 1:",
         "version is checked by type, so True and 1.0 are refused",
@@ -143,7 +143,7 @@ MUTANTS: tuple[Mutant, ...] = (
     ),
     Mutant(
         "config-version-ignored",
-        "src/gigaxml/config.py",
+        "src/gigaxml/config_shape.py",
         'if "version" not in data:\n        return',
         "if True:\n        return",
         "a config declaring a version this build cannot read is refused",
@@ -151,9 +151,13 @@ MUTANTS: tuple[Mutant, ...] = (
     ),
     Mutant(
         "config-required-coerced",
-        "src/gigaxml/config.py",
-        "if not isinstance(required, bool):",
-        "if False:",
+        "src/gigaxml/config_shape.py",
+        '    required = definition.get("required", False)\n'
+        "    if not isinstance(required, bool):\n"
+        "        raise ConfigError(",
+        '    required = definition.get("required", False)\n'
+        "    if False:\n"
+        "        raise ConfigError(",
         "a non-boolean 'required' is refused rather than coerced",
         CONFIG_TESTS,
     ),
@@ -237,8 +241,8 @@ MUTANTS: tuple[Mutant, ...] = (
     Mutant(
         "writers-csv-bool-inverted",
         "src/gigaxml/writers.py",
-        'return "true" if value else "false"',
-        'return "false" if value else "true"',
+        '            if type(value) is bool:\n                return "true" if value else "false"',
+        '            if type(value) is bool:\n                return "false" if value else "true"',
         "CSV booleans round-trip through the same spellings coerce_value accepts",
         WRITER_TESTS,
     ),
@@ -250,10 +254,10 @@ MUTANTS: tuple[Mutant, ...] = (
         "decimal is written as an exact Parquet string, never a lossy float",
         WRITER_TESTS,
     ),
-    # --- fields.py: type inference boundaries -----------------------------------
+    # --- field_shape.py / fields.py: type inference boundaries ------------------
     Mutant(
         "fields-int-underscore-accepted",
-        "src/gigaxml/fields.py",
+        "src/gigaxml/field_shape.py",
         '_INTEGER_LITERAL: Final = re.compile(r"^[+-]?\\d+$")',
         '_INTEGER_LITERAL: Final = re.compile(r"^[+-]?[\\d_]+$")',
         "int('1_000') is 1000 in Python, so a bare int() would accept it",
@@ -261,7 +265,7 @@ MUTANTS: tuple[Mutant, ...] = (
     ),
     Mutant(
         "fields-absolute-path-accepted",
-        "src/gigaxml/fields.py",
+        "src/gigaxml/field_shape.py",
         'if text.startswith("/"):',
         "if False:",
         "a field path is relative to the record, never absolute",
@@ -277,7 +281,7 @@ MUTANTS: tuple[Mutant, ...] = (
     ),
     Mutant(
         "fields-decimal-via-float",
-        "src/gigaxml/fields.py",
+        "src/gigaxml/field_shape.py",
         "return decimal.Decimal(text)",
         "return float(text)",
         "a decimal price keeps its exact value and trailing zeros",
@@ -473,7 +477,7 @@ def _sha(path: Path) -> str:
 #: every one of the 28 real kills would then be worthless.
 SELF_TEST_REAL = Mutant(
     "self-test-real-defect",
-    "src/gigaxml/config.py",
+    "src/gigaxml/config_shape.py",
     '_DEFAULT_ERROR_POLICY: Final = "abort"',
     '_DEFAULT_ERROR_POLICY: Final = "quarantine"',
     "SYNTHETIC: a real behaviour change, which must be reported RED",
@@ -481,7 +485,7 @@ SELF_TEST_REAL = Mutant(
 )
 SELF_TEST_EQUIVALENT = Mutant(
     "self-test-equivalent",
-    "src/gigaxml/config.py",
+    "src/gigaxml/config_shape.py",
     'frozenset(\n    {"record", "namespaces", "fields", "on_error", "schema", "version"}\n)',
     'frozenset(\n    { "record", "namespaces", "fields", "on_error", "schema", "version"}\n)',
     "SYNTHETIC: byte-different, behaviour-identical, which must be reported SURVIVED",

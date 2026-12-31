@@ -297,7 +297,7 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 
 | 阶段 | 范围 | 验收 | 依赖 |
 |---|---|---|---|
-| UI-P0（0.5–1d） | 已完成：去重页眉 + GX 标记入标签栏 + 菜单/状态栏 QSS；待做：8 页签图标 + `Ctrl+1…8` 快捷键 + 激活态指示；统一 `EmptyState` 替换 batch/history/result 等空态；补齐按钮 hover/pressed/disabled/focus 与输入 focus 环 | 截图对照 Web C1 风格；空批量页有图标+说明+主按钮；键盘可切页；无重复品牌名 | 无 |
+| UI-P0（0.5–1d） | 已完成（`9717ad5` 初版；后续 UI-P1/P2/P3 与 v1.6 UI/UX 审计补齐）：去重页眉 + GX 标记入标签栏 + 菜单/状态栏 QSS；8 页签图标 + `Ctrl+1…8` 快捷键 + 激活态指示；统一 `EmptyState` 替换 batch/history/result 等空态；补齐按钮 hover/pressed/disabled/focus 与输入 focus 环 | 截图对照 Web C1 风格；空批量页有图标+说明+主按钮；键盘可切页；无重复品牌名 | 无 |
 | UI-P1（2–3d） | `PageHeader / SectionCard / EmptyState / StatCard / ToastHost` 组件；左侧 `NavRail`（或升级 QTabWidget 方案 B：图标/分组/下划线）；全局操作区（打开/保存配置/主题/语言） | 所有页面使用统一页眉与卡片；导航有图标/分组/反馈；切换 180ms 过渡 | WS2 状态共享设计（避免返工） |
 | UI-P2（2–3d） | 批量/执行/历史/文档四页重排（运行态大百分比+统计卡+曲线+日志+停止；批量空态引导；历史统计卡） | 三种典型场景（批量空态/运行中/历史空态）截图评审通过 | WS2/WS5（采样/去重） |
 | UI-P3（1–2d） | 动效（导航指示条/Tab 过渡/Toast 进出场/进度过渡）、菜单快捷键、深色模式专项、高 DPI 125%/150%、离屏截图回归测试 | 浅/深色 × 中/英文 × 100%/150% 无溢出错位 | UI-P2 |
@@ -764,4 +764,12 @@ GigaXML 的核心能力定义（沿用审查报告 §1.1）：
 - **历史分支说明**：前文出现的分支名（`feat/web-workbench`、`audit/first-principles`、`docs/quiet-revalidation-2026-12-29`、`feat/followup-decisions-2026-12-29`、`feat/gigaxml-p1-p2-completion`、`feat/ws10a-web-decouple-gui` 等）均为历史记录；相关分支已合并进 `main` 并清理，提交号保留可追溯。
 - **当前 `main` / `origin/main`**：`fefc76a`。
 - **已知问题（已修复）**：`test` 工作流在 Ubuntu 覆盖率任务失败——基线测试全部通过（2338 passed），但总覆盖率 93.35% 低于 `--cov-fail-under=95`（自 2026-12-27 波次起；Windows 任务通过）。已由 `c61cf86` 修复（新增并行扫描/worker/合并内部测试与 parser-free 辅助测试）：本地按 CI 同款完整覆盖率命令运行 `2409 passed, 1 skipped`，总覆盖率 **96.20%**（432/11,365 未覆盖，门槛 95%）；未修改 CI 配置或覆盖率门槛。
-- **CI 验证（2026-12-29，run 52594329167，`fefc76a`）**：已执行的 job 全部通过——`test (3.11)`、`test (3.12)`、`test (3.13)`（含 95% 覆盖率门禁）、`test (windows-latest, 3.13)`、`performance-baseline`、`runtime dependency vulnerabilities`、`the workflow's own claims`；`test (macos-15, 3.13)` 两次尝试（attempt 1/2）均在 15 分钟内未分配到 runner 被 GitHub 取消（0 steps），属 runner 排队/基础设施问题，非代码失败，待后续重跑确认。
+- **CI 验证（2026-12-29，run 52594329167，`fefc76a`）**：已执行的 job 全部通过——`test (3.11)`、`test (3.12)`、`test (3.13)`（含 95% 覆盖率门禁）、`test (windows-latest, 3.13)`、`performance-baseline`、`runtime dependency vulnerabilities`、`the workflow's own claims`；`test (macos-15, 3.13)` 两次尝试（attempt 1/2）均在 15 分钟内未分配到 runner 被 GitHub 取消（0 steps），属 runner 排队/基础设施问题，非代码失败，待后续重跑确认。（后续确认：`macos-26` 在 2026-12-31 的 run 52997447628、53004839396、53034581453 均已通过，见 §17。）
+
+## 17. 收尾记录（2026-12-31）
+
+- **v1.6 UI/UX 审计**：35 项（Web UI-W01–W16、桌面 UI-D01–D19）已由 PR #13 合入 `main`（修复提交 `8729734a`、`0e1c7ec9`；合并提交 `7ea6f82a`）。独立全量 pytest：`2546 passed, 8 skipped, exit 0`；CI run 52997447628、PR run 53004839396、main push run 53034581453 全部 8 个 job 通过；`v2.1.0` tag 保持 `2df4febb`。
+- **分支清理**：本地与远端仅保留 `main`；`fix/ui-ux-audit-v16` 已删除；detached worktree 保留未动。
+- **夜间 mutation 守卫修复**：`tools/mutation.py` 的 config/fields 变异目标随 parser-free 拆分迁移到 `config_shape.py` / `field_shape.py`，并修复 `writers-csv-bool-inverted`、`config-required-coerced` 与两个 self-test 锚点；`--self-test` 通过，完整 `--keep-going` 运行 **28 killed, 0 survived**（216.4s，exit 0）。
+- **文档勘误**：`docs/desktop-ui-redesign.md` Phase 0 状态与后续建议、`benchmarks/compare/README.md` peak guard 标题/时态、`packaging/RELEASE_NOTES.md` Known limitations 与 peak guard 段落已与当前实现同步；`docs/ws10-dual-ui-decision.md` 补充 follow-up 状态。
+- **仍保留的已知事项**：`benchmarks/compare/results.json` 是 2.0.0 记录（不重测产品性能）；D7 原生核心保持 NO-GO/观察点；WS6 接受部分达标；测试套件耗时暂缓；这些是 §16 的明确决策，不是遗漏。

@@ -77,6 +77,11 @@ Recommended follow-ups (not part of this decision):
 3. Keep the 8-tab contract and `Ctrl+1..8` shortcuts; do not merge tabs without a
    separate product decision and test rewrite.
 
+> Status (2026-12-31): follow-up 1 was completed by WS10-A (`gigaxml.workbench`; see
+> `docs/gigaxml-improvement-plan.md` §15.5); follow-up 2 was declined — the project keeps
+> zero telemetry (plan §16 decision 1); follow-up 3 remains in force, and `Ctrl+1..8` is
+> implemented in the desktop shell.
+
 ## Data limitations
 
 No user telemetry or installer download data was available in this repository; the

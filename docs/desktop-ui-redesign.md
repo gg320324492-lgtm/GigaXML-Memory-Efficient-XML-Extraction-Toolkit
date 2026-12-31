@@ -281,11 +281,13 @@ src/gigaxml/gui/
 
 ## 9. 分阶段路线图
 
-### Phase 0 — 止血与统一（0.5 天，本次已做一部分）
+> 状态（2026-12-31）：Phase 0–3 均已完成（UI-P1/P2/P3 与 v1.6 UI/UX 审计，见 `docs/gigaxml-improvement-plan.md` §14、§17）。
+
+### Phase 0 — 止血与统一（0.5 天，已完成）
 
 - ✅ 移除重复品牌页眉，只保留标签栏左侧 GX 图形标；
 - ✅ 菜单栏、状态栏 QSS 优化；
-- 待做：为 8 个页签加图标与 `Ctrl+1…8` 快捷键；导航激活态更明显；所有空状态替换为 `EmptyState`；补全按钮 hover/pressed/disabled/focus QSS。
+- ✅ 为 8 个页签加图标与 `Ctrl+1…8` 快捷键；导航激活态更明显；所有空状态替换为 `EmptyState`；补全按钮 hover/pressed/disabled/focus QSS。
 
 **验收**：截图对照 Web 样式无明显割裂；空批量页有引导；键盘可切页。
 
@@ -335,4 +337,4 @@ src/gigaxml/gui/
 2. GX 图形标移入标签栏左侧 corner widget，产品名只保留在系统标题栏与窗口图标中。
 3. 菜单栏改为胶囊悬停项 + 圆角下拉；状态栏改为透明细线式；隐藏拖拽角标。
 
-后续建议从 **Phase 0 的页签图标 + 快捷键 + 空状态** 开始，投入小、感知提升最明显。
+Phase 0–3 均已完成；后续改动沿用本文件的验收标准与 `tests/integration/test_gui_ui_v16.py`、`tests/unit/test_ui_v16_assets.py` 回归门禁。

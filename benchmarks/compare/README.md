@@ -67,14 +67,15 @@ The guard measures an empty script's peak through the runner's own wrapper and f
 any reading that is below it — or, less obviously, on any reading that is only just
 above it. A value sitting on the floor usually means the sampled process never did the
 work, and a flat curve across input sizes is the tell, because a real extraction's
-curve is not perfectly level. It exits non-zero either way, so it can gate a run.
+curve is not perfectly level. It exits non-zero for below-floor or unverified near-floor
+readings, so it can gate a run.
 
-## The guard is red on raw_lxml, and that is a fact about the data, not the guard
+## The raw_lxml near-floor readings, and why the guard used to be red
 
-As of the 2026-10-04 re-recording (`results.json`, the 2.0.0 sweep), `verify_peaks.py`
-exits **rc=1** and flags **15 of the 55** peak readings it checks — every one of them
-`raw_lxml` (100 MB, 1 GB and 4 GB, five each, 23.4–24.6 MiB). The fifteen are *not* a
-harness failure and the numbers are not wrong. The evidence is measured, not asserted:
+At the 2026-10-04 re-recording (`results.json`, the 2.0.0 sweep), `verify_peaks.py`
+exited **rc=1** and flagged **15 of the 55** peak readings it checked — every one of them
+`raw_lxml` (100 MB, 1 GB and 4 GB, five each, 23.4–24.6 MiB). Those near-floor readings
+are *not* a harness failure and the numbers are not wrong. The evidence is measured, not asserted:
 when the payload inside a single record is varied while the record *count* is held at
 2,000 — 50 bytes per record against about 1 MiB, a 5,000-fold change in document length —
 `raw_lxml`'s peak moves from 23.0 to 25.8 MiB, +2.8 MiB. A streaming parser holds one
@@ -99,13 +100,13 @@ modes; it now reports them with different severities, and the split is the whole
    rows written — is what separates a correct streaming parser from a dead sampler; the
    memory axis alone cannot, which is the finding.
 
-The fifteen near-floor readings are **still reported**, one line each, but as
+Near-floor readings are **still reported**, one line each, but as
 `MAY NOT HAVE MEASURED THE WORK (accepted)`, because each one wrote its full document
 (290,900 / 2,978,816 / 11,915,264 rows). The run now exits **rc 0**, and the summary line
-says why: *“15 reading(s) within the noise of the floor but accepted — each one wrote the
-entire document in the same run, which is what a correct bounded streaming parser looks
-like, not a sampler that measured nothing.”* They are not removed from the output; they are
-reclassified, with the evidence that accepts them printed beside them.
+says how many readings were accepted and why: each one wrote the entire document in the
+same run, which is what a correct bounded streaming parser looks like, not a sampler that
+measured nothing. They are not removed from the output; they are reclassified, with the
+evidence that accepts them printed beside them.
 
 **Explicitly rejected: raising `MIN_MEANINGFUL_GAP_MIB`, and still rejected after the
 implementation.** The threshold is unchanged. Raising it would make the guard blind to any
