@@ -29,6 +29,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import textwrap
 from types import ModuleType
 
 import pytest
@@ -457,22 +458,38 @@ def test_a_current_rss_reading_is_not_the_peak_the_harness_needs() -> None:
     holds wherever the OS keeps a high-water mark at all, which is the claim worth
     making -- and it is the one the harness actually depends on.
     """
-    import psutil
-
     from gigaxml.run import peak_rss_mb
 
-    me = psutil.Process()
+    assert peak_rss_mb() is not None
+    probe = textwrap.dedent(
+        """
+        import json
 
-    def hold() -> None:
-        ballast = [bytearray(8 * 1024 * 1024) for _ in range(32)]
-        for block in ballast:
-            block[::4096] = b"\x01" * len(block[::4096])
+        import psutil
 
-    peak = None
-    hold()
-    peak = peak_rss_mb()
-    hold()  # a second call, so the first one's blocks are unreferenced when this returns
-    current = me.memory_info().rss / (1024 * 1024)
+        from gigaxml.run import peak_rss_mb
+
+        me = psutil.Process()
+
+        def hold() -> None:
+            ballast = [bytearray(8 * 1024 * 1024) for _ in range(32)]
+            for block in ballast:
+                block[::4096] = b"1" * len(block[::4096])
+
+        hold()
+        peak = peak_rss_mb()
+        hold()
+        current = me.memory_info().rss / (1024 * 1024)
+        print(json.dumps({"peak": peak, "current": current}))
+        """
+    )
+    completed = subprocess.run(
+        [sys.executable, "-c", probe], capture_output=True, text=True, check=False
+    )
+    assert completed.returncode == 0, completed.stderr
+    measured = json.loads(completed.stdout)
+    peak = measured["peak"]
+    current = measured["current"]
     assert peak is not None, "this platform has no high-water mark, so there is nothing to compare"
     assert peak > 190, f"the probe did not allocate what it allocates ({peak} MiB)"
     assert current < peak / 2, (

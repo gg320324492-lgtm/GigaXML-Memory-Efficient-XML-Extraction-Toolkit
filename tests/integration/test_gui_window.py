@@ -342,7 +342,10 @@ def test_the_close_dialog_maps_each_button(
         target["text"] = text
         assert window._ask_close_action() == expected
 
-    assert boxes[0].windowTitle() == "Close GigaXML"
+    # macOS ignores QMessageBox window titles and reports an empty string; the title is
+    # only a user-visible field on the platforms that honour it.
+    if sys.platform != "darwin":
+        assert boxes[0].windowTitle() == "Close GigaXML"
     assert sorted(button.text() for button in boxes[0].buttons()) == [
         "Cancel",
         "Close",
