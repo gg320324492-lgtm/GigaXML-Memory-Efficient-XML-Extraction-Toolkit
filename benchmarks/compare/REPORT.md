@@ -5,6 +5,27 @@
 > per-run values are in that file; the summaries here can be recomputed from them. No
 > number is estimated, borrowed, or averaged across machines.
 
+## Current record — 2.1.0 sweep (2027-01-01)
+
+`results.json` holds a fresh sweep at commit `ceee1e45` (clean tree, v2.1.0), recorded on
+2027-01-01 on Windows 11, Python 3.12.10, lxml 6.2.1, xmltodict 1.1.1, pandas 3.1.2,
+125.6 GB RAM. The machine was busy (system CPU load about 76% at the start), so wall-clock
+times are higher and noisier than the 2.0.0 sweep; every raw run and the identity block are
+in `results.json`. Medians (seconds) and median peak RSS:
+
+| Implementation | 100 MB | 1 GB | 4 GB |
+|---|---|---|---|
+| hand-written `lxml` | 7.12 s / 22.5 MB | 57.9 s / 22.6 MB | 224.5 s / 22.5 MB |
+| xmltodict | 6.88 s / 27.0 MB | 73.9 s / 27.0 MB | 288.4 s / 27.1 MB |
+| pandas.read_xml | 10.69 s / 2051.4 MB | fails (0/5) / 6286 MB | 473.7 s / 72531.5 MB † |
+| GigaXML | 7.38 s / 35.3 MB | 69.0 s / 35.6 MB | 294.3 s / 36.2 MB |
+
+† pandas 4 GB returns exit 0 on all five repeats but writes 10,485,760 of 11,915,264 rows;
+1 GB fails with `lxml.etree.XMLSyntaxError: switching encoding`. xmltodict 1.1.1 stays flat
+at ~27 MB across all three sizes in this sweep. The detailed sections below preserve the
+2.0.0 sweep's methodology, traps and analysis; their tables and prose describe that
+historical sweep, while the current headline values are the table above and `results.json`.
+
 ## Environment
 
 | | |

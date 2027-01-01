@@ -696,6 +696,30 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Check whether this version is already on PyPI
+        id: pypi-version
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import pathlib
+          import tomllib
+          import urllib.error
+          import urllib.request
+
+          project = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
+          version = project["project"]["version"]
+          url = f"https://pypi.org/pypi/gigaxml/{version}/json"
+          try:
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  exists = response.status == 200
+          except urllib.error.HTTPError as exc:
+              if exc.code != 404:
+                  raise
+              exists = False
+          print(f"exists={'true' if exists else 'false'}")
+          PY
+
       - name: Build the sdist and the wheel
         shell: bash
         run: |
@@ -703,6 +727,7 @@ jobs:
           python -m build
 
       - name: Publish to PyPI
+        if: steps.pypi-version.outputs.exists != 'true'
         # ★ M15 criterion C, and the sharper of the two cases. This was referenced as
         # `@release/v1`, which is a **branch**, not a tag: a branch can be force-pushed and
         # the ref can be moved with no deleted history and no release to account for. A tag

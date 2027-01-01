@@ -11,10 +11,9 @@ including — mostly — the measurements that were never taken.
 | `true` | A sweep ran. The entry carries the identity and the headline figures, and says which file holds the numbers. |
 | `false` | **No measurement was taken at this version.** The entry says so, with the evidence. |
 
-The `false` entries are the point. Eight of the ten versions in this repository have no
-benchmark record, and six of them shipped *after* the last measurement was taken; the two
-that are recorded are `1.1.0`, recovered after the fact, and `2.0.0`, swept directly
-(see below):
+The `false` entries are the point. Eight of the eleven versions in this repository have no
+benchmark record; the three that are recorded are `1.1.0`, recovered after the fact,
+`2.0.0`, swept directly, and `2.1.0`, swept directly on 2027-01-01 (see below):
 
 ```
 0.9.0  2026-09-27   no record — no benchmark result existed yet
@@ -27,6 +26,7 @@ that are recorded are `1.1.0`, recovered after the fact, and `2.0.0`, swept dire
 2.0.0rc3 2026-10-03   no record — the build and the release assembly both completed, but the binary shipped under the previous version, and no sweep was run at it
 2.0.0rc4 2026-10-03   no record — this is the first candidate whose tree and tag name the same version, and no sweep is planned at it
 2.0.0    2026-10-03   RECORDED, 2026-10-04 — the first version published to PyPI, swept at a commit whose extraction code equals the tag's (see below)
+2.1.0    2026-12-31   RECORDED, 2027-01-01 — swept at the v2.1.0 tree; results.json overwritten by this sweep (see below)
 ```
 
 The last row is the one release in the directory that is not a rehearsal. `2.0.0.json`
@@ -41,6 +41,12 @@ the sweep ran on 2026-10-04, one day past the tag, at a commit whose extraction 
 identical to the tag's (`8aee010` and the sweep's commit differ by fifteen commits and by
 nothing under `src/`, which `2.0.0.json` records with the commands that establish it). See
 **Why there are more than three rc entries** below for what each candidate exposed.
+
+`2.1.0.json` is the next recorded entry: a full 100 MB / 1 GB / 4 GB sweep on 2027-01-01 at
+commit `ceee1e45` (clean tree), on Windows 11 with Python 3.12.10, lxml 6.2.1, xmltodict
+1.1.1, pandas 3.1.2 and 125.6 GB RAM. The machine was busy (system CPU load about 76% at
+the start), which is recorded in the entry so the higher wall-clock times are not read as
+a regression; peak RSS and row counts remain the bounded-memory evidence.
 
 The rc4 row is dated now that its tag is cut, at `7ac99e9`. `2.0.0rc4.json` records
 `released` as the tag's own creation date and `released_as` as the commit it points at.
@@ -131,15 +137,14 @@ figures still match it.
 
 **`results.json` is a single slot, and the re-recording moved it.** It held `1.1.0`'s
 recovered numbers from 2026-09-29 until 2026-10-04, when the sweep was re-run at `2.0.0`
-and overwrote it. So the entry the checker derives to hold (the one whose
-`authoritative_key` commit equals the file's own recorded commit) is now `2.0.0`'s, and
-`1.1.0.json`'s headline has become the frozen copy the section above warns against —
-not by choice, but because the file it pointed at was reused. `1.1.0.json`'s
-`numbers_live_in_note` says so, and the checker picks the entry from the file's commit
-rather than from a name typed into the test, so it followed the slot to `2.0.0` instead of
-going red on a rename. A future sweep that overwrites the slot again moves it again by the
-same rule; what must *not* happen is a new entry claiming a file that holds some other
-sweep's numbers, which is the check that keeps this honest.
+and overwrote it; on 2027-01-01 the 2.1.0 sweep overwrote it again. So the entry the
+checker derives to hold (the one whose `authoritative_key` commit equals the file's own
+recorded commit) is now `2.1.0`'s, and the `1.1.0` and `2.0.0` headlines are frozen
+historical copies. `1.1.0.json` and `2.0.0.json` say so in their
+`numbers_live_in_note`, and the checker picks the entry from the file's commit rather than
+from a name typed into the test, so it follows the slot instead of going red on a rename.
+What must *not* happen is a new entry claiming a file that holds some other sweep's
+numbers, which is the check that keeps this honest.
 
 ## How an entry gets written
 

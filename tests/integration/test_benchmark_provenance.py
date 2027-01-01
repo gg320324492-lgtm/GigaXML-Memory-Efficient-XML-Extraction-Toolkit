@@ -264,15 +264,14 @@ def test_complete_output_is_not_recomputable_without_the_expected_count(results:
     writing 10,485,760 of 11,915,264 rows and exiting 0, which a wall-clock check would
     have scored as a slow success.
 
-    **That particular shape is no longer in results.json, and the test changed with the
-    data rather than going green on nothing.** After the 2026-10-04 re-recording, pandas
-    at 4 GB is killed by a memory-safety watchdog before it writes a row: every repeat has
-    ``exit_code: 1``, ``rows_written: 0`` and ``peak_rss_mb: null``, so the summary is the
-    four-key failure shape (``ok_runs: 0``) and carries no ``complete_output`` at all --
-    "no successful run" and "an incomplete run" are different claims and the summary says
-    the first. The property under test is unchanged, so it is demonstrated on a synthetic
-    run list with the exit-0 partial write asserted as a *run*, plus the real check that
-    the field still flips with its input on the data the sweep actually produced.
+    **The shape moves with the machine, and the test moves with the data rather than
+    going green on nothing.** In the 2026-10-04 sweep pandas at 4 GB was killed before it
+    wrote a row, so the summary was the four-key failure shape; in the 2027-01-01 2.1.0
+    sweep on a 125.6 GB machine it exits 0 on all five repeats but still writes only
+    10,485,760 of 11,915,264 rows, so the real 4 GB pandas point now demonstrates the
+    incomplete shape directly, while the 1 GB pandas point still demonstrates the
+    four-key failure shape (``ok_runs: 0``, no ``complete_output``). The property under
+    test is unchanged: "no successful run" and "an incomplete run" are different claims.
     """
     provenance = load_module("bench_provenance_c", BENCH / "provenance.py")
 
@@ -316,11 +315,28 @@ def test_complete_output_is_not_recomputable_without_the_expected_count(results:
         provenance.recompute_summary(runs, rows_in_document=11_915_263)["complete_output"] is False
     )
 
-    # The pandas point is the other failure shape, stated so the difference from the one
-    # above is on the record: not "incomplete", but "no run succeeded".
-    pandas_4gb = results["results"]["4GB"]["pandas"]["summary"]
-    assert pandas_4gb["ok_runs"] == 0 and pandas_4gb["failed_runs"] == 5
-    assert "complete_output" not in pandas_4gb
+    # The real 4 GB pandas point is the incomplete shape: every run exits 0 and writes
+    # 10,485,760 rows, so the field must say False and flip only if the expected count
+    # is wrongly set to the rows actually written.
+    pandas_4gb = results["results"]["4GB"]["pandas"]
+    summary_4gb, runs_4gb = pandas_4gb["summary"], pandas_4gb["runs"]
+    assert summary_4gb["ok_runs"] == 5 and summary_4gb["failed_runs"] == 0
+    assert summary_4gb["complete_output"] is False
+    assert summary_4gb["rows_written_median"] == 10_485_760
+    assert (
+        provenance.recompute_summary(runs_4gb, rows_in_document=11_915_264)["complete_output"]
+        is False
+    )
+    assert (
+        provenance.recompute_summary(runs_4gb, rows_in_document=10_485_760)["complete_output"]
+        is True
+    )
+
+    # The 1 GB pandas point is the other failure shape, stated so the difference from
+    # the one above is on the record: not "incomplete", but "no run succeeded".
+    pandas_1gb = results["results"]["1GB"]["pandas"]["summary"]
+    assert pandas_1gb["ok_runs"] == 0 and pandas_1gb["failed_runs"] == 5
+    assert "complete_output" not in pandas_1gb
 
 
 def test_the_perf_baseline_records_that_its_numbers_cannot_be_recomputed(

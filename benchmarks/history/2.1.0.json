@@ -1,8 +1,192 @@
 {
   "schema_version": 2,
-  "recorded": false,
+  "recorded": true,
   "version": "2.1.0",
-  "why_there_is_no_record": "2.1.0 is the feature release prepared after the 2.0.0 sweep. No benchmark sweep has been run at this version, and the 2.0.0 figures must not be borrowed for it: the tree since 2.0.0 adds the web workbench, opt-in parallel extraction, the opt-in inspect cache and a rebuilt desktop shell.",
-  "no_numbers_were_fabricated_here": "Deliberately empty of numbers. A recorded entry is written from an actual sweep with its own identity block and raw runs; this file says only that no measurement exists yet.",
-  "what_would_close_this": "Run benchmarks/perf_baseline.py and benchmarks/compare/run_comparison.py on an idle machine at the v2.1.0 tree, then write a recorded entry from that sweep's identity block and headline figures."
+  "released": "2026-12-31T07:03:01Z, the v2.1.0 GitHub Release publication time; the tag was moved on 2027-01-01 to the wrap-up commit containing this entry.",
+  "released_as": "The commit the v2.1.0 tag points at after the 2027-01-01 wrap-up, read with `git rev-parse v2.1.0`. The measured source tree is the commit in authoritative_key below; no src/ files changed between the sweep and the tag.",
+  "authoritative_key": {
+    "git_commit": "ceee1e458fdd898531c2aa74e81f162fb87a0ced",
+    "why_this_is_the_key": "The commit results.json identity.git_commit recorded for this sweep; the tree was clean when the sweep began. The v2.1.0 tag was moved after the sweep to include this record and the wrap-up commits; git diff --name-only <sweep commit> <tag> -- src/ is empty.",
+    "source_changed_in_that_gap": false
+  },
+  "identity": {
+    "gigaxml": "2.1.0 (from results.json identity.gigaxml)",
+    "python": "3.12.10 (from identity.python, as recorded)",
+    "lxml": "6.2.1 (from identity.lxml, as recorded)",
+    "os": "Windows 11 (from identity.os, as recorded)",
+    "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD (from identity.cpu, as recorded)",
+    "machine": "AMD64 (from identity.machine, as recorded)",
+    "memory_total_gb": 125.6,
+    "config_sha256": "b7b51aa97e7c7ff52c7de4ef8ce0c93bab47a1bc6cdcc68452b668e146f9d647",
+    "config_sha256_source": "git blob of the committed bytes, as recorded in results.json",
+    "dataset_sha256": {
+      "100MB": "ec4baa5a8215f7c12d7a54fe320272052d1629c2260dbb9d742f9a9ec69ab544",
+      "1GB": "5ccb85b085b174e6250c068f9084a539bf10876cc05083b37ab8f3bc86988deb",
+      "4GB": "19704eb552665bdd8096c3d4a6a5b6d57a411d5ae57a394c47157881bedfb900"
+    },
+    "memory_method": "gigaxml.run.peak_rss_mb, self-read in the process that did the work",
+    "recorded_at": "2027-01-01T05:25:03+00:00 (from environment.recorded_at; the sweep finished 2027-01-01T07:44Z)"
+  },
+  "numbers_live_in": "benchmarks/compare/results.json",
+  "numbers_live_in_note": "Not copied here. The headline figures are checked against results.json by tests/integration/test_benchmark_provenance.py. This sweep overwrote the single-slot results.json on 2027-01-01; 2.0.0 and 1.1.0 entries remain frozen historical copies.",
+  "sizes": [
+    "100MB",
+    "1GB",
+    "4GB"
+  ],
+  "implementations": [
+    "gigaxml",
+    "pandas",
+    "raw_lxml",
+    "xmltodict"
+  ],
+  "headline": {
+    "100MB/raw_lxml": {
+      "records_per_s_median": 40868,
+      "median_s": 7.118,
+      "stdev_s": 0.76,
+      "peak_rss_mb_median": 22.5,
+      "rows_written_median": 290900,
+      "rows_in_document": 290900,
+      "complete_output": true,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    },
+    "100MB/xmltodict": {
+      "records_per_s_median": 42269,
+      "median_s": 6.882,
+      "stdev_s": 0.285,
+      "peak_rss_mb_median": 27.0,
+      "rows_written_median": 290900,
+      "rows_in_document": 290900,
+      "complete_output": true,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    },
+    "100MB/pandas": {
+      "records_per_s_median": 27204,
+      "median_s": 10.693,
+      "stdev_s": 0.593,
+      "peak_rss_mb_median": 2051.4,
+      "rows_written_median": 290900,
+      "rows_in_document": 290900,
+      "complete_output": true,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    },
+    "100MB/gigaxml": {
+      "records_per_s_median": 39438,
+      "median_s": 7.376,
+      "stdev_s": 0.59,
+      "peak_rss_mb_median": 35.3,
+      "rows_written_median": 290900,
+      "rows_in_document": 290900,
+      "complete_output": true,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    },
+    "1GB/raw_lxml": {
+      "records_per_s_median": 51491,
+      "median_s": 57.851,
+      "stdev_s": 6.436,
+      "peak_rss_mb_median": 22.6,
+      "rows_written_median": 2978816,
+      "rows_in_document": 2978816,
+      "complete_output": true,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    },
+    "1GB/xmltodict": {
+      "records_per_s_median": 40309,
+      "median_s": 73.898,
+      "stdev_s": 0.854,
+      "peak_rss_mb_median": 27.0,
+      "rows_written_median": 2978816,
+      "rows_in_document": 2978816,
+      "complete_output": true,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    },
+    "1GB/pandas": {
+      "records_per_s_median": null,
+      "median_s": null,
+      "stdev_s": null,
+      "peak_rss_mb_median": null,
+      "rows_written_median": null,
+      "rows_in_document": null,
+      "complete_output": null,
+      "ok_runs": 0,
+      "failed_runs": 5,
+      "recomputes_from_own_runs": true
+    },
+    "1GB/gigaxml": {
+      "records_per_s_median": 43141,
+      "median_s": 69.047,
+      "stdev_s": 7.809,
+      "peak_rss_mb_median": 35.6,
+      "rows_written_median": 2978816,
+      "rows_in_document": 2978816,
+      "complete_output": true,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    },
+    "4GB/raw_lxml": {
+      "records_per_s_median": 53074,
+      "median_s": 224.499,
+      "stdev_s": 11.987,
+      "peak_rss_mb_median": 22.5,
+      "rows_written_median": 11915264,
+      "rows_in_document": 11915264,
+      "complete_output": true,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    },
+    "4GB/xmltodict": {
+      "records_per_s_median": 41308,
+      "median_s": 288.443,
+      "stdev_s": 16.441,
+      "peak_rss_mb_median": 27.1,
+      "rows_written_median": 11915264,
+      "rows_in_document": 11915264,
+      "complete_output": true,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    },
+    "4GB/pandas": {
+      "records_per_s_median": 22137,
+      "median_s": 473.665,
+      "stdev_s": 27.073,
+      "peak_rss_mb_median": 72531.5,
+      "rows_written_median": 10485760,
+      "rows_in_document": 11915264,
+      "complete_output": false,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    },
+    "4GB/gigaxml": {
+      "records_per_s_median": 40489,
+      "median_s": 294.283,
+      "stdev_s": 20.883,
+      "peak_rss_mb_median": 36.2,
+      "rows_written_median": 11915264,
+      "rows_in_document": 11915264,
+      "complete_output": true,
+      "ok_runs": 5,
+      "failed_runs": 0,
+      "recomputes_from_own_runs": true
+    }
+  },
+  "what_was_measured_and_when": "One full sweep on the v2.1.0 tree at commit ceee1e458fdd898531c2aa74e81f162fb87a0ced (clean), over 100MB/1GB/4GB generated documents and four implementations, five repeats each, on 2027-01-01 05:25-07:44 UTC. Machine: Windows 11, Python 3.12.10, lxml 6.2.1, xmltodict 1.1.1, pandas 3.1.2, 125.6 GB RAM. The machine was not idle (CPU load ~76% at start), so wall-clock values are higher and noisier than the 2026-10-04 sweep; peak RSS and row counts remain the bounded-memory evidence. The 4GB run was executed from a clean detached worktree at the same commit to preserve the clean-tree identity after the 100MB/1GB partial sweep.",
+  "no_numbers_were_fabricated_here": "Every figure is copied from benchmarks/compare/results.json written by run_comparison.py; the provenance tests recompute each summary from its raw runs.",
+  "what_would_close_this": "The comparison record is updated for 2.1.0. benchmarks/perf-baseline.json remains the CI-recorded reference and was not re-recorded on this development machine."
 }

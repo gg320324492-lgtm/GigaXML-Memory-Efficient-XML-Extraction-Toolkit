@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a defect in the CLI, desktop app, web workbench, or packaging.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please include the GigaXML version, platform, and a minimal config or input if possible.
+  - type: input
+    id: version
+    attributes:
+      label: GigaXML version
+      placeholder: "2.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      options:
+        - CLI
+        - Desktop app
+        - Web workbench
+        - Packaging / install
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact command or UI steps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / error output
+      render: text

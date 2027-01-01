@@ -62,6 +62,12 @@ desktop shell.**
   the exact file, invalid web methods/booleans/tokens return proper HTTP responses, batch
   status pills no longer accumulate, and the structure, execute and preview pages fit the
   900 px window without clipped headers or horizontal scrolling.
+- **v1.6 UI/UX audit.** All 35 findings across the web workbench and desktop window are
+  fixed: structured inline field validation and localized errors, WCAG AA contrast tokens,
+  a responsive history table, an accessible report dialog, result auto-scroll, icon-tier
+  toast notifications with a three-item queue, no-parsing document status badges,
+  fixed-size accessible dialogs and unified empty states. Design tokens are recorded in
+  `docs/design-tokens.md`.
 - **Version and packaging.** `pyproject.toml`, `gigaxml.__version__`, these notes and the
   `v2.1.0` tag name the same version; the Windows installer and frozen executable are built
   from this tree.

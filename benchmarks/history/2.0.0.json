@@ -32,7 +32,7 @@
     "recorded_at": "2026-10-04T13:08:46+00:00 (from environment.recorded_at)"
   },
   "numbers_live_in": "benchmarks/compare/results.json",
-  "numbers_live_in_note": "Not copied here. One file holding the numbers is one thing to keep correct; a copy under benchmarks/history/ is a second thing that can drift. This entry carries the identity and the headline figures, and tests/integration/test_benchmark_provenance.py asserts those figures still match the file they came from. Unlike 1.1.0's entry, the file it names was re-recorded at this entry's own commit: 1.1.0's numbers_live_in and the results file had drifted apart, which is why that entry had to be recovered, while these two were written by the same run.",
+  "numbers_live_in_note": "Not copied here. One file holding the numbers is one thing to keep correct; a copy under benchmarks/history/ is a second thing that can drift. This entry carries the identity and the headline figures, and tests/integration/test_benchmark_provenance.py asserts those figures still match the file they came from. Unlike 1.1.0's entry, the file it names was re-recorded at this entry's own commit: 1.1.0's numbers_live_in and the results file had drifted apart, which is why that entry had to be recovered, while these two were written by the same run. On 2027-01-01 the single-slot benchmarks/compare/results.json was overwritten by the 2.1.0 sweep; the headline below is now the frozen historical copy for 2.0.0.",
   "sizes": [
     "100MB",
     "1GB",

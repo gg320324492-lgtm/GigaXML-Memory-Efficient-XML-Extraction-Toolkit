@@ -344,22 +344,25 @@ fields, including a nested path and a float conversion, into identically-ordered
 in [`benchmarks/compare/results.json`](benchmarks/compare/results.json), every script
 one readable file in [`benchmarks/compare/`](benchmarks/compare/). A fourth dataset is
 real: [Simple Wikipedia's full article dump](benchmarks/compare/REPORT.md), namespace
-and all.
+and all. The 2.1.0 sweep below was recorded on 2027-01-01 (Windows 11, Python 3.12.10,
+lxml 6.2.1, xmltodict 1.1.1, pandas 3.1.2, 125.6 GB RAM) while the machine was busy
+(system CPU load about 76% at the start), so wall-clock values are higher and noisier
+than the 2.0.0 sweep; the environment and raw runs are in `results.json`.
 
 ### vs raw `lxml` (hand-written)
 
-**The hand-written script wins on raw throughput at every size, by roughly 1.5×, and
-that is stated first because it is true:**
+**The hand-written script wins on raw throughput at all three sizes in the 2.1.0 sweep,
+by about 1.2× at 1 GB and 1.3× at 4 GB; the 100 MB gap is within run-to-run noise:**
 
 | Implementation | 100 MB | 1 GB | 4 GB | Peak RSS (100 MB → 4 GB) |
 |---|---|---|---|---|
-| hand-written `lxml` | **4.76 s** | **46.5 s** | **173.7 s** | 24.8 MB → 25.1 MB |
-| GigaXML | 6.71 s | 67.9 s | 268.6 s | 33.2 MB → 33.5 MB |
+| hand-written `lxml` | **7.12 s** | **57.9 s** | **224.5 s** | 22.5 MB → 22.5 MB |
+| GigaXML | 7.38 s | 69.0 s | 294.3 s | 35.3 MB → 36.2 MB |
 
 A fixed task, known fields and one script you maintain: that is the case where the
 hand-written script is the better tool on time, and no amount of toolkit changes that.
 
-**On memory, the two are now within about 8 MB of each other and both are flat across a 40×
+**On memory, the two are now within about 14 MB of each other and both are flat across a 40×
 range** — and that is a correction, not a win. Two numbers in an earlier version of this
 table were not measurements of the thing they claimed to measure: GigaXML's 19.4 / 19.4 /
 19.1 MB was the harness's own overhead, and the hand-written script's 1222 MB was real but
@@ -367,7 +370,7 @@ had been attributed to libxml2 rather than to the actual cause, calling `clear()
 unlinking — `clear()` empties an element, it does not detach it, so every element outside
 the record stayed reachable. The full account, and the ways this comparison has been unfair
 to itself, are in [the report](benchmarks/compare/REPORT.md). **The knowledge is learnable
-— a determined script can land within about 8 MB of the tool** — and what GigaXML adds is
+— a determined script can land within about 14 MB of the tool** — and what GigaXML adds is
 that you never have to find either trap, or find out which of your measurements are really
 the harness describing itself.
 
@@ -390,14 +393,12 @@ layer.
 
 ### vs `xmltodict`
 
-xmltodict's streaming mode (`item_depth`) does keep the document from accumulating —
-but its peak still climbs with the file (43.4 MB at 100 MB, 707.3 MB at 4 GB), which
-the comparison records rather than hides — and it is the right pick when you want the
-whole document as Python dicts, not a field extraction. For the extraction task it costs
-about 1.2× the time against GigaXML (5.70 s vs 6.71 s per 100 MB is GigaXML's loss;
-56.8 s vs 67.9 s per 1 GB and 224.4 s vs 268.6 s per 4 GB are xmltodict's), and it
-shares the hand-written script's weakness on bad records: one
-malformed value ends the run.
+xmltodict's streaming mode (`item_depth`) stays flat in the 2.1.0 sweep (27.0–27.1 MB
+from 100 MB to 4 GB) and is the right pick when you want the whole document as Python
+dicts, not a field extraction. On the extraction task it is roughly tied with GigaXML
+(6.88 s vs 7.38 s at 100 MB, 73.9 s vs 69.0 s at 1 GB, 288.4 s vs 294.3 s at 4 GB), and
+it shares the hand-written script's weakness on bad records: one malformed value ends
+the run.
 
 ### vs `pandas.read_xml`
 
@@ -407,11 +408,12 @@ is analysis, not extraction. Three measured limits. It cannot reach the nested
 five columns it *can* extract it is still correct — byte-for-byte against the other
 implementations for all 290,900 rows at 100 MB, and for all 10,485,760 it delivered at
 4 GB). On the 1 GB document it fails outright — `lxml.etree.XMLSyntaxError: switching
-encoding` from pandas 3.0.6, reproducible with both path and file-object inputs, having
-already committed 6.3 GB — while the 100 MB file of the same generator parses fine. And
-on the 4 GB document **it returns exit 0 and writes 1,429,504 rows fewer than the
-document contains** — it stopped at exactly 10 × 2²⁰ and wrote nothing further, with no
-error, no warning, and a structurally perfect CSV that any tool will open.
+encoding` from pandas 3.1.2, reproducible with both path and file-object inputs, having
+already committed 6.3 GB — while the 100 MB file of the same generator parses fine. On
+the 4 GB document it **returns exit 0 and writes 1,429,504 rows fewer than the document
+contains** — it stopped at exactly 10 × 2²⁰ and wrote nothing further, with no error, no
+warning, and a structurally perfect CSV that any tool will open — while peaking at
+**72.5 GB** on the 125.6 GB sweep machine (473.7 s median).
 
 That last one is the reason this suite counts output rows rather than trusting the
 document's record count. A rate measured over a truncated output is not a rate: an
